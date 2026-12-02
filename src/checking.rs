@@ -295,7 +295,6 @@ impl Taking for Intrinsic {
             | Intrinsic::Integer
             | Intrinsic::Decimal
             | Intrinsic::Boolean
-            | Intrinsic::Meaning
             | Intrinsic::Itself
             | Intrinsic::Sized => 0,
         }
@@ -1490,7 +1489,6 @@ impl Roled for Intrinsic {
             | Intrinsic::Integer
             | Intrinsic::Decimal
             | Intrinsic::Boolean
-            | Intrinsic::Meaning
             | Intrinsic::Vector
             | Intrinsic::Option
             | Intrinsic::Result

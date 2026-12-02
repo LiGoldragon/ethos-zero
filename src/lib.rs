@@ -588,8 +588,6 @@ pub enum Intrinsic {
     Decimal,
     /// `protos::Boolean`.
     Boolean,
-    /// `datom_codec::Meaning`.
-    Meaning,
     /// `Vec`.
     Vector,
     /// `Option`.
@@ -883,7 +881,6 @@ impl Named for Intrinsic {
             Intrinsic::Integer => "Integer",
             Intrinsic::Decimal => "Decimal",
             Intrinsic::Boolean => "Boolean",
-            Intrinsic::Meaning => "Meaning",
             Intrinsic::Vector => "Vector",
             Intrinsic::Option => "Option",
             Intrinsic::Result => "Result",
@@ -901,7 +898,6 @@ impl Identifiable for Intrinsic {
             Intrinsic::Integer,
             Intrinsic::Decimal,
             Intrinsic::Boolean,
-            Intrinsic::Meaning,
             Intrinsic::Vector,
             Intrinsic::Option,
             Intrinsic::Result,

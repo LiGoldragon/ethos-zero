@@ -2,6 +2,12 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 32.1.0: Meaning is no longer intrinsic
+
+`Meaning` now resolves like any other name: declare or import it before use.
+Earlier schemas using the intrinsic need an explicit type decision before
+regeneration. The generator does not translate it to another type.
+
 ## 31.1.1: imports of inline Nexus payloads name the generated type
 
 When the roots of a Nexus are generated together, an import of a variant's

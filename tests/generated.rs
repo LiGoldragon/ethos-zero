@@ -473,7 +473,7 @@ fn every_scalar_intrinsic_has_a_position() {
     let score = placed_types::Score {
         decimal: datom_codec::Decimal::try_from(0.5).expect("0.5 is finite"),
         boolean: true,
-        meaning: datom_codec::Meaning(String::new()),
+        string: String::new(),
     };
     assert!(placed.integer_option.is_none());
     assert!(score.boolean);
@@ -785,8 +785,8 @@ fn the_capability_matrix_adds_only_what_the_scalar_supports() {
     for name in ["Host", "Alias"] {
         supported(name, false, true);
     }
-    // Meaning has no order; a container and an imported name establish none.
-    for name in ["Note", "Names", "Failure", "Record"] {
+    // A container and an imported name establish no order.
+    for name in ["Names", "Failure", "Record"] {
         supported(name, false, false);
     }
 }

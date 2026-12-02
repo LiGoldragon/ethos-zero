@@ -309,7 +309,7 @@ any type can cross a wire, and a Nexus compiles its whole contract without
 datom-codec. A crate holding generated Rust declares a `datom` feature and
 enables it where it textualizes (its CLI); it depends on rkyv always, and on
 datom-codec only under that feature (or with datom-codec's `rkyv` feature
-where a position holds a `Decimal`, a `Meaning` or a datom-codec `Error`).
+where a position holds a `Decimal` or a datom-codec `Error`).
 The `flow-contract` test compiles the Flow Nexus's four modules together in
 a separate package, with and without `datom`, and sends a value of each root
 through rkyv.

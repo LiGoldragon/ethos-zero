@@ -207,13 +207,13 @@ rec {
       };
       "datom-codec" = rec {
         crateName = "datom-codec";
-        version = "0.33.4";
+        version = "0.34.0";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "d80f5c305712935e248f8fd7116d065787fe93df";
-          sha256 = "0clv3aapdfjj9pbpxlacm2qz5xd3xcaavd3x28rqyj3wcms29kmf";
+          rev = "7175abd626a46ee2cde7a5c2bda845e444fd3110";
+          sha256 = "1xydv3ip33wm0bn8cwnvd9x6l2ywf6iavh02ffks8fbbdygiqsra";
         };
         libName = "datom_codec";
         dependencies = [
@@ -241,13 +241,13 @@ rec {
       };
       "datom-codec-derive" = rec {
         crateName = "datom-codec-derive";
-        version = "0.32.3";
+        version = "0.32.5";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "d80f5c305712935e248f8fd7116d065787fe93df";
-          sha256 = "0clv3aapdfjj9pbpxlacm2qz5xd3xcaavd3x28rqyj3wcms29kmf";
+          rev = "7175abd626a46ee2cde7a5c2bda845e444fd3110";
+          sha256 = "1xydv3ip33wm0bn8cwnvd9x6l2ywf6iavh02ffks8fbbdygiqsra";
         };
         procMacro = true;
         libName = "datom_codec_derive";
@@ -277,7 +277,7 @@ rec {
       };
       "ethos-zero" = rec {
         crateName = "ethos-zero";
-        version = "32.0.1";
+        version = "32.1.0";
         edition = "2024";
         crateBin = [
           {

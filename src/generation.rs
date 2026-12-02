@@ -70,7 +70,6 @@ impl Tokening for Intrinsic {
             // and Hash.
             Intrinsic::Decimal => quote! { datom_codec::Decimal },
             Intrinsic::Boolean => quote! { bool },
-            Intrinsic::Meaning => quote! { datom_codec::Meaning },
             Intrinsic::Vector => quote! { alloc::vec::Vec },
             Intrinsic::Option => quote! { core::option::Option },
             Intrinsic::Result => quote! { core::result::Result },
@@ -99,7 +98,6 @@ impl Holding for Intrinsic {
             | Intrinsic::Integer
             | Intrinsic::Decimal
             | Intrinsic::Boolean
-            | Intrinsic::Meaning
             | Intrinsic::Vector
             | Intrinsic::Option
             | Intrinsic::Result
@@ -890,8 +888,8 @@ pub(crate) enum Scalar {
 /// newtypes, derives what that scalar supports: `Copyable` gives `Copy`,
 /// `PartialOrd` and `Ord`; `Ordered` gives `PartialOrd` and `Ord`. A type
 /// whose underlying type is no scalar, or whose capability is not
-/// established (`Meaning`, a container, a generic parameter, an imported
-/// name), derives neither. No association is written; the scalar implies the
+/// established (a container, a generic parameter, an imported name),
+/// derives neither. No association is written; the scalar implies the
 /// traits. Arithmetic is never derived: a capability that mints or combines
 /// values is declared on the type through a trait with a handwritten body.
 trait Scalaring {

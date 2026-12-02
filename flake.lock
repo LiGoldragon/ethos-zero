@@ -6,27 +6,29 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1794286093,
-        "narHash": "sha256-RLDe5rpjlg3BuN6Su/pXiHcyVLF8FQaQNWY7w5WmSvM=",
-        "owner": "LiGoldragon",
-        "repo": "build-base",
-        "rev": "f07e7bc38348a2d8cb7f3534d4d25ed84213d5a8",
-        "type": "github"
+        "lastModified": 1796240000,
+        "narHash": "sha256-Tx5oEtcPoAe+GC3BZQgctPjPOfFtng57AjjWrMBsUkc=",
+        "ref": "refs/heads/txpf-stage-b-datom-0.34.0",
+        "rev": "fd2b0053f4a64f62e01aba7fb3c71ce73b6750cb",
+        "revCount": 34,
+        "type": "git",
+        "url": "https://github.com/LiGoldragon/build-base"
       },
       "original": {
-        "owner": "LiGoldragon",
-        "repo": "build-base",
-        "type": "github"
+        "ref": "refs/heads/txpf-stage-b-datom-0.34.0",
+        "rev": "fd2b0053f4a64f62e01aba7fb3c71ce73b6750cb",
+        "type": "git",
+        "url": "https://github.com/LiGoldragon/build-base"
       }
     },
     "datom-codec": {
       "flake": false,
       "locked": {
-        "lastModified": 1795741263,
-        "narHash": "sha256-rs4kdGV8SI8zEn20rRTro/XysahM0X7XTVK6dpUamzI=",
+        "lastModified": 1796239404,
+        "narHash": "sha256-Kmscn29rOaSncwLAraJx3AtqemrbcobsApWPcePYzfc=",
         "owner": "LiGoldragon",
         "repo": "datom-codec",
-        "rev": "d80f5c305712935e248f8fd7116d065787fe93df",
+        "rev": "7175abd626a46ee2cde7a5c2bda845e444fd3110",
         "type": "github"
       },
       "original": {

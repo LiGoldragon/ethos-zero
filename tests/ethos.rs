@@ -1220,10 +1220,6 @@ fn a_declared_intrinsic_name_is_refused_by_name() {
         (vec![1, 1, 0, 0], Problem::Intrinsic("Result".to_owned()))
     );
     assert_eq!(
-        "Library [] [ Meaning.String ] [] []".refusal(),
-        (vec![1, 1, 0, 0], Problem::Intrinsic("Meaning".to_owned()))
-    );
-    assert_eq!(
         "Library [] [] [ Option.[] ] []".refusal(),
         (vec![1, 2, 0, 0], Problem::Intrinsic("Option".to_owned()))
     );
@@ -1236,6 +1232,25 @@ fn a_declared_intrinsic_name_is_refused_by_name() {
     assert_eq!(
         "Signal [] [] [] [ Integer.{ String } ]".refusal(),
         (vec![1, 3, 0, 0], Problem::Intrinsic("Integer".to_owned()))
+    );
+}
+
+#[test]
+fn meaning_is_resolved_only_when_declared_or_imported() {
+    assert_eq!(
+        "Library [] [ Note.{ Meaning } ] [] []".refusal().1,
+        Problem::Undeclared("Meaning".to_owned())
+    );
+    let declared = "Library [] [ Meaning.String Note.{ Meaning } ] [] []".compact();
+    assert!(
+        declared.contains("pubstructMeaning(puballoc::string::String);")
+            && declared.contains("pubstructNote{pubmeaning:Meaning,}"),
+        "{declared}"
+    );
+    let imported = "Library [ custom:Meaning ] [ Note.{ Meaning } ] [] []".compact();
+    assert!(
+        imported.contains("pubstructNote{pubmeaning:custom::Meaning,}"),
+        "{imported}"
     );
 }
 

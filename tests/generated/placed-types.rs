@@ -20,5 +20,5 @@ pub struct Placed {
 pub struct Score {
     pub decimal: datom_codec::Decimal,
     pub boolean: bool,
-    pub meaning: datom_codec::Meaning,
+    pub string: alloc::string::String,
 }

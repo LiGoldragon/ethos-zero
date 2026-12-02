@@ -2,7 +2,7 @@
   description = "ethos-zero — the ethos schema language, version zero";
 
   inputs = {
-    base.url = "github:LiGoldragon/build-base";
+    base.url = "git+https://github.com/LiGoldragon/build-base?ref=refs/heads/txpf-stage-b-datom-0.34.0&rev=fd2b0053f4a64f62e01aba7fb3c71ce73b6750cb";
     # The dependencies' own ethos declarations, read by the built tool as a check.
     protos = {
       url = "github:LiGoldragon/protos";
