@@ -6,11 +6,10 @@
 ; The files read are of six roots, each section in this order:
 ;   Library    [ imports ] [ types ] [ traits ] [ associations ]
 ;   Signal     [ imports ] [ inputs ] [ outputs ] [ types ]
-;   Operation  [ imports ] [ operations ] [ outcomes ] [ types ]   ; proposed, pending the living's word
-;   Memory     [ imports ] [ records ] [ changes ] [ answers ] [ types ]
+;   Matrix     [ imports ] [ records ] [ changes ] [ answers ] [ types ]
 ;   Emission   [ imports ] [ emissions ] [ outcomes ] [ types ]
 ;   Process    [ imports ] [ processes ] [ types ]
-; A file headed Sema is refused as Renamed.Memory.
+; Files headed Memory or Sema are refused as Renamed.Matrix. Operation is not a root.
 Library
 [ datom_codec:[ Error ]
   ethos_zero:[ Problem Location ] ]

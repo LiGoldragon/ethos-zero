@@ -259,7 +259,7 @@ fn what_cannot_leave_a_process_is_ungivable() {
 fn a_change_is_answered_by_the_answer_of_its_place() {
     let unpaired = nexus(&[(
         "memory",
-        "Memory [] [] [ Add.Integer Take.Integer ] [ Added.Integer ] []",
+        "Matrix [] [] [ Add.Integer Take.Integer ] [ Added.Integer ] []",
     )]);
     let (module, path, problem) = refused(&unpaired);
     assert_eq!((module, path), (0, vec![1, 2, 1]));
@@ -273,7 +273,7 @@ fn two_kinds_of_return_under_one_name_are_refused() {
         ("signal", "Signal [] [ Ask ] [ Told ] []"),
         (
             "memory",
-            "Memory [ process:[ Answer ] ] [ Note.Integer ] [ Add.Integer ] [ Answer ] []",
+            "Matrix [ process:[ Answer ] ] [ Note.Integer ] [ Add.Integer ] [ Answer ] []",
         ),
         (
             "process",
@@ -317,7 +317,7 @@ fn the_committed_modules_are_what_the_nexus_generates() {
 }
 
 /// A Nexus whose Signal gives a record and an enum declared in place, and an output
-/// named for a declared type. Its Memory and Process use them as types.
+/// named for a declared type. Its Matrix and Process use them as types.
 fn imported_payloads() -> Nexus {
     nexus(&[
         (
@@ -326,7 +326,7 @@ fn imported_payloads() -> Nexus {
         ),
         (
             "memory",
-            "Memory [ app:signal:[ Changed Noted.Marked Plain ] ] [ Held.{ Changed ⟦ Changed ⟧ Option<Changed> Noted Plain } Latest.Changed ] [] [] []",
+            "Matrix [ app:signal:[ Changed Noted.Marked Plain ] ] [ Held.{ Changed ⟦ Changed ⟧ Option<Changed> Noted Plain } Latest.Changed ] [] [] []",
         ),
         (
             "process",

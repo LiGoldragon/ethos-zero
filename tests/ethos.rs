@@ -2,7 +2,10 @@
 //! the constructs that consumers write; detailed parser failures live beside
 //! the reader in `src/lib.rs`.
 
-use ethos_zero::{Actualizing, Error, File, Form, Generating, Potential, Problem, Wrapping_Data};
+use ethos_zero::{
+    Actualizing, ArityProblem, Error, File, Form, Generating, Potential, Printable, Problem,
+    Wrapping_Data,
+};
 use protos::{Protosizable, Textualizable};
 
 fn read(source: &str) -> File {
@@ -46,15 +49,15 @@ fn signal_generates_input_output_and_optional_datom_derives() {
 
 #[test]
 fn memory_has_five_sections_imports_records_changes_answers_and_types() {
-    let file = read("Memory [ crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []");
+    let file = read("Matrix [ crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []");
     assert_eq!(file, read(&file.protosize().textualize()));
     assert!(
-        Potential::<File>::from("Memory [] [] []")
+        Potential::<File>::from("Matrix [] [] []")
             .actualize()
             .is_err()
     );
     assert!(
-        Potential::<File>::from("Memory [] [ Record.{ String } ]")
+        Potential::<File>::from("Matrix [] [ Record.{ String } ]")
             .actualize()
             .is_err()
     );
@@ -65,42 +68,6 @@ fn a_file_headed_sema_is_refused() {
     assert!(
         Potential::<File>::from("Sema [] [ Record.{ String } ]")
             .actualize()
-            .is_err()
-    );
-}
-
-#[test]
-fn operation_generates_its_operation_and_outcome_enums_with_their_payloads() {
-    let file = read(
-        "Operation [] [ Start.{ Voice Brief } Stop.Voice Pause ] [ Started.Integer Failed.[ Busy Gone.String ] Done ] [ Voice.String Brief.String ]",
-    );
-    assert_eq!(file, read(&file.protosize().textualize()));
-    let rust = match file.generate() {
-        Ok(rust) => rust,
-        Err(_) => panic!("checked Operation generates"),
-    };
-    assert!(rust.contains("pub enum Operation {"), "{rust}");
-    assert!(rust.contains("Start(Start_Data)"), "{rust}");
-    assert!(rust.contains("pub struct Start_Data {"), "{rust}");
-    assert!(rust.contains("pub voice: Voice"), "{rust}");
-    assert!(rust.contains("Stop(Voice)"), "{rust}");
-    assert!(rust.contains("pub enum Outcome {"), "{rust}");
-    assert!(rust.contains("Started(i64)"), "{rust}");
-    assert!(rust.contains("Failed(Failed_Data)"), "{rust}");
-    assert!(rust.contains("pub enum Failed_Data {"), "{rust}");
-    assert!(rust.contains("rkyv::Archive"), "{rust}");
-}
-
-#[test]
-fn an_operation_declaring_the_operation_or_outcome_type_is_refused() {
-    assert!(
-        read("Operation [] [ Go.Operation ] [ Gone ] [ Operation.{ String } ]")
-            .generate()
-            .is_err()
-    );
-    assert!(
-        read("Operation [] [ Go ] [ Gone.Outcome ] [ Outcome.{ String } ]")
-            .generate()
             .is_err()
     );
 }
@@ -416,7 +383,7 @@ fn an_input_whose_capability_name_is_taken_is_refused() {
 #[test]
 fn a_named_position_declares_its_type_in_place() {
     let file = read(
-        "Memory [] [ Flow.{ Integer Brief.String State.[ Running Ended ] Capsule.{ Home.String Login.⟦ String ⟧ } } ] [] [] []",
+        "Matrix [] [ Flow.{ Integer Brief.String State.[ Running Ended ] Capsule.{ Home.String Login.⟦ String ⟧ } } ] [] [] []",
     );
     assert_eq!(file, read(&file.protosize().textualize()));
     let rust = match file.generate() {
@@ -443,7 +410,7 @@ fn a_named_position_declares_its_type_in_place() {
 #[test]
 fn a_named_position_shares_the_file_namespace() {
     assert!(
-        read("Memory [] [ A.{ Brief.String } B.{ Brief.Integer } ] [] [] []")
+        read("Matrix [] [ A.{ Brief.String } B.{ Brief.Integer } ] [] [] []")
             .generate()
             .is_err()
     );
@@ -523,11 +490,11 @@ fn a_signal_declaring_the_output_type_is_refused() {
 
 #[test]
 fn memory_generates_a_record_type_named_record() {
-    // Memory's second section is its record types and reserves no name;
-    // Memory generates no implied type of its own.
-    let generated = match read("Memory [] [ Record.{ String Integer } ] [] [] []").generate() {
+    // Matrix's second section is its record types and reserves no name;
+    // Matrix generates no implied type of its own.
+    let generated = match read("Matrix [] [ Record.{ String Integer } ] [] [] []").generate() {
         Ok(generated) => generated,
-        Err(_) => panic!("a Memory record named Record generates"),
+        Err(_) => panic!("a Matrix record named Record generates"),
     };
     assert!(generated.contains("pub struct Record"));
     assert!(generated.contains("pub string: alloc::string::String"));
@@ -536,16 +503,16 @@ fn memory_generates_a_record_type_named_record() {
 
 #[test]
 fn memory_generates_every_declared_record_and_refuses_a_duplicate() {
-    let generated = match read("Memory [] [ Entry.{ String } Record.{ Entry ⟦ Entry ⟧ } ] [] [] []")
+    let generated = match read("Matrix [] [ Entry.{ String } Record.{ Entry ⟦ Entry ⟧ } ] [] [] []")
         .generate()
     {
         Ok(generated) => generated,
-        Err(_) => panic!("a two-record Memory generates"),
+        Err(_) => panic!("a two-record Matrix generates"),
     };
     assert!(generated.contains("pub struct Entry"));
     assert!(generated.contains("pub entry_vector: alloc::vec::Vec<Entry>"));
     assert!(
-        read("Memory [] [ Entry.{ String } Entry.{ Integer } ] [] [] []")
+        read("Matrix [] [ Entry.{ String } Entry.{ Integer } ] [] [] []")
             .generate()
             .is_err()
     );
@@ -591,7 +558,7 @@ fn inline_imports_use_the_lowercase_source_in_type_and_struct_positions() {
     };
     assert!(generated.contains("custom::Name"));
 
-    let memory_record = read("Memory [] [ Holder.{ Topic.custom:Name String } ] [] [] []");
+    let memory_record = read("Matrix [] [ Holder.{ Topic.custom:Name String } ] [] [] []");
     let generated = match memory_record.generate() {
         Ok(generated) => generated,
         Err(_) => panic!("a lowercase inline source in a record field generates"),
@@ -650,7 +617,7 @@ fn rooted_imports_in_the_imports_section_take_every_namespace_segment() {
     assert!(print.contains(":flow_ethos:signal:"), "{print}");
     assert!(print.contains("[ Input Output ]"), "{print}");
 
-    let memory = generates("Memory [ :crate:message:[ FlowId ] ] [ Flow.{ FlowId } ] [] [] []");
+    let memory = generates("Matrix [ :crate:message:[ FlowId ] ] [ Flow.{ FlowId } ] [] [] []");
     assert!(
         memory.contains("pub flow_id: crate::message::FlowId"),
         "{memory}"
@@ -793,7 +760,7 @@ fn a_rooted_import_inline_in_a_field_takes_its_leading_colon() {
         "{generated}"
     );
 
-    let record = generates("Memory [] [ Holder.{ :flow_ethos:message:Type String } ] [] [] []");
+    let record = generates("Matrix [] [ Holder.{ :flow_ethos:message:Type String } ] [] [] []");
     assert!(record.contains("flow_ethos::message::Type"), "{record}");
 }
 
@@ -957,14 +924,6 @@ fn a_root_section_variant_named_as_a_defined_type_declaring_a_payload_carries_th
             "Signal [] [ Ask.Lock ] [ Lock.Lock ] [ Lock.String ]",
             "pubenumOutput{Lock(Lock),}",
         ),
-        (
-            "Operation [] [ Lock.{ String Integer } ] [ Done ] [ Lock.String ]",
-            "pubenumOperation{Lock(Lock_Data),}",
-        ),
-        (
-            "Operation [] [ Start.Lock ] [ Lock.[ Held Free ] ] [ Lock.String ]",
-            "pubenumOutcome{Lock(Lock_Data),}",
-        ),
     ] {
         let rust = source.compact();
         assert!(rust.contains(carried), "{source}: {rust}");
@@ -1042,7 +1001,7 @@ fn positions_whose_fields_would_meet_are_refused_at_the_later_position() {
             vec![1, 1, 0, 1, 2],
         ),
         (
-            "Memory [] [ Record.{ String FirstString String } FirstString.String ] [] [] []",
+            "Matrix [] [ Record.{ String FirstString String } FirstString.String ] [] [] []",
             vec![1, 1, 0, 1, 1],
         ),
     ] {
@@ -1065,7 +1024,7 @@ fn an_enum_of_one_variant_is_refused_naming_the_enum() {
             "Reply",
         ),
         (
-            "Memory [] [ Mode.[ Strict ] ] [] [] []",
+            "Matrix [] [ Mode.[ Strict ] ] [] [] []",
             vec![1, 1, 0, 1],
             "Mode",
         ),
@@ -1127,7 +1086,7 @@ fn an_enum_of_no_variants_is_refused_naming_the_enum() {
             "Refused",
         ),
         (
-            "Memory [] [ Holder.{ State.[] } ] [] [] []",
+            "Matrix [] [ Holder.{ State.[] } ] [] [] []",
             vec![1, 1, 0, 1, 0, 1],
             "State",
         ),
@@ -1265,7 +1224,7 @@ fn a_lowercase_type_or_trait_name_is_refused() {
         (vec![1, 2, 0, 0], Problem::Case("runnable".to_owned()))
     );
     assert_eq!(
-        "Memory [] [ record.{ String } ] [] [] []".refusal(),
+        "Matrix [] [ record.{ String } ] [] [] []".refusal(),
         (vec![1, 1, 0, 0], Problem::Case("record".to_owned()))
     );
 }
@@ -1565,7 +1524,7 @@ fn a_stream_is_refused_wherever_it_is_not_a_whole_output_or_a_capability_s_yield
             vec![1, 1, 0, 1, 0],
         ),
         (
-            "Memory [] [ Rec.{ String Stream<String Integer> } ] [] [] []",
+            "Matrix [] [ Rec.{ String Stream<String Integer> } ] [] [] []",
             vec![1, 1, 0, 1, 1],
         ),
         // An alias.
@@ -1586,15 +1545,7 @@ fn a_stream_is_refused_wherever_it_is_not_a_whole_output_or_a_capability_s_yield
             "Signal [] [ Ask ] [ Told ] [ E.[ A.Stream<String Integer> B ] ]",
             vec![1, 3, 0, 1, 0, 1],
         ),
-        // An Operation's and an Emission's sections.
-        (
-            "Operation [] [ Go.Stream<String Integer> ] [ Gone ] []",
-            vec![1, 1, 0, 1],
-        ),
-        (
-            "Operation [] [ Go ] [ Gone.Stream<String Integer> ] []",
-            vec![1, 2, 0, 1],
-        ),
+        // An Emission's outcome section.
         (
             "Emission [] [ Go ] [ Gone.Stream<String Integer> ] []",
             vec![1, 2, 0, 1],
@@ -1906,4 +1857,60 @@ fn a_legacy_emission_is_refused_before_looking_for_duplicate_types() {
     let (_, problem) =
         "Emission [] [ First.Vector<String> Second.⟦ String ⟧ ] [ Done Gone ] []".refusal();
     assert_eq!(problem, Problem::Renamed("⟦ T ⟧".to_owned()));
+}
+
+#[test]
+fn inline_vector_elements_print_round_trip_and_generate_the_split_types() {
+    let source = include_str!("../fixtures/vector-inline.ethos");
+    let split = include_str!("../fixtures/vector-split.ethos");
+    let file = read(source);
+    let printed = file.print();
+    assert!(printed.contains("Topics.⟦Topic.String⟧"), "{printed}");
+    assert_eq!(read(&printed), file);
+    assert_eq!(read(&file.protosize().textualize()), file);
+    assert_eq!(generates(source), generates(split));
+    assert_eq!(
+        generates("Library [] [ Nodes.⟦Node.Option<String>⟧ ] [] []"),
+        generates("Library [] [ Node.Option<String> Nodes.⟦Node⟧ ] [] []"),
+    );
+    let signal = generates("Signal [] [ Put.⟦Topic.String⟧ ] [ PutDone.Topic ] []");
+    assert!(signal.contains("pub struct Topic("));
+    assert!(signal.contains("Put(alloc::vec::Vec<Topic>)"));
+    assert!(signal.contains("PutDone(Topic)"));
+}
+
+#[test]
+fn an_inline_vector_element_is_checked_like_an_ordinary_declaration() {
+    let (path, refusal) = "Library [] [ Topic.Integer Topics.⟦Topic.String⟧ ] [] []".refusal();
+    assert_eq!(refusal, Problem::Duplicate("Topic".to_owned()));
+    assert_eq!(path, vec![1, 1, 1, 1, 0, 0]);
+    let (path, refusal) =
+        "Library [] [ Topic.Integer Holder.{ Option<⟦Topic.String⟧> } ] [] []".refusal();
+    assert_eq!(refusal, Problem::Duplicate("Topic".to_owned()));
+    assert_eq!(path, vec![1, 1, 1, 1, 1, 0, 0, 0]);
+    assert_eq!(
+        "Library [] [ Topics.⟦Topic.Bogus⟧ ] [] []".refusal(),
+        (
+            vec![1, 1, 0, 1, 0, 1],
+            Problem::Undeclared("Bogus".to_owned())
+        )
+    );
+    for (source, actual) in [
+        ("Library [] [ Topics.⟦Topic.String Integer⟧ ] [] []", 2),
+        ("Library [] [ Topics.⟦⟧ ] [] []", 0),
+    ] {
+        match Potential::<File>::from(source).actualize() {
+            Err(Error::Conceptual(data)) => assert_eq!(data.problem, Problem::arity(1, actual)),
+            other => panic!("{source} must fail vector arity, got {other:?}"),
+        }
+    }
+    assert_eq!(
+        "Library [] [ Work.{ String } Topics.⟦Topic.Work⟧ ] [] []"
+            .refusal()
+            .1,
+        Problem::Wrapping(Wrapping_Data {
+            first_string: "Topic".to_owned(),
+            second_string: "Work".to_owned(),
+        })
+    );
 }

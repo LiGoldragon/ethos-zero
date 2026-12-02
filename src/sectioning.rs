@@ -1,10 +1,9 @@
 //! Sectioning: a file's sections by role, whatever its root, and every type
 //! it declares, in place or at the top of its types section.
 //!
-//! Signal, Operation and Emission share one shape: imports, the variants of a
+//! Signal and Emission share one shape: imports, the variants of a
 //! request enum, the variants of a reply enum, the types they carry. Signal
-//! implies `Input` and `Output`; Operation implies `Operation` and
-//! `Outcome`; Emission implies `Emission` and `Outcome`. Library, Memory and
+//! implies `Input` and `Output`; Emission implies `Emission` and `Outcome`. Library, Matrix and
 //! Process imply nothing yet: a Process's enums need the Nexus's other roots.
 //!
 //! A struct position may declare its type in place, `Brief.String`; that
@@ -47,7 +46,7 @@ pub(crate) trait Sectioning {
     /// The index of the types section.
     fn types_section(&self) -> Integer;
     /// Every section that lists type declarations, in section order: the
-    /// types section, and for a Memory its records, changes and answers
+    /// types section, and for a Matrix its records, changes and answers
     /// before it, where an entry that names a type declares none.
     fn listed(&self) -> Vec<Listed<'_>>;
     /// The declarations the sections list at their top, in section order.
@@ -61,8 +60,7 @@ impl Sectioning for File {
         match self {
             File::Library(library) => &library.imports,
             File::Signal(signal) => &signal.imports,
-            File::Operation(operation) => &operation.imports,
-            File::Memory(memory) => &memory.imports,
+            File::Matrix(memory) => &memory.imports,
             File::Emission(emission) => &emission.imports,
             File::Process(process) => &process.imports,
         }
@@ -72,8 +70,7 @@ impl Sectioning for File {
         match self {
             File::Library(library) => &library.types,
             File::Signal(signal) => &signal.types,
-            File::Operation(operation) => &operation.types,
-            File::Memory(memory) => &memory.types,
+            File::Matrix(memory) => &memory.types,
             File::Emission(emission) => &emission.types,
             File::Process(process) => &process.types,
         }
@@ -83,14 +80,14 @@ impl Sectioning for File {
         match self {
             File::Library(_) => 1,
             File::Process(_) => 2,
-            File::Memory(_) => 4,
-            File::Signal(_) | File::Operation(_) | File::Emission(_) => 3,
+            File::Matrix(_) => 4,
+            File::Signal(_) | File::Emission(_) => 3,
         }
     }
 
     fn listed(&self) -> Vec<Listed<'_>> {
         let mut sections = Vec::new();
-        if let File::Memory(memory) = self {
+        if let File::Matrix(memory) = self {
             for (section, entries) in [
                 (1, &memory.records),
                 (2, &memory.changes),
@@ -138,14 +135,8 @@ impl Sectioning for File {
 
     fn implied_enums(&self) -> Vec<Implied<'_>> {
         let (request, requests, reply, replies) = match self {
-            File::Library(_) | File::Memory(_) | File::Process(_) => return vec![],
+            File::Library(_) | File::Matrix(_) | File::Process(_) => return vec![],
             File::Signal(signal) => ("Input", &signal.inputs, "Output", &signal.outputs),
-            File::Operation(operation) => (
-                "Operation",
-                &operation.operations,
-                "Outcome",
-                &operation.outcomes,
-            ),
             File::Emission(emission) => (
                 "Emission",
                 &emission.emissions,
@@ -226,6 +217,10 @@ impl Hoist for TypeDeclaration {
     fn hoist<'a>(&'a self, path: Path, placed: &mut Vec<Placed<'a>>) {
         let mut body = path.clone();
         body.push(1);
+        let mut beside = path.clone();
+        if let Some(at) = beside.last_mut() {
+            *at += 1;
+        }
         placed.push(Placed {
             path,
             declaration: self,
@@ -233,7 +228,7 @@ impl Hoist for TypeDeclaration {
         match self {
             TypeDeclaration::Struct(_, positions) => positions.hoist_positions(body, placed),
             TypeDeclaration::Enum(_, variants) => variants.hoist_variants(body, placed),
-            TypeDeclaration::Alias(_, _) => {}
+            TypeDeclaration::Alias(_, reference) => reference.hoist_reference(body, beside, placed),
         }
     }
 }
@@ -242,10 +237,15 @@ impl PositionsHoisting for [Position] {
     fn hoist_positions<'a>(&'a self, path: Path, placed: &mut Vec<Placed<'a>>) {
         let mut at = 0;
         for position in self {
-            if let Position::Declared(declaration) = position {
-                let mut here = path.clone();
-                here.push(at);
-                declaration.hoist(here, placed);
+            let mut here = path.clone();
+            here.push(at);
+            match position {
+                Position::Declared(declaration) => declaration.hoist(here, placed),
+                Position::Referenced(reference) => {
+                    let mut beside = path.clone();
+                    beside.push(at + 1);
+                    reference.hoist_reference(here, beside, placed);
+                }
             }
             at += position.span();
         }
@@ -261,9 +261,46 @@ impl VariantsHoisting for [Variant] {
             match variant {
                 Variant::Struct(_, positions) => positions.hoist_positions(body, placed),
                 Variant::Enum(_, variants) => variants.hoist_variants(body, placed),
-                Variant::Bare(_) | Variant::Typed(_, _) => {}
+                Variant::Typed(_, reference) => {
+                    let mut beside = path.clone();
+                    beside.push(at + 1);
+                    reference.hoist_reference(body, beside, placed);
+                }
+                Variant::Bare(_) => {}
             }
             at += variant.span();
+        }
+    }
+}
+
+/// Walks declarations below a type reference. Its arguments stand beside the
+/// reference node; a white bracket puts its element and its angle list inside.
+trait ReferenceHoisting {
+    fn hoist_reference<'a>(&'a self, node: Path, beside: Path, placed: &mut Vec<Placed<'a>>);
+}
+
+impl ReferenceHoisting for Reference {
+    fn hoist_reference<'a>(&'a self, node: Path, beside: Path, placed: &mut Vec<Placed<'a>>) {
+        match self {
+            Reference::Named(reference) => {
+                let mut at = 0;
+                for argument in &reference.arguments {
+                    let mut argument_node = beside.clone();
+                    argument_node.push(at);
+                    let mut argument_beside = beside.clone();
+                    argument_beside.push(at + 1);
+                    argument.hoist_reference(argument_node, argument_beside, placed);
+                    at += argument.span();
+                }
+            }
+            Reference::Vector(element) => {
+                let mut child = node.clone();
+                child.push(0);
+                let mut next = node;
+                next.push(1);
+                element.hoist_reference(child, next, placed);
+            }
+            Reference::Inline(inline) => inline.declaration.hoist(node, placed),
         }
     }
 }

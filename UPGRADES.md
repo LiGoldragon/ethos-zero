@@ -2,6 +2,18 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 32.2.0: Matrix, no Operation root, and inline vector elements
+
+`Matrix` replaces the `Memory` file head. It has the same five sections
+and generates the same types; an existing file named `memory.ethos` still
+generates `memory.rs`. The Rust reader variants are now `Root::Matrix`
+and `File::Matrix(Matrix)`. Neither `Memory` nor `Sema` is accepted.
+`Operation` is no longer an Ethos root and has no automatic replacement.
+
+`Topics.⟦Topic.String⟧` declares the same file-wide types as
+`Topic.String Topics.⟦Topic⟧`. Existing vectors need no change. There
+is no generated archive format change or automatic data conversion.
+
 ## 32.1.0: Meaning is no longer intrinsic
 
 `Meaning` now resolves like any other name: declare or import it before use.

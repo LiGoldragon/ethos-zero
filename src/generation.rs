@@ -165,6 +165,7 @@ impl Emitting for Reference {
                 return quote! { #vector <#element> };
             }
             Self::Named(reference) => reference,
+            Self::Inline(inline) => &inline.reference,
         };
         let mut arguments = Vec::with_capacity(reference.arguments.len());
         for argument in &reference.arguments {
@@ -317,6 +318,7 @@ impl Reaching for Reference {
                 return passage == Passage::Any && element.reaches(target, passage, file, visited);
             }
             Self::Named(reference) => reference,
+            Self::Inline(inline) => &inline.reference,
         };
         if reference.source.is_none() {
             if &reference.name == target || reference.name.0 == "Self" {
@@ -777,7 +779,8 @@ impl Varianted for Variant {
                 let nested = enclosing.nested_identity(scope, owner, name);
                 variants.enumeration(scope, owner, &nested)
             }
-            Variant::Bare(_) | Variant::Typed(_, _) => TokenStream::new(),
+            Variant::Typed(_, reference) => reference.emit_inline(scope),
+            Variant::Bare(_) => TokenStream::new(),
         }
     }
 
@@ -827,8 +830,8 @@ pub(crate) trait DatomDeriving {
 
 /// What every declared type derives, and what none does.
 ///
-/// Every root carries its types alike, a Library's, an Operation's and a
-/// Memory's as a Signal's: any of them can cross a wire, so each archives
+/// Every root carries its types alike, a Library's and a
+/// Matrix's as a Signal's: any of them can cross a wire, so each archives
 /// with rkyv, and its datom derives sit behind the `datom` feature that a CLI
 /// enables where it textualizes and a Nexus does not, so a Nexus compiles
 /// its whole contract without datom-codec.
@@ -927,6 +930,29 @@ impl Scalaring for Reference {
     }
 }
 
+/// Emits a vector's declared element before the type that uses it, in file scope.
+trait EmittingInline {
+    fn emit_inline(&self, scope: &Scope) -> TokenStream;
+}
+
+impl EmittingInline for Reference {
+    fn emit_inline(&self, scope: &Scope) -> TokenStream {
+        match self {
+            Self::Named(reference) => reference
+                .arguments
+                .iter()
+                .map(|arg| arg.emit_inline(scope))
+                .collect(),
+            Self::Vector(element) => element.emit_inline(scope),
+            Self::Inline(inline) => inline.declaration.emit(&Scope {
+                file: scope.file,
+                identity: None,
+                associated: &[],
+            }),
+        }
+    }
+}
+
 /// A type declared in a position is emitted before the struct that holds
 /// it, as a declaration of the file outside the enclosing identity; the
 /// position then holds it by name.
@@ -939,9 +965,10 @@ impl Structuring for [Position] {
         };
         let mut declared = Vec::new();
         for position in self {
-            if let Position::Declared(declaration) = position {
-                declared.push(declaration.emit(&outer));
-            }
+            declared.push(match position {
+                Position::Declared(declaration) => declaration.emit(&outer),
+                Position::Referenced(reference) => reference.emit_inline(&outer),
+            });
         }
         let references = self.references();
         let fields = references.field_names(owner);
@@ -1037,12 +1064,13 @@ impl Emitting for TypeDeclaration {
                 let name = identity.name.tokens();
                 let parameters = identity.parameters(&inner);
                 let aliased_reference = aliased;
+                let declared = aliased.emit_inline(scope);
                 let aliased = aliased.emit(&inner);
                 let derive = match aliased_reference.scalar(&inner) {
                     Some(scalar) => identity.scalar_datom_derives(scalar),
                     None => identity.datom_derives(),
                 };
-                quote! { #derive pub struct #name #parameters (pub #aliased); }
+                quote! { #declared #derive pub struct #name #parameters (pub #aliased); }
             }
         }
     }
@@ -1344,11 +1372,7 @@ impl Itemizing for File {
                     items.push(quote! { #[rustfmt::skip] #item });
                 }
             }
-            File::Signal(_)
-            | File::Operation(_)
-            | File::Memory(_)
-            | File::Emission(_)
-            | File::Process(_) => {
+            File::Signal(_) | File::Matrix(_) | File::Emission(_) | File::Process(_) => {
                 for declaration in self.listed_declarations() {
                     items.push(declaration.emit(scope));
                 }
@@ -1365,8 +1389,8 @@ impl Itemizing for File {
                     );
                     items.push(unit.emit(scope));
                 }
-                // A Signal's `Input` and `Output`, an Operation's
-                // `Operation` and `Outcome`: each an enum of its section's
+                // A Signal's `Input` and `Output`, an Emission's
+                // `Emission` and `Outcome`: each an enum of its section's
                 // variants, emitted when it has any.
                 for implied in self.implied_enums() {
                     if implied.variants.is_empty() {
@@ -1384,7 +1408,7 @@ impl Itemizing for File {
                 let implied = match self {
                     File::Signal(signal) => signal.implied_traits(scope),
                     File::Emission(emission) => emission.implied_traits(scope),
-                    File::Library(_) | File::Operation(_) | File::Memory(_) | File::Process(_) => {
+                    File::Library(_) | File::Matrix(_) | File::Process(_) => {
                         vec![]
                     }
                 };
@@ -1507,6 +1531,7 @@ impl Owning for Reference {
         let reference = match self {
             Self::Vector(element) => return Self::Vector(Box::new(element.owned(owner))),
             Self::Named(reference) => reference,
+            Self::Inline(inline) => &inline.reference,
         };
         let mut arguments = Vec::with_capacity(reference.arguments.len());
         for argument in &reference.arguments {

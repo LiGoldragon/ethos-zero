@@ -140,7 +140,6 @@
               declarations = map (stem: "print/flow-${stem}.ethos") [
                 "library"
                 "signal"
-                "operation"
                 "memory"
               ];
               root = ./tests/flow-contract/lib.rs;

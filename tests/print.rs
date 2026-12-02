@@ -33,13 +33,8 @@ impl Fixture for str {
 }
 
 #[test]
-fn the_flow_nexus_four_files_round_trip_with_tight_vectors() {
-    for name in [
-        "flow-library",
-        "flow-signal",
-        "flow-operation",
-        "flow-memory",
-    ] {
+fn the_flow_nexus_fixtures_round_trip_with_tight_vectors() {
+    for name in ["flow-library", "flow-signal", "flow-memory"] {
         let source = name.fixture();
         let file = Potential::<File>::from(source.as_str())
             .actualize()
@@ -86,9 +81,9 @@ fn a_one_line_layout_expands_to_the_canonical_print() {
 #[test]
 fn leaves_stay_on_one_line_and_angles_stay_tight() {
     assert_eq!(
-        "Memory [ crate:[ Handle ] ] [ Pair.{ Vector<Option<String>> Result<String Integer> } ] [] [] []"
+        "Matrix [ crate:[ Handle ] ] [ Pair.{ Vector<Option<String>> Result<String Integer> } ] [] [] []"
             .reprint(),
-        "Memory\n[ crate:[ Handle ] ]\n[ Pair.{ Vector<Option<String>> Result<String Integer> } ]\n[]\n[]\n[]\n"
+        "Matrix\n[ crate:[ Handle ] ]\n[ Pair.{ Vector<Option<String>> Result<String Integer> } ]\n[]\n[]\n[]\n"
     );
 }
 
@@ -129,7 +124,7 @@ fn every_fixture_prints_to_a_text_that_reads_back_to_it_and_prints_the_same() {
             sources.push(entry.expect("root entry").path().display().to_string());
         }
     }
-    assert_eq!(sources.len(), 39);
+    assert_eq!(sources.len(), 41);
     for path in sources {
         let source = std::fs::read_to_string(&path).expect("fixture reads");
         let file = match Potential::<File>::from(source).actualize() {

@@ -14,10 +14,10 @@ use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
 use crate::{
     ArityProblem, AssociatedConstant, AssociatedType, Association, Capability, ConceptualErroring,
-    Constraint, Emission, Entry, Error, File, Identifiable, Identity, Import, Intrinsic, Memory,
-    Name, NamedReference, Operation, Placing, Position, Problem, Process, ProcessDeclaration,
-    Reference, ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled,
-    TraitBody, TraitDeclaration, TypeDeclaration, Validating, Variant, Wrapping_Data,
+    Constraint, Emission, Entry, Error, File, Identifiable, Identity, Import, Intrinsic, Matrix,
+    Name, NamedReference, Placing, Position, Problem, Process, ProcessDeclaration, Reference,
+    ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled, TraitBody,
+    TraitDeclaration, TypeDeclaration, Validating, Variant, Wrapping_Data,
 };
 
 /// A schema must remain small enough for complete whole-file checking to have
@@ -127,9 +127,8 @@ impl Resolving for [TraitDeclaration] {
 }
 
 /// The trait whose capability yields the names a file variant implies: a
-/// Signal's input and output types, an Operation's operation and outcome
-/// types, an Emission's emission and outcome types and the units its bare
-/// emissions carry ([`Uniting`]).
+/// Signal's input and output types, an Emission's emission and outcome
+/// types and the units its bare emissions carry ([`Uniting`]).
 pub(crate) trait Implying {
     /// The implied type names.
     fn implied(&self) -> Vec<Name>;
@@ -461,8 +460,9 @@ pub(crate) trait Spanning {
 
 impl Spanning for Reference {
     fn span(&self) -> Integer {
-        match self.named() {
-            Some(reference) if !reference.arguments.is_empty() => 2,
+        match self {
+            Self::Inline(inline) => inline.declaration.span(),
+            Self::Named(reference) if !reference.arguments.is_empty() => 2,
             _ => 1,
         }
     }
@@ -847,8 +847,7 @@ impl Checkable for File {
         let checked = match self {
             File::Library(library) => library.check(scope),
             File::Signal(signal) => signal.check(scope),
-            File::Operation(operation) => operation.check(scope),
-            File::Memory(memory) => memory.check(scope),
+            File::Matrix(memory) => memory.check(scope),
             File::Emission(emission) => emission.check(scope),
             File::Process(process) => process.check(scope),
         };
@@ -1151,24 +1150,6 @@ impl Declared for Signal {
     }
 }
 
-impl Declared for Operation {
-    fn declared(&self) -> Vec<DeclarationSite> {
-        let mut names = vec![
-            DeclarationSite {
-                name: Name::try_from("Operation").expect("static identifier"),
-                path: vec![1],
-            },
-            DeclarationSite {
-                name: Name::try_from("Outcome").expect("static identifier"),
-                path: vec![2],
-            },
-        ];
-        names.extend(self.imports.names_in(0));
-        names.extend(self.types.names_in(3));
-        names
-    }
-}
-
 impl Declared for Emission {
     fn declared(&self) -> Vec<DeclarationSite> {
         // The two implied enums, and the two traits generated beside them.
@@ -1190,7 +1171,7 @@ impl Declared for Emission {
     }
 }
 
-impl Declared for Memory {
+impl Declared for Matrix {
     fn declared(&self) -> Vec<DeclarationSite> {
         let mut names = self.imports.names_in(0);
         names.extend(self.records.names_in(1));
@@ -1206,8 +1187,7 @@ impl Declared for File {
         let mut names = match self {
             File::Library(library) => library.declared(),
             File::Signal(signal) => signal.declared(),
-            File::Operation(operation) => operation.declared(),
-            File::Memory(memory) => memory.declared(),
+            File::Matrix(memory) => memory.declared(),
             File::Emission(emission) => emission.declared(),
             File::Process(process) => process.declared(),
         };
@@ -1307,19 +1287,6 @@ impl StreamNaming for [Variant] {
     }
 }
 
-impl Checkable for Operation {
-    fn check(&self, scope: &Scope) -> Result<(), Error> {
-        self.declared().distinct()?;
-        self.imports.check_each(scope, 0)?;
-        self.operations.names_in(1).distinct()?;
-        self.outcomes.names_in(2).distinct()?;
-        self.operations.check_each(scope, 1)?;
-        self.outcomes.check_each(scope, 2)?;
-        self.types.check_each(scope, 3)?;
-        self.types.refuse_wrapping(scope).place(3)
-    }
-}
-
 impl Checkable for Emission {
     fn check(&self, scope: &Scope) -> Result<(), Error> {
         self.declared().distinct()?;
@@ -1371,10 +1338,10 @@ impl Checkable for ProcessDeclaration {
     }
 }
 
-/// A Memory: its records, its changes and their answers, and its types. A
+/// A Matrix: its records, its changes and their answers, and its types. A
 /// change is answered by the answer of its place, so a change left without
 /// one is `Unpaired`; an answer past the last change pairs with none.
-impl Checkable for Memory {
+impl Checkable for Matrix {
     fn check(&self, scope: &Scope) -> Result<(), Error> {
         self.declared().distinct()?;
         self.imports.check_each(scope, 0)?;
@@ -1555,6 +1522,16 @@ impl Streaming for Variant {
 
 impl Referring for Reference {
     fn refer(&self, scope: &Scope, role: Role) -> Result<(), Error> {
+        if let Self::Inline(inline) = self {
+            // Its own declaration, not a parameter or associated type of the enclosing scope.
+            let outer = Scope {
+                file: scope.file,
+                identity: None,
+                associated: &[],
+            };
+            inline.declaration.check(&outer)?;
+            return inline.declaration.refuse_wrapping(&outer);
+        }
         self.refer_node(scope, role)?;
         if self.stream(scope).is_some() {
             return Err(Error::conceptual(
@@ -1711,6 +1688,7 @@ impl ReferringParts for Reference {
         let reference = match self {
             Self::Vector(element) => return element.refer(scope, Role::Type).beside(0),
             Self::Named(reference) => reference,
+            Self::Inline(inline) => &inline.reference,
         };
         let mut at = 0;
         for argument in &reference.arguments {
@@ -1834,6 +1812,7 @@ impl Cycling for Reference {
         let reference = match self {
             Self::Vector(element) => return element.cycles(target, file, visited),
             Self::Named(reference) => reference,
+            Self::Inline(inline) => &inline.reference,
         };
         if reference.source.is_some() {
             return reference
@@ -1891,6 +1870,7 @@ impl Cycling for Reference {
                 return element.cycles_substituting(target, file, visited, application);
             }
             Self::Named(reference) => reference,
+            Self::Inline(inline) => &inline.reference,
         };
         if reference.source.is_none()
             && reference.arguments.is_empty()
@@ -2221,7 +2201,7 @@ impl Checkable for Variant {
 /// one or none, as `TooFewVariants.<enum>` at its variants: an enum has two
 /// variants or more. A declared enum is named by its declaration, an enum a
 /// variant declares in place by that variant. A Signal's inputs and outputs,
-/// an Operation's operations and outcomes, and an Emission's emissions and
+/// an Emission's emissions and
 /// outcomes are sections, not enums the file declares, and may hold one or
 /// none.
 trait Plural {

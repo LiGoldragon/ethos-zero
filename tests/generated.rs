@@ -88,8 +88,6 @@ mod entry_memory;
 mod flow_library;
 #[path = "generated/flow-memory.rs"]
 mod flow_memory;
-#[path = "generated/flow-operation.rs"]
-mod flow_operation;
 #[path = "generated/flow-signal.rs"]
 mod flow_signal;
 #[path = "generated/generic-shadow.rs"]
@@ -128,6 +126,10 @@ mod stream_signal;
 mod streamable_trait;
 #[path = "generated/tree-types.rs"]
 mod tree_types;
+#[path = "generated/vector-inline.rs"]
+mod vector_inline;
+#[path = "generated/vector-split.rs"]
+mod vector_split;
 
 #[test]
 fn nested_inline_payloads_have_distinct_rust_types() {
@@ -662,7 +664,7 @@ fn an_input_named_answer_is_answered_by_its_own_capability() {
 }
 
 #[test]
-fn the_flow_nexus_operation_and_memory_compile_and_round_trip_as_datom_text() {
+fn the_flow_nexus_matrix_compiles_and_round_trips_as_datom_text() {
     use datom_codec::{Actualizing, Budget, Datomizable, Potential};
     use protos::{Protosizable, ReaderBudget, Textualizable};
     let budget = || Budget {
@@ -671,24 +673,6 @@ fn the_flow_nexus_operation_and_memory_compile_and_round_trip_as_datom_text() {
         depth: 0,
         maximum_depth: 1024,
     };
-    let operation = flow_operation::Operation::Start(flow_operation::Start_Data {
-        voice: Voice::Mind(flow_library::Rank::Primary),
-        capsule: flow_operation::Capsule {
-            home: flow_operation::Home("/home/flow".to_owned()),
-            login: flow_operation::Login(vec!["claude".to_owned()]),
-        },
-    });
-    let text = operation.datomize(vec![]).protosize().textualize();
-    let mut pending = Potential::<flow_operation::Operation>::from(text);
-    assert_eq!(
-        pending.actualize(&mut budget()).expect("restore operation"),
-        operation
-    );
-    let outcome = flow_operation::Outcome::Started(FlowId(7));
-    assert!(matches!(
-        outcome,
-        flow_operation::Outcome::Started(FlowId(7))
-    ));
     let memory = flow_memory::Flow {
         flow_id: FlowId(7),
         voice: Voice::Psyche(flow_library::Rank::Secondary),
@@ -922,5 +906,40 @@ fn a_capability_yields_a_stream_of_its_associated_types() {
     assert_ne!(
         Frame::<i64, i64>::Ended(Ending::Refused),
         Frame::Ended(Ending::Closed)
+    );
+}
+
+#[test]
+fn split_and_inline_vectors_share_datom_and_archive_values() {
+    use datom_codec::{Actualizing, Budget, Datomizable, Potential};
+    use protos::{Protosizable, ReaderBudget, Textualizable};
+    let budget = || Budget {
+        remaining: 1024,
+        reader: ReaderBudget::try_from(1024).unwrap(),
+        depth: 0,
+        maximum_depth: 1024,
+    };
+    let text = "[ ethos datom nexus ]";
+    let inline = Potential::<vector_inline::Topics>::from(text)
+        .actualize(&mut budget())
+        .expect("inline vector datom reads");
+    let split = Potential::<vector_split::Topics>::from(text)
+        .actualize(&mut budget())
+        .expect("split vector datom reads");
+    assert_eq!(inline.0[1], vector_inline::Topic("datom".to_owned()));
+    assert_eq!(inline.datomize(vec![]).protosize().textualize(), text);
+    assert_eq!(split.datomize(vec![]).protosize().textualize(), text);
+
+    type ArchiveError = rkyv::rancor::Error;
+    let inline_bytes = rkyv::to_bytes::<ArchiveError>(&inline).expect("inline archives");
+    let split_bytes = rkyv::to_bytes::<ArchiveError>(&split).expect("split archives");
+    assert_eq!(&inline_bytes[..], &split_bytes[..]);
+    assert_eq!(
+        rkyv::from_bytes::<vector_inline::Topics, ArchiveError>(&split_bytes).unwrap(),
+        inline,
+    );
+    assert_eq!(
+        rkyv::from_bytes::<vector_split::Topics, ArchiveError>(&inline_bytes).unwrap(),
+        split,
     );
 }

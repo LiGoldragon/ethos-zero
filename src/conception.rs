@@ -8,7 +8,7 @@ use crate::checking::{CheckingArity, Taking};
 use crate::{
     ArityProblem, AssociatedConstant, AssociatedType, Association, Capability, ConceptualErroring,
     Constraint, Emission, Entry, Error, Ethosizable, File, Form, Identifiable, Identity, Import,
-    Imported, Intrinsic, Library, Memory, Name, Named, NamedReference, Operation, Placing,
+    Imported, InlineDeclaration, Intrinsic, Library, Matrix, Name, Named, NamedReference, Placing,
     Position, Problem, Process, ProcessDeclaration, Receiver, Reference, Root, Signal, Signature,
     Source, Spelled, Succeeding, TraitBody, TraitDeclaration, TypeDeclaration, Variant,
 };
@@ -87,8 +87,7 @@ impl Conceiving<File> for Protos {
         match Root::identify(&head.0) {
             Some(Root::Library) => Ok(File::Library(body.conceive().place(1)?)),
             Some(Root::Signal) => Ok(File::Signal(body.conceive().place(1)?)),
-            Some(Root::Operation) => Ok(File::Operation(body.conceive().place(1)?)),
-            Some(Root::Memory) => Ok(File::Memory(body.conceive().place(1)?)),
+            Some(Root::Matrix) => Ok(File::Matrix(body.conceive().place(1)?)),
             Some(Root::Emission) => Ok(File::Emission(body.conceive().place(1)?)),
             Some(Root::Process) => Ok(File::Process(body.conceive().place(1)?)),
             None => match Root::successor(&head.0) {
@@ -175,70 +174,99 @@ impl Constraining for [Protos] {
         pairs
     }
 }
-/// The trait whose capability attaches the angled arguments of a named reference.
+/// Declarations can be introduced by vectors in data definitions. Reference-only
+/// positions (such as a Process's gifts or a trait's bounds) just name types.
+#[derive(Clone, Copy)]
+enum ReferencePlace {
+    Data,
+    Reference,
+}
+
+/// Reads a type reference, using the same list machinery for its arguments.
+trait Referencing {
+    fn reference(&self, place: ReferencePlace) -> Result<Reference, Error>;
+}
+
+/// Attaches the angled arguments of a named reference.
 trait Applying {
-    fn apply(&mut self, children: &[Protos]) -> Result<(), Error>;
+    fn apply(&mut self, children: &[Protos], place: ReferencePlace) -> Result<(), Error>;
 }
 
 impl Applying for Reference {
-    fn apply(&mut self, children: &[Protos]) -> Result<(), Error> {
+    fn apply(&mut self, children: &[Protos], place: ReferencePlace) -> Result<(), Error> {
         let Self::Named(reference) = self else {
             return Err(Error::conceptual(
                 vec![],
                 Problem::Expected(Form::Reference),
             ));
         };
-        reference.arguments = children.references()?;
+        reference.arguments = children.references(place)?;
         Ok(())
     }
 }
 
 trait References {
-    fn references(&self) -> Result<Vec<Reference>, Error>;
+    fn references(&self, place: ReferencePlace) -> Result<Vec<Reference>, Error>;
 }
+
 impl References for [Protos] {
-    fn references(&self) -> Result<Vec<Reference>, Error> {
+    fn references(&self, place: ReferencePlace) -> Result<Vec<Reference>, Error> {
         let mut values = Vec::new();
         for (node, arguments, index) in self.constrained() {
-            let mut reference: Reference = node.conceive().place(index as Integer)?;
+            let mut reference = node.reference(place).place(index as Integer)?;
             if let Some(children) = arguments {
-                reference.apply(children).place((index + 1) as Integer)?;
+                reference
+                    .apply(children, place)
+                    .place((index + 1) as Integer)?;
             }
             values.push(reference);
         }
         Ok(values)
     }
 }
-/// The trait whose capability reads the positions of a struct: a reference,
-/// or a type declared in place, which a period after a name says.
+
+/// A period or a colon after a capitalized name declares a type in place.
+trait DeclaringInPlace {
+    fn declares_in_place(&self) -> bool;
+}
+
+impl DeclaringInPlace for Protos {
+    fn declares_in_place(&self) -> bool {
+        match self {
+            Protos::Headed {
+                separator: Separator::Period,
+                ..
+            } => true,
+            Protos::Headed {
+                head,
+                separator: Separator::Colon,
+                ..
+            } => head.0.starts_with(char::is_uppercase),
+            _ => false,
+        }
+    }
+}
+
+/// The positions of a struct or the single element of a vector.
 trait Positions {
     fn positions(&self) -> Result<Vec<Position>, Error>;
 }
+
 impl Positions for [Protos] {
     fn positions(&self) -> Result<Vec<Position>, Error> {
         let mut values = Vec::new();
         for (node, arguments, index) in self.constrained() {
-            // A period after a name declares in place; so does a colon after a
-            // capitalized name, `Topic:custom:Name`, the import inline.
-            let declared = match node {
-                Protos::Headed {
-                    separator: Separator::Period,
-                    ..
-                } => true,
-                Protos::Headed {
-                    head,
-                    separator: Separator::Colon,
-                    ..
-                } => head.0.starts_with(|glyph: char| glyph.is_uppercase()),
-                _ => false,
-            };
-            if declared {
+            if node.declares_in_place() {
                 values.push(Position::Declared(node.declared(arguments, index)?));
                 continue;
             }
-            let mut reference: Reference = node.conceive().place(index as Integer)?;
+            let mut reference = node
+                .reference(ReferencePlace::Data)
+                .place(index as Integer)?;
             if let Some(children) = arguments {
-                reference.apply(children).place((index + 1) as Integer)?;
+                reference
+                    .apply(children, ReferencePlace::Data)
+                    .place((index + 1) as Integer)?;
             }
             values.push(Position::Referenced(reference));
         }
@@ -280,7 +308,9 @@ impl Declaring for Protos {
                     Problem::Expected(Form::Declaration),
                 ));
             };
-            reference.apply(children).place((index + 1) as Integer)?;
+            reference
+                .apply(children, ReferencePlace::Data)
+                .place((index + 1) as Integer)?;
         }
         Ok(declaration)
     }
@@ -300,7 +330,9 @@ impl Variants for [Protos] {
                         Problem::Expected(Form::Variant),
                     ));
                 };
-                reference.apply(children).place((index + 1) as Integer)?;
+                reference
+                    .apply(children, ReferencePlace::Data)
+                    .place((index + 1) as Integer)?;
             }
             values.push(variant);
         }
@@ -362,26 +394,6 @@ impl Conceiving<Signal> for Protos {
             imports: s[0].imports().place(0)?,
             inputs: inputs.variants().place(1)?,
             outputs: outputs.variants().place(2)?,
-            types: declarations.declarations().place(3)?,
-        })
-    }
-}
-impl Conceiving<Operation> for Protos {
-    fn conceive(&self) -> Result<Operation, Error> {
-        let s = self.sections(4)?;
-        let Some(operations) = s[1].children(Enclosure::Bracketed) else {
-            return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
-        };
-        let Some(outcomes) = s[2].children(Enclosure::Bracketed) else {
-            return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
-        };
-        let Some(declarations) = s[3].children(Enclosure::Bracketed) else {
-            return Err(Error::conceptual(vec![3], Problem::Expected(Form::Section)));
-        };
-        Ok(Operation {
-            imports: s[0].imports().place(0)?,
-            operations: operations.variants().place(1)?,
-            outcomes: outcomes.variants().place(2)?,
             types: declarations.declarations().place(3)?,
         })
     }
@@ -458,7 +470,7 @@ impl Conceiving<ProcessDeclaration> for Protos {
                 Problem::Expected(Form::Section),
             ));
         };
-        let outcome = parts[2..].references().place(1)?;
+        let outcome = parts[2..].references(ReferencePlace::Reference).place(1)?;
         if outcome.len() > 1 {
             return Err(Error::conceptual(
                 vec![1],
@@ -467,14 +479,20 @@ impl Conceiving<ProcessDeclaration> for Protos {
         }
         Ok(ProcessDeclaration {
             name,
-            configured: configured.references().place(0).place(1)?,
-            gifts: gifts.references().place(1).place(1)?,
+            configured: configured
+                .references(ReferencePlace::Reference)
+                .place(0)
+                .place(1)?,
+            gifts: gifts
+                .references(ReferencePlace::Reference)
+                .place(1)
+                .place(1)?,
             outcome: outcome.into_iter().next(),
         })
     }
 }
-impl Conceiving<Memory> for Protos {
-    fn conceive(&self) -> Result<Memory, Error> {
+impl Conceiving<Matrix> for Protos {
+    fn conceive(&self) -> Result<Matrix, Error> {
         let s = self.sections(5)?;
         let Some(records) = s[1].children(Enclosure::Bracketed) else {
             return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
@@ -488,7 +506,7 @@ impl Conceiving<Memory> for Protos {
         let Some(types) = s[4].children(Enclosure::Bracketed) else {
             return Err(Error::conceptual(vec![4], Problem::Expected(Form::Section)));
         };
-        Ok(Memory {
+        Ok(Matrix {
             imports: s[0].imports().place(0)?,
             records: records.entries().place(1)?,
             changes: changes.entries().place(2)?,
@@ -497,7 +515,7 @@ impl Conceiving<Memory> for Protos {
         })
     }
 }
-/// The trait whose capability reads the entries of a Memory section: a bare
+/// The trait whose capability reads the entries of a Matrix section: a bare
 /// name is a type named, anything else a type declared where it is listed.
 trait Entries {
     fn entries(&self) -> Result<Vec<Entry>, Error>;
@@ -668,6 +686,12 @@ impl Nesting for Source {
 }
 impl Conceiving<Reference> for Protos {
     fn conceive(&self) -> Result<Reference, Error> {
+        self.reference(ReferencePlace::Reference)
+    }
+}
+
+impl Referencing for Protos {
+    fn reference(&self, place: ReferencePlace) -> Result<Reference, Error> {
         match self {
             Protos::Bare { text, .. } => match text.rsplit_once(':') {
                 // A rooted reference, `:protos:Error`, names its source in place.
@@ -692,9 +716,34 @@ impl Conceiving<Reference> for Protos {
                 children,
                 ..
             } => {
-                let mut elements = children.references()?;
-                Intrinsic::Vector.arity().check_arity(elements.len())?;
-                Ok(Reference::Vector(Box::new(elements.remove(0))))
+                let element = match place {
+                    ReferencePlace::Data => {
+                        let mut elements = children.positions()?;
+                        Intrinsic::Vector.arity().check_arity(elements.len())?;
+                        match elements.remove(0) {
+                            Position::Referenced(reference) => reference,
+                            Position::Declared(declaration) => {
+                                let name = crate::checking::Identified::identity(&declaration)
+                                    .name
+                                    .clone();
+                                Reference::Inline(Box::new(InlineDeclaration {
+                                    reference: NamedReference {
+                                        name,
+                                        source: None,
+                                        arguments: vec![],
+                                    },
+                                    declaration,
+                                }))
+                            }
+                        }
+                    }
+                    ReferencePlace::Reference => {
+                        let mut elements = children.references(place)?;
+                        Intrinsic::Vector.arity().check_arity(elements.len())?;
+                        elements.remove(0)
+                    }
+                };
+                Ok(Reference::Vector(Box::new(element)))
             }
             Protos::Headed {
                 head,
@@ -702,7 +751,7 @@ impl Conceiving<Reference> for Protos {
                 body,
                 ..
             } => {
-                let Reference::Named(mut r) = body.conceive().place(1)? else {
+                let Reference::Named(mut r) = body.reference(place).place(1)? else {
                     return Err(Error::conceptual(
                         vec![1],
                         Problem::Expected(Form::Reference),
@@ -818,7 +867,10 @@ impl Conceiving<TypeDeclaration> for Protos {
         } else if let Some(v) = body.children(Enclosure::Bracketed) {
             Ok(TypeDeclaration::Enum(identity, v.variants().place(1)?))
         } else {
-            Ok(TypeDeclaration::Alias(identity, body.conceive().place(1)?))
+            Ok(TypeDeclaration::Alias(
+                identity,
+                body.reference(ReferencePlace::Data).place(1)?,
+            ))
         }
     }
 }
@@ -838,7 +890,10 @@ impl Conceiving<Variant> for Protos {
                 } else if let Some(v) = body.children(Enclosure::Bracketed) {
                     Ok(Variant::Enum(n, v.variants().place(1)?))
                 } else {
-                    Ok(Variant::Typed(n, body.conceive().place(1)?))
+                    Ok(Variant::Typed(
+                        n,
+                        body.reference(ReferencePlace::Data).place(1)?,
+                    ))
                 }
             }
             _ => Err(Error::conceptual(vec![], Problem::Expected(Form::Variant))),
@@ -918,7 +973,7 @@ impl Conceiving<Capability> for Protos {
         let name = head.name().place(0)?;
         let receiver = separator.conceive()?;
         if let Some(y) = body.children(Enclosure::Bracketed) {
-            let yields = y.references().place(1)?;
+            let yields = y.references(ReferencePlace::Reference).place(1)?;
             if yields.len() > 1 {
                 return Err(Error::conceptual(vec![1], Problem::Yield));
             };
@@ -935,14 +990,17 @@ impl Conceiving<Capability> for Protos {
                 Problem::Expected(Form::Capability),
             ));
         };
-        let inputs = input_nodes.references().place(0).place(1)?;
+        let inputs = input_nodes
+            .references(ReferencePlace::Reference)
+            .place(0)
+            .place(1)?;
         let Some(y) = sections[1].children(Enclosure::Bracketed) else {
             return Err(Error::conceptual(
                 vec![1, 1],
                 Problem::Expected(Form::Capability),
             ));
         };
-        let yields = y.references().place(1).place(1)?;
+        let yields = y.references(ReferencePlace::Reference).place(1).place(1)?;
         if yields.len() > 1 {
             return Err(Error::conceptual(vec![1, 1], Problem::Yield));
         };

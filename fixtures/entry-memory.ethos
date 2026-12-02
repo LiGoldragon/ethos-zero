@@ -1,5 +1,5 @@
 ; A memory file: the records kept, the changes with their answers, and the types they carry
-Memory
+Matrix
 []
 [ Record.{ String ⟦ Entry ⟧ } ]
 []

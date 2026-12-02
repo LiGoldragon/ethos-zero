@@ -1,7 +1,7 @@
 //! The Nexus: the root files of one namespace, read together.
 //!
 //! A Nexus is its roots, each a module named for its file: a Signal, a meta
-//! Signal, a Memory, an Emission, a Library and a Process. They name each
+//! Signal, a Matrix, an Emission, a Library and a Process. They name each
 //! other by the Nexus's own namespace, the crate that holds them: a module
 //! as `tally:signal:[ Total ]`, the Library at the crate's root as
 //! `tally:[ Add ]`. The namespace is written nowhere: it is the one first
@@ -110,7 +110,7 @@ impl Providing for File {
                 }
             }
         }
-        if let File::Memory(memory) = self {
+        if let File::Matrix(memory) = self {
             for entries in [&memory.records, &memory.changes, &memory.answers] {
                 for entry in entries {
                     if let Entry::Named(named) = entry
@@ -225,7 +225,7 @@ impl Kinding for File {
                 }
                 None
             }
-            File::Memory(memory) => {
+            File::Matrix(memory) => {
                 for record in &memory.records {
                     if record.entered() == name {
                         return Some(Kind::Record(record));
@@ -246,7 +246,7 @@ impl Kinding for File {
                 }
                 None
             }
-            File::Library(_) | File::Operation(_) | File::Process(_) => None,
+            File::Library(_) | File::Process(_) => None,
         }
     }
 }
@@ -388,8 +388,7 @@ impl Finding for Nexus {
         let imports = match &mut file {
             File::Library(library) => &mut library.imports,
             File::Signal(signal) => &mut signal.imports,
-            File::Operation(operation) => &mut operation.imports,
-            File::Memory(memory) => &mut memory.imports,
+            File::Matrix(memory) => &mut memory.imports,
             File::Emission(emission) => &mut emission.imports,
             File::Process(process) => &mut process.imports,
         };
@@ -425,6 +424,7 @@ impl Relocating for Reference {
         let reference = match self {
             Self::Vector(element) => return Self::Vector(Box::new(element.relocated(file, home))),
             Self::Named(reference) => reference,
+            Self::Inline(inline) => &inline.reference,
         };
         let mut arguments = Vec::with_capacity(reference.arguments.len());
         for argument in &reference.arguments {
@@ -518,7 +518,7 @@ impl Carriage for Variant {
 enum Birth<'a> {
     /// An input of a Signal, in the module at that place.
     Call(usize, &'a Variant),
-    /// A record of a Memory, in the module at that place.
+    /// A record of a Matrix, in the module at that place.
     Record(usize, &'a Entry),
     /// A process that gives it: a type the Process root declares.
     Given(&'a TypeDeclaration),
@@ -684,7 +684,7 @@ impl Describing for Nexus {
                 })
             }
             Some(Kind::Change(index, entry)) => {
-                let File::Memory(memory) = origin else {
+                let File::Matrix(memory) = origin else {
                     return Err(Problem::Ungivable(name.0.clone()));
                 };
                 let Some(answer) = memory.answers.get(index) else {
@@ -1384,7 +1384,7 @@ impl Verifying for Nexus {
             let slot = match &module.file {
                 File::Process(_) => &mut processes,
                 File::Library(_) => &mut libraries,
-                File::Signal(_) | File::Operation(_) | File::Memory(_) | File::Emission(_) => {
+                File::Signal(_) | File::Matrix(_) | File::Emission(_) => {
                     continue;
                 }
             };
@@ -1429,11 +1429,7 @@ impl Assembling for Nexus {
                     }
                     items.render()
                 }
-                File::Library(_)
-                | File::Signal(_)
-                | File::Operation(_)
-                | File::Memory(_)
-                | File::Emission(_) => {
+                File::Library(_) | File::Signal(_) | File::Matrix(_) | File::Emission(_) => {
                     match self.resolved(index, namespace.as_deref()).generate() {
                         Ok(rust) => rust,
                         Err(error) => {

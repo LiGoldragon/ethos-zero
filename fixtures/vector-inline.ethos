@@ -1,0 +1,9 @@
+Library
+[]
+[ Topics.⟦Topic.String⟧
+  Collection.{ ⟦Tag.{ Label.String }⟧
+               Option<⟦Node.[ Present.Topic Absent ]⟧> }
+  Tags.⟦Tag⟧
+  Nodes.⟦Node⟧ ]
+[]
+[]

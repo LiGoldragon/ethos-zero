@@ -422,7 +422,7 @@ fn check_takes_a_trait_and_a_concrete_type_in_an_input() {
 }
 
 #[test]
-fn a_file_headed_sema_is_rejected_naming_memory() {
+fn a_file_headed_sema_is_rejected_naming_matrix() {
     let directory = "sema".scratch();
     let source = directory.write_source("sema", "Sema\n[]\n[ Record.{ String } ]\n");
     let argument = check(&source);
@@ -430,18 +430,13 @@ fn a_file_headed_sema_is_rejected_naming_memory() {
     assert!(!success);
     assert_eq!(
         output,
-        format!("Rejected.{{ {source} {{ 1 1 }} Conceptual.{{ [ 0 ] Renamed.Memory }} }}\n")
+        format!("Rejected.{{ {source} {{ 1 1 }} Conceptual.{{ [ 0 ] Renamed.Matrix }} }}\n")
     );
 }
 
 #[test]
-fn the_four_flow_nexus_files_check() {
-    for name in [
-        "flow-library",
-        "flow-signal",
-        "flow-operation",
-        "flow-memory",
-    ] {
+fn the_flow_nexus_fixtures_check() {
+    for name in ["flow-library", "flow-signal", "flow-memory"] {
         let source = format!("{}/fixtures/print/{name}.ethos", env!("CARGO_MANIFEST_DIR"));
         let argument = check(&source);
         let (success, output) = [argument.as_str()].invoke();

@@ -52,7 +52,7 @@ fn every_fixture_module_is_fresh() {
         }
     }
     fixtures.sort();
-    assert_eq!(fixtures.len(), 26);
+    assert_eq!(fixtures.len(), 28);
     for stem in fixtures {
         format!("fixtures/{stem}.ethos").fresh(&format!("tests/generated/{stem}.rs"));
     }
@@ -60,12 +60,7 @@ fn every_fixture_module_is_fresh() {
 
 #[test]
 fn the_flow_nexus_modules_are_fresh() {
-    for stem in [
-        "flow-library",
-        "flow-signal",
-        "flow-operation",
-        "flow-memory",
-    ] {
+    for stem in ["flow-library", "flow-signal", "flow-memory"] {
         format!("fixtures/print/{stem}.ethos").fresh(&format!("tests/generated/{stem}.rs"));
     }
 }

@@ -174,17 +174,15 @@ impl AsRef<str> for Source {
     }
 }
 
-/// The unit of declaration: one file, one Rust module; an enum of its six roots.
+/// The unit of declaration: one file, one Rust module; an enum of its five roots.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum File {
     /// Library: imports, types, traits and associations in that order.
     Library(Library),
     /// Signal: imports, the input variants, the output variants, the types carried.
     Signal(Signal),
-    /// Operation: imports, the operation variants, the outcome variants, the types they carry.
-    Operation(Operation),
-    /// Memory: imports, the record types stored.
-    Memory(Memory),
+    /// Matrix: imports, records, changes and answers, and the types they carry.
+    Matrix(Matrix),
     /// Emission: imports, the emission variants, the outcome variants, the types they carry.
     Emission(Emission),
     /// Process: imports, the processes, the types their outcomes carry.
@@ -198,10 +196,8 @@ pub enum Root {
     Library,
     /// The signal root: what a Nexus says.
     Signal,
-    /// The operation root: what a Nexus does.
-    Operation,
-    /// The memory root: what a Nexus remembers.
-    Memory,
+    /// The Matrix root: what a Nexus remembers.
+    Matrix,
     /// The emission root: what a Nexus sends into the world.
     Emission,
     /// The process root: what a Nexus is doing, each thing being done one
@@ -241,22 +237,7 @@ pub struct Signal {
     pub types: Vec<TypeDeclaration>,
 }
 
-/// The operation variant of a file: what a Nexus does, one operation for
-/// every effect, whose type is `Operation`, and what each comes to, whose
-/// type is `Outcome`. The section order is proposed, pending the living's word.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Operation {
-    /// Where imported names come from.
-    pub imports: Vec<Import>,
-    /// The variants of the operation type `Operation`.
-    pub operations: Vec<Variant>,
-    /// The variants of the outcome type `Outcome`.
-    pub outcomes: Vec<Variant>,
-    /// The types the operations and outcomes carry.
-    pub types: Vec<TypeDeclaration>,
-}
-
-/// The memory variant of a file: what a Nexus remembers, in five sections.
+/// The Matrix variant of a file: what a Nexus remembers, in five sections.
 ///
 /// The records it keeps; the changes it makes, each answered by the n-th
 /// answer, as an Emission's n-th outcome is its n-th emission's; and the
@@ -264,7 +245,7 @@ pub struct Operation {
 /// `Answer`; what returns for a change is the `Result` of its answer or
 /// `Unremembered`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Memory {
+pub struct Matrix {
     /// Where imported names come from.
     pub imports: Vec<Import>,
     /// The records kept.
@@ -277,7 +258,7 @@ pub struct Memory {
     pub types: Vec<TypeDeclaration>,
 }
 
-/// An entry of a Memory section that holds types by name: a type declared in
+/// An entry of a Matrix section that holds types by name: a type declared in
 /// place, or a name the file imports or declares elsewhere, such as a record
 /// of an imported type, or the standard `Answer` for a change.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -359,6 +340,15 @@ pub enum Reference {
     Named(NamedReference),
     /// A vector, with exactly one element type.
     Vector(Box<Reference>),
+    /// A vector element declared in place: downstream type operations see its name.
+    Inline(Box<InlineDeclaration>),
+}
+
+/// The declaration of a vector's element, and the local name by which it is held.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InlineDeclaration {
+    reference: NamedReference,
+    declaration: TypeDeclaration,
 }
 
 /// The capabilities for inspecting a type or trait reference.
@@ -375,6 +365,7 @@ impl ReferenceAccess for Reference {
     fn named(&self) -> Option<&NamedReference> {
         match self {
             Self::Named(reference) => Some(reference),
+            Self::Inline(inline) => Some(&inline.reference),
             Self::Vector(_) => None,
         }
     }
@@ -382,6 +373,7 @@ impl ReferenceAccess for Reference {
     fn arguments(&self) -> &[Reference] {
         match self {
             Self::Named(reference) => &reference.arguments,
+            Self::Inline(_) => &[],
             Self::Vector(element) => std::slice::from_ref(element.as_ref()),
         }
     }
@@ -389,6 +381,7 @@ impl ReferenceAccess for Reference {
     fn title(&self) -> &str {
         match self {
             Self::Named(reference) => reference.name.as_ref(),
+            Self::Inline(inline) => inline.reference.name.as_ref(),
             Self::Vector(_) => Intrinsic::Vector.name(),
         }
     }
@@ -824,8 +817,7 @@ impl Named for Root {
         match self {
             Root::Library => "Library",
             Root::Signal => "Signal",
-            Root::Operation => "Operation",
-            Root::Memory => "Memory",
+            Root::Matrix => "Matrix",
             Root::Emission => "Emission",
             Root::Process => "Process",
         }
@@ -837,8 +829,7 @@ impl Identifiable for Root {
         for root in [
             Root::Library,
             Root::Signal,
-            Root::Operation,
-            Root::Memory,
+            Root::Matrix,
             Root::Emission,
             Root::Process,
         ] {
@@ -851,10 +842,10 @@ impl Identifiable for Root {
 }
 
 impl Succeeding for Root {
-    /// `Sema` was the memory root's head until 15.0.0.
+    /// Both former heads are retired; neither is read as a Matrix file.
     fn successor(name: &str) -> Option<Self> {
-        if name == "Sema" {
-            Some(Root::Memory)
+        if matches!(name, "Memory" | "Sema") {
+            Some(Root::Matrix)
         } else {
             None
         }
@@ -866,8 +857,7 @@ impl Rooted for File {
         match self {
             File::Library(_) => Root::Library,
             File::Signal(_) => Root::Signal,
-            File::Operation(_) => Root::Operation,
-            File::Memory(_) => Root::Memory,
+            File::Matrix(_) => Root::Matrix,
             File::Emission(_) => Root::Emission,
             File::Process(_) => Root::Process,
         }
@@ -970,8 +960,7 @@ mod behavior {
         for source in [
             "Library [] [ Record.{ String Integer } ] [] []",
             "Signal [] [ Ask.{ String Integer } ] [ Told ] []",
-            "Operation [] [ Do.{ String Integer } ] [ Done ] []",
-            "Memory [] [ Record.{ String Integer } ] [] [] []",
+            "Matrix [] [ Record.{ String Integer } ] [] [] []",
             "Emission [] [ Do.{ String Integer } ] [ Done ] []",
         ] {
             let file = match Potential::<File>::from(source).actualize() {
@@ -1126,31 +1115,16 @@ mod behavior {
     }
 
     #[test]
-    fn memory_has_imports_records_changes_answers_and_types() {
-        let source = "Memory [ crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []";
+    fn matrix_has_imports_records_changes_answers_and_types() {
+        let source = "Matrix [ crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []";
         let file = match Potential::<File>::from(source).actualize() {
             Ok(file) => file,
-            Err(_) => panic!("approved Memory reads"),
+            Err(_) => panic!("approved Matrix reads"),
         };
-        assert!(matches!(file, File::Memory(_)));
+        assert!(matches!(file, File::Matrix(_)));
         let repeated = match Potential::<File>::from(file.protosize().textualize()).actualize() {
             Ok(file) => file,
-            Err(_) => panic!("Memory ascent reads"),
-        };
-        assert_eq!(file, repeated);
-    }
-
-    #[test]
-    fn operation_reads_its_four_sections_and_ascends() {
-        let source = "Operation [ flow:[ Voice ] ] [ Start.{ Voice Capsule } ] [ Started Failed.String ] [ Capsule.{ Home.String } ]";
-        let file = match Potential::<File>::from(source).actualize() {
-            Ok(file) => file,
-            Err(_) => panic!("approved Operation reads"),
-        };
-        assert!(matches!(file, File::Operation(_)));
-        let repeated = match Potential::<File>::from(file.protosize().textualize()).actualize() {
-            Ok(file) => file,
-            Err(_) => panic!("Operation ascent reads"),
+            Err(_) => panic!("Matrix ascent reads"),
         };
         assert_eq!(file, repeated);
     }
@@ -1171,20 +1145,33 @@ mod behavior {
     }
 
     #[test]
-    fn a_file_headed_sema_is_refused_naming_memory() {
-        match Potential::<File>::from("Sema [] [ Record.{ String } ]").actualize() {
-            Err(Error::Conceptual(data)) => {
-                assert_eq!(data.integer_vector, vec![0]);
-                assert_eq!(data.problem, Problem::Renamed("Memory".to_owned()));
+    fn retired_matrix_heads_are_refused_with_the_successor() {
+        for source in ["Memory [] [] [] [] []", "Sema [] [ Record.{ String } ]"] {
+            match Potential::<File>::from(source).actualize() {
+                Err(Error::Conceptual(data)) => {
+                    assert_eq!(data.integer_vector, vec![0]);
+                    assert_eq!(data.problem, Problem::Renamed("Matrix".to_owned()));
+                }
+                _ => panic!("{source} is refused at its head"),
             }
-            _ => panic!("a Sema file is refused at its head"),
         }
     }
 
     #[test]
-    fn retired_type_and_trait_roots_are_rejected() {
-        for source in ["Types [] [] []", "Traits [] []"] {
-            assert!(Potential::<File>::from(source).actualize().is_err());
+    fn operation_and_fragment_heads_are_not_roots() {
+        for source in [
+            "Operation [] [ Do ] [ Done ] []",
+            "Types [ Topic.String ]",
+            "Traits [ Knows.[] ]",
+            "SelfContainedLibrary [ Topic.String ] [] []",
+        ] {
+            match Potential::<File>::from(source).actualize() {
+                Err(Error::Conceptual(data)) => {
+                    assert_eq!(data.integer_vector, vec![0]);
+                    assert_eq!(data.problem, Problem::Root);
+                }
+                _ => panic!("{source} is refused at its head"),
+            }
         }
     }
 
@@ -1363,11 +1350,10 @@ mod behavior {
     }
 
     #[test]
-    fn signal_memory_import_and_attached_generic_errors_keep_root_paths() {
+    fn signal_matrix_import_and_attached_generic_errors_keep_root_paths() {
         let cases = [
             ("Signal [ 1 ] [] [] []", vec![1, 0, 0]),
-            ("Memory [] [ 1 ] [] [] []", vec![1, 1, 0]),
-            ("Operation [ 1 ] [] [] []", vec![1, 0, 0]),
+            ("Matrix [] [ 1 ] [] [] []", vec![1, 1, 0]),
             ("Emission [ 1 ] [] [] []", vec![1, 0, 0]),
             ("Library [] [ Alias.Option<1> ] [] []", vec![1, 1, 1, 0]),
         ];
@@ -1407,8 +1393,7 @@ mod behavior {
         let cases = [
             "Library.{ [] [ 1 ] [] [] }",
             "Signal [ 1 ] [] [] []",
-            "Memory [] [ 1 ] [] [] []",
-            "Operation [] [ Go.⟦ Bogus ⟧ ] [] []",
+            "Matrix [] [ 1 ] [] [] []",
             "Emission [] [ Go.⟦ Bogus ⟧ ] [ Gone ] []",
             "Library [] [ Alias.Option<1> ] [] []",
             "Library [] [] [ K.[ 1 ] ] []",

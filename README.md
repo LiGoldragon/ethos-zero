@@ -39,35 +39,30 @@ regenerates both and every fixture under `tests/generated/`.
 
 ## File variants
 
-Six roots: Library, Signal, Operation, Memory, Emission, Process. Signal
-declares what a Nexus says; Operation what it does, one operation for every
-effect; Memory what it remembers; Emission what it sends into the world, each
-emission one external call and its outcome what the translator observed;
+Five roots: Library, Signal, Matrix, Emission, Process. Signal declares
+what a Nexus says; Matrix what it remembers; Emission what it sends into
+the world, each emission one external call and its outcome what the translator observed;
 Process what it is doing, each thing being done one object from its birth to
 its end (Process.4); Library what they share.
 
 ```
 Library    [ imports ] [ types ] [ traits ] [ associations ]
 Signal     [ imports ] [ inputs ] [ outputs ] [ types ]       ; Input and Output implied
-Operation  [ imports ] [ operations ] [ outcomes ] [ types ]   ; Operation and Outcome implied
-Memory     [ imports ] [ records ] [ changes ] [ answers ] [ types ]
+Matrix     [ imports ] [ records ] [ changes ] [ answers ] [ types ]
 Emission   [ imports ] [ emissions ] [ outcomes ] [ types ]    ; Emission and Outcome implied
 Process    [ imports ] [ processes ] [ types ]                 ; Process, Gift, Taken and Outcome held
 ```
-
-Operation's sections are proposed, not yet the living's word.
 
 The roots of one Nexus are generated together: see Nexus below.
 
 A Signal generates `pub enum Input` and `pub enum Output` from its
 first two sections, so those two names are the ones a Signal may not
-also declare (`Query` and `Response` are ordinary names); an Operation
-likewise generates `pub enum Operation` and
-`pub enum Outcome`, and an Emission `pub enum Emission` and
-`pub enum Outcome`, each variant carrying its declared payload. A Memory
-generates nothing but its declared types and reserves no name; a
-Memory record may be named `Record`. A file headed `Sema`, Memory's head
-before 15.0.0, is refused as `Conceptual.{ [ 0 ] Renamed.Memory }`.
+also declare (`Query` and `Response` are ordinary names). An Emission
+generates `pub enum Emission` and `pub enum Outcome`, each variant carrying
+its declared payload. A Matrix generates only its declared types and
+reserves no name; a Matrix record may be named `Record`. Files headed
+`Memory` or `Sema` are refused as `Conceptual.{ [ 0 ] Renamed.Matrix }`.
+`Operation` is not a root.
 
 A Signal pairs its sections by position: the n-th output answers the
 n-th input, and an output past the last input answers none, a refusal or a
@@ -167,9 +162,9 @@ Emission may not declare, as `Emission` and `Outcome` are not.
 `fixtures/command-emission.ethos` is the vision's example, its import
 written rooted.
 
-## Memory
+## Matrix
 
-A Memory has five sections: its imports, the records it keeps, the changes it
+A Matrix has five sections: its imports, the records it keeps, the changes it
 makes, the answers to them in the order of the changes, and the types they
 carry. Each entry of the records, the changes and the answers declares a type
 in place, `Watch.{ FlowId FilePath }`, or names one the file imports or
@@ -179,7 +174,7 @@ A change left without an answer is refused as `Unpaired.<change>`, as an
 emission is without its outcome.
 
 ```
-Memory
+Matrix
 [ harness:[ Event Observed ]
   flow:[ FlowId ] ]
 [ Watch.{ FlowId FilePath }
@@ -193,8 +188,8 @@ Memory
 
 What returns for a record kept is the standard `Answer`; what returns for a
 change is the `Result` of its answer or `Unremembered`, as what returns for an
-emission is the `Result` of its outcome or `Unobserved`. The old two-section
-Memory is gone: a file of two sections is `Arity.{ 5 2 }`.
+emission is the `Result` of its outcome or `Unobserved`. A Matrix of two
+sections is refused as `Arity.{ 5 2 }`.
 
 ## Process
 
@@ -244,7 +239,7 @@ A process is born of a **call**, a **record** or a **process that gives it**:
 | born of | named for | holds | owned by |
 |---|---|---|---|
 | a call | an input of a Signal, the Nexus's or its meta | `caller: process::Caller`, the input's payload (a struct variant's positions spread), the configured values | the signal process |
-| a record | a record of the Memory | the record's positions spread, or the record as it is where it is not a struct, then the configured values | the memory process |
+| a record | a record of the Matrix | the record's positions spread, or the record as it is where it is not a struct, then the configured values | the memory process |
 | a process | a type the Process root declares in its types | that type's positions spread, or the type, then the configured values | the signal process, below its giver |
 
 A name the file declares in its types and also names a process is born of a
@@ -304,13 +299,13 @@ with `process::Owner`: the process library holds them (no_std and alloc), and a
 Nexus's processes crate depends on it under the name `process`.
 
 Every root's types archive (rkyv) and gate their datom derives behind the
-`datom` feature, a Library's, an Operation's and a Memory's as a Signal's:
+`datom` feature, a Library's and a Matrix's as a Signal's:
 any type can cross a wire, and a Nexus compiles its whole contract without
 datom-codec. A crate holding generated Rust declares a `datom` feature and
 enables it where it textualizes (its CLI); it depends on rkyv always, and on
 datom-codec only under that feature (or with datom-codec's `rkyv` feature
 where a position holds a `Decimal` or a datom-codec `Error`).
-The `flow-contract` test compiles the Flow Nexus's four modules together in
+The `flow-contract` test compiles the Flow Nexus's three modules together in
 a separate package, with and without `datom`, and sends a value of each root
 through rkyv.
 
@@ -386,7 +381,7 @@ variant: `Reply.[ Accepted ]` is refused as `TooFewVariants.Reply`,
 `Never.[]` as `TooFewVariants.Never`, and
 `Reply.[ Accepted Refused.[ Busy ] ]` as `TooFewVariants.Refused`, in every
 section's types alike. A root's sections, a Signal's inputs and outputs,
-an Operation's operations and outcomes and an Emission's emissions and
+an Emission's emissions and
 outcomes, are counted as the root's and may hold one or none; a section
 with none generates no enum.
 
@@ -435,7 +430,7 @@ types may be the trait's associated types:
 gives `fn open(&self, input: Self::State) -> signal::Stream<Self::State, Self::Change>`
 (`fixtures/publishing-trait.ethos`). A `Stream` anywhere else is refused as
 `Placement.Stream` at its path: in a field, an alias, a variant's payload in
-any root's types or in an Operation's or Emission's sections, a Signal's
+any root's types or in an Emission's sections, a Signal's
 input, and inside another type's arguments, `⟦ Stream<…> ⟧`,
 `Option<Stream<…>>` and a `Stream` among a `Stream`'s own arguments among
 them; an output's payload declared in place, `Watched.{ Stream<…> }`, holds
@@ -523,6 +518,12 @@ the name they qualify, as in `Option<Event>`. Actualization reads the
 authored structure without checking; unchecked printing is not a syntax
 migration.
 
+A white bracket in a data definition may declare its one element in place:
+`Topics.⟦Topic.String⟧` is the same declaration as
+`Topic.String` followed by `Topics.⟦Topic⟧`. The element is a file-wide
+type, not an anonymous payload, and reserves its name just as the split
+form does. The emitted Rust types, Datom and archive layout agree.
+
 Braces and ordinary or white square brackets expand vertically when they
 have multiple elements and at least one element is headed or is itself a
 non-empty enclosure of those three shapes. The elements align under the
@@ -532,7 +533,7 @@ form, its root's head on the first line and each section on its own line.
 Comments are not printed.
 
 ```
-Memory
+Matrix
 [ flow:[ FlowId Voice Event ] ]
 [ Flow.{ FlowId
          Voice

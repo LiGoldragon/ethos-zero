@@ -6,9 +6,9 @@ use protos::{
 
 use crate::{
     AssociatedConstant, AssociatedType, Association, Capability, Constraint, Emission, Entry, File,
-    Identity, Import, Imported, Library, Memory, Operation, Position, Process, ProcessDeclaration,
-    Receiver, Reference, ReferenceAccess, Signal, Signature, Source, Spelled, TraitBody,
-    TraitDeclaration, TypeDeclaration, Variant,
+    Identity, Import, Imported, Library, Matrix, Position, Process, ProcessDeclaration, Receiver,
+    Reference, ReferenceAccess, Signal, Signature, Source, Spelled, TraitBody, TraitDeclaration,
+    TypeDeclaration, Variant,
 };
 
 pub(crate) trait Protosizing {
@@ -153,6 +153,8 @@ impl ReferencesProtosizing for [Reference] {
                 };
                 nodes.push(base);
                 nodes.push("".enclosed(Enclosure::Angled, reference.arguments.reference_nodes()));
+            } else if let Reference::Inline(inline) = reference {
+                nodes.extend(std::slice::from_ref(&inline.declaration).declaration_nodes());
             } else {
                 nodes.push(reference.protos());
             }
@@ -261,6 +263,7 @@ impl Protosizing for Reference {
                 return "".enclosed(Enclosure::WhiteBracketed, children);
             }
             Self::Named(reference) => reference,
+            Self::Inline(inline) => return inline.declaration.protos(),
         };
         let base = reference.name.as_ref().bare();
         let applied = if reference.arguments.is_empty() {
@@ -475,19 +478,6 @@ impl Protosizing for Signal {
         )
     }
 }
-impl Protosizing for Operation {
-    fn protos(&self) -> Protos {
-        "".enclosed(
-            Enclosure::Braced,
-            vec![
-                "".enclosed(Enclosure::Bracketed, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.operations.variant_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.outcomes.variant_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.types.declaration_nodes()),
-            ],
-        )
-    }
-}
 impl Protosizing for Emission {
     fn protos(&self) -> Protos {
         "".enclosed(
@@ -527,7 +517,7 @@ impl Protosizing for Process {
         )
     }
 }
-impl Protosizing for Memory {
+impl Protosizing for Matrix {
     fn protos(&self) -> Protos {
         "".enclosed(
             Enclosure::Braced,
@@ -541,7 +531,7 @@ impl Protosizing for Memory {
         )
     }
 }
-/// The trait whose capability writes the entries of a Memory section: a name
+/// The trait whose capability writes the entries of a Matrix section: a name
 /// bare, a declaration as a declaration is written.
 trait EntriesProtosizing {
     fn entry_nodes(&self) -> Vec<Protos>;
@@ -565,10 +555,7 @@ impl Protosizing for File {
         let raw = match self {
             Self::Library(library) => "Library".headed(None, Separator::Period, library.protos()),
             Self::Signal(signal) => "Signal".headed(None, Separator::Period, signal.protos()),
-            Self::Operation(operation) => {
-                "Operation".headed(None, Separator::Period, operation.protos())
-            }
-            Self::Memory(memory) => "Memory".headed(None, Separator::Period, memory.protos()),
+            Self::Matrix(memory) => "Matrix".headed(None, Separator::Period, memory.protos()),
             Self::Emission(emission) => {
                 "Emission".headed(None, Separator::Period, emission.protos())
             }
