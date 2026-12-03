@@ -43,9 +43,14 @@ fn opaque(text: &str) -> String {
 }
 
 fn generate(source: &str, directory: &str) -> String {
+    generate_all(&[source], directory)
+}
+
+fn generate_all(sources: &[&str], directory: &str) -> String {
+    let written: Vec<_> = sources.iter().map(|source| opaque(source)).collect();
     format!(
         "Generate.{{ [ {} ] {} }}",
-        opaque(source),
+        written.join(" "),
         opaque(directory)
     )
 }
@@ -61,7 +66,7 @@ fn no_argument_prints_the_crates_own_ethos_ending_with_a_newline() {
     assert_eq!(output, file.print());
     assert!(output.ends_with('\n'));
     assert!(output.contains("Generate.Generation"));
-    assert!(output.contains("Check.⟦String⟧"));
+    assert!(output.contains("Check.String"));
     assert!(!output.contains("Vector<"));
 }
 
@@ -143,15 +148,19 @@ fn the_roots_of_a_nexus_are_generated_together_each_into_a_module_of_its_files_n
     let process = std::fs::read_to_string(format!("{directory}/process.rs")).unwrap();
     assert!(process.contains("pub enum Process"));
     assert!(process.contains("pub struct SumProcess"));
-    let checked = format!(
-        "Check.[ {} {} ]",
-        opaque(&format!("{root}/signal.ethos")),
-        opaque(&format!("{root}/process.ethos"))
+    let unwritten = format!("{directory}/unwritten");
+    let incomplete = generate_all(
+        &[
+            &format!("{root}/signal.ethos"),
+            &format!("{root}/process.ethos"),
+        ],
+        &unwritten,
     );
-    let (success, output) = [checked.as_str()].invoke();
+    let (success, output) = [incomplete.as_str()].invoke();
     // Without its memory the Process root names what the set does not declare.
     assert!(!success, "{output}");
     assert!(output.contains("Foreign.Add"), "{output}");
+    assert!(!std::path::Path::new(&unwritten).exists());
 }
 
 #[test]
@@ -162,7 +171,8 @@ fn a_refusal_of_a_nexus_names_the_file_it_lies_in() {
         "process",
         "Process\n[ x:signal:[ Ask Told ] other:signal:[ Seen ] ]\n[ Ask.{ [] [ Told Seen ] } ]\n[]\n",
     );
-    let argument = check_all(&[&signal, &process]);
+    let unwritten = format!("{directory}/out");
+    let argument = generate_all(&[&signal, &process], &unwritten);
     let (success, output) = [argument.as_str()].invoke();
     assert!(!success);
     assert_eq!(
@@ -171,6 +181,7 @@ fn a_refusal_of_a_nexus_names_the_file_it_lies_in() {
             "Rejected.{{ {process} {{ 3 19 }} Conceptual.{{ [ 1 1 0 1 1 1 ] Foreign.Seen }} }}\n"
         )
     );
+    assert!(!std::path::Path::new(&unwritten).exists());
 }
 
 #[test]
@@ -198,16 +209,8 @@ impl Writing for str {
     }
 }
 
-fn check_all(sources: &[&str]) -> String {
-    let mut written = Vec::new();
-    for source in sources {
-        written.push(opaque(source));
-    }
-    format!("Check.[ {} ]", written.join(" "))
-}
-
 fn check(source: &str) -> String {
-    format!("Check.[ {} ]", opaque(source))
+    format!("Check.{}", opaque(source))
 }
 
 #[test]
@@ -231,12 +234,39 @@ fn a_bad_ethos_file_is_rejected_at_its_line_and_column_and_nothing_is_written() 
 }
 
 #[test]
-fn check_validates_a_good_file_without_writing() {
-    let source = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/tree-types.ethos");
-    let argument = check(source);
-    let (success, output) = [argument.as_str()].invoke();
-    assert!(success, "{output}");
-    assert_eq!(output, format!("Checked.[ {source} ]\n"));
+fn check_validates_two_bare_paths_in_separate_calls_without_writing() {
+    let directory = "check-one".scratch();
+    let first = directory.write_source("first", "Library [] [ First.String ] [] []");
+    let second = directory.write_source("second", "Library [] [ Second.Integer ] [] []");
+    for source in [&first, &second] {
+        let argument = format!("Check.{source}");
+        assert_eq!(
+            [argument.as_str()].invoke(),
+            (true, format!("Checked.[ {source} ]\n"))
+        );
+    }
+    assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 2);
+}
+
+#[test]
+fn check_refuses_vectors_and_structs_as_malformed_paths() {
+    for (argument, form) in [
+        ("Check.[]", "Vector"),
+        ("Check.[ /abs/file.ethos ]", "Vector"),
+        ("Check.[ /abs/first.ethos /abs/second.ethos ]", "Vector"),
+        ("Check.{ /abs/file.ethos }", "Struct"),
+    ] {
+        let (success, output) = [argument].invoke();
+        assert!(!success, "{output}");
+        assert!(
+            output.starts_with("Malformed.Error.{ Composition"),
+            "{output}"
+        );
+        assert!(
+            output.contains(&format!("Form.{{ String {form} }}")),
+            "{output}"
+        );
+    }
 }
 
 #[test]

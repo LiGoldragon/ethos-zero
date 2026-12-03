@@ -559,16 +559,24 @@ structure; it does not textualize and parse the result again.
 ```
 ethos-zero 'Generate.{ [ /abs/signal.ethos /abs/memory.ethos /abs/process.ethos ] /abs/out-dir }'
 # -> Generated.[ /abs/out-dir/signal.rs /abs/out-dir/memory.rs /abs/out-dir/process.rs ]
-ethos-zero 'Check.[ /abs/file.ethos ]'
+ethos-zero 'Check./abs/file.ethos'
 # -> Checked.[ /abs/file.ethos ]
-# -> Rejected.{ /abs/file.ethos { { 4 } { 19 } } Conceptual.{ [ 1 1 0 1 1 ] Undeclared.Bogus } }
+# -> Rejected.{ /abs/file.ethos { 4 19 } Conceptual.{ [ 1 1 0 1 1 ] Undeclared.Bogus } }
+ethos-zero 'Check./abs/other.ethos'
+# -> Checked.[ /abs/other.ethos ]
 ```
 
-Both take the root files of one namespace together, a single file being a set of one.
-Each module is written as the stem of its file, `.rs`, in the order the files were
-given. `Check` validates the whole set and writes nothing. A rejection, from either
-query, names the file it lies in, the line and column of the error (counted from
-one), and the error; a rejected `Generate` creates no directory.
+`Generate` takes the root files of one namespace together and writes a module
+for each, named for its file stem with `.rs`, in the order the files were given.
+`Check` validates exactly one file and writes nothing. Check several files with
+separate calls, not a vector; the `Checked` reply keeps its existing vector
+shape. A rejection from either query names the file, the line and column of the
+error (counted from one), and the error. A rejected `Generate` creates no
+directory.
+
+When repinning callers from older versions, replace `Check.[ /abs/file.ethos ]`
+with `Check./abs/file.ethos`. In particular, the Protos and Datom Codec
+checked-anatomy scripts need this change if their generator pin is updated.
 
 One inline datom value, no flags; every reply is a value of the
 contract's `Response`, written on one line. With no argument, `ethos-zero` prints its own

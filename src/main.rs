@@ -1,4 +1,4 @@
-//! The ethos-zero CLI, expressed through its generated Signal contract.
+//! The ethos-zero CLI, expressed through its generated local Datom contract.
 
 use std::path::Path as FilePath;
 use std::process::ExitCode;
@@ -165,15 +165,16 @@ impl Serving for Generation {
     }
 }
 
-impl Serving for Vec<String> {
+impl Serving for String {
     fn serve(&mut self) -> Response {
-        let (nexus, texts) = match self.gather() {
+        let sources = std::slice::from_ref(self);
+        let (nexus, texts) = match sources.gather() {
             Ok(read) => read,
             Err(response) => return response,
         };
         match nexus.verify() {
-            Ok(()) => Response::Checked(self.clone()),
-            Err(refusal) => refusal.refuse(self, &texts),
+            Ok(()) => Response::Checked(vec![self.clone()]),
+            Err(refusal) => refusal.refuse(sources, &texts),
         }
     }
 }
@@ -182,7 +183,7 @@ impl Serving for Query {
     fn serve(&mut self) -> Response {
         match self {
             Self::Generate(generation) => generation.serve(),
-            Self::Check(sources) => sources.serve(),
+            Self::Check(source) => source.serve(),
         }
     }
 }

@@ -1,8 +1,8 @@
 ; The local Datom command contract, not a wire Signal.
 ; Generate reads the root files of one Nexus together and writes a Rust module
-; for each into a directory, named for its file; Check reads and validates them
-; whole, writing nothing. A single file is a set of one. A rejection names the
-; file, the line and column of the error in it, and the error.
+; for each into a directory, named for its file; Check reads and validates one
+; file whole, writing nothing. A rejection names the file, the line and
+; column of the error in it, and the error.
 ; The files read are of six roots, each section in this order:
 ;   Library    [ imports ] [ types ] [ traits ] [ associations ]
 ;   Signal     [ imports ] [ inputs ] [ outputs ] [ types ]
@@ -14,7 +14,7 @@ Library
 [ datom_codec:[ Error ]
   ethos_zero:[ Problem Location ] ]
 [ Query.[ Generate.Generation
-          Check.⟦ String ⟧ ]
+          Check.String ]
   Response.[ Generated.⟦ String ⟧
              Checked.⟦ String ⟧
              Arguments.Integer
