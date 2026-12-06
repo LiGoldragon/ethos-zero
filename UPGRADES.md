@@ -2,6 +2,14 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 32.3.0: extensible enums
+
+A parenthesis declares an extensible enum (README, Extensible enums). No
+existing file changes meaning: a parenthesis was refused before. The reader's
+`Problem` gains `Carrying`, for a variant of an extensible enum that carries
+other than the rest, after every existing variant; a consumer matching
+`Problem` exhaustively adds the arm.
+
 ## 32.2.0: Matrix, no Operation root, and inline vector elements
 
 `Matrix` replaces the `Memory` file head. It has the same five sections

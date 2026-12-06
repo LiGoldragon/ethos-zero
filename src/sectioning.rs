@@ -229,6 +229,17 @@ impl Hoist for TypeDeclaration {
             TypeDeclaration::Struct(_, positions) => positions.hoist_positions(body, placed),
             TypeDeclaration::Enum(_, variants) => variants.hoist_variants(body, placed),
             TypeDeclaration::Alias(_, reference) => reference.hoist_reference(body, beside, placed),
+            // Every variant carries the one type: what it declares in place
+            // is declared once, at the first variant.
+            TypeDeclaration::Extensible(_, extension) => {
+                if let Some(carried) = &extension.carried {
+                    let mut node = body.clone();
+                    node.extend([0, 1]);
+                    let mut beside = body;
+                    beside.push(1);
+                    carried.hoist_reference(node, beside, placed);
+                }
+            }
         }
     }
 }

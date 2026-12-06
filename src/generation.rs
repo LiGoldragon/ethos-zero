@@ -22,14 +22,16 @@ use datom_codec::Integer;
 use proc_macro2::{Ident, Span, TokenStream};
 use quote::quote;
 
-use crate::checking::{Carrying, Declaring, Inlining, Spanning, Streaming, Titled, Uniting};
+use crate::checking::{
+    ADDED, Carrying, Declaring, ExtensionNaming, Inlining, Spanning, Streaming, Titled, Uniting,
+};
 use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
 use crate::{
-    AssociatedConstant, AssociatedType, Association, Capability, Constraint, File, Generating,
-    Identity, Intrinsic, Name, NamedReference, Position, Receiver, Reference, ReferenceAccess,
-    Resolution, Resolving, Scope, Signature, Source, TraitBody, TraitDeclaration, TypeDeclaration,
-    Variant,
+    AssociatedConstant, AssociatedType, Association, Capability, Constraint, Extension, File,
+    Generating, Identity, Intrinsic, Name, NamedReference, Position, Receiver, Reference,
+    ReferenceAccess, Resolution, Resolving, Scope, Signature, Source, TraitBody, TraitDeclaration,
+    TypeDeclaration, Variant,
 };
 
 // ---------------------------------------------------------------------------
@@ -396,6 +398,10 @@ impl Reaching for TypeDeclaration {
             }
             TypeDeclaration::Enum(_, variants) => variants.reaches(target, passage, file, visited),
             TypeDeclaration::Alias(_, aliased) => aliased.reaches(target, passage, file, visited),
+            TypeDeclaration::Extensible(_, extension) => extension
+                .carried
+                .as_ref()
+                .is_some_and(|carried| carried.reaches(target, passage, file, visited)),
         }
     }
 }
@@ -1036,6 +1042,282 @@ impl Enumerating for [Variant] {
     }
 }
 
+/// The trait whose capability emits an extensible enum `E`: an enum of its
+/// fixed variants and an `Added` arm, which holds every variant added while
+/// the Nexus runs, its word checked and never a fixed one's; `E_Added`, the
+/// arm's payload; `E_Variants`, the words a Nexus has added, a plain value
+/// it keeps; `E_Refusal`, why a word or a value is refused. A value is read
+/// and written as a variant of a closed enum is, `Design.System`, and
+/// reading it checks the word alone: whether it was added is `E_Variants`'.
+trait ExtensibleEnumerating {
+    fn extensible_enumeration(&self, scope: &Scope, identity: &Identity) -> TokenStream;
+}
+
+impl ExtensibleEnumerating for Extension {
+    fn extensible_enumeration(&self, scope: &Scope, identity: &Identity) -> TokenStream {
+        let owner = &identity.name;
+        let name = owner.tokens();
+        let spelled = owner.0.as_str();
+        let added = Ident::new(ADDED, Span::call_site());
+        let added_type = owner.added_name().tokens();
+        let variants_type = owner.variants_name().tokens();
+        let refusal = owner.refusal_name().tokens();
+        let fixed: Vec<TokenStream> = self.names.iter().map(Name::tokens).collect();
+        let words: Vec<&str> = self.names.iter().map(|name| name.0.as_str()).collect();
+        let derive = quote! {
+            #[rustfmt::skip]
+            #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+        };
+        let carried = self.carried.as_ref().map(|carried| {
+            (
+                carried.position(scope, owner),
+                carried.archival(scope, owner),
+                carried.recursive(scope, owner),
+                carried.emit_inline(scope),
+            )
+        });
+        let bounds = match &carried {
+            Some((_, _, true, _)) => identity.recursion_bounds(),
+            _ => TokenStream::new(),
+        };
+        let fixed_carrying = if fixed.is_empty() {
+            TokenStream::new()
+        } else {
+            quote! { #( Self::#fixed(carried) )|* => carried, }
+        };
+        let (
+            definitions,
+            added_fields,
+            named_signature,
+            named_arms,
+            variant_arms,
+            carried_access,
+            added_access,
+            datomizing,
+            composing,
+            declared,
+        ) = match &carried {
+            Some((ty, archival, _, declared)) => (
+                quote! { #( #fixed(#archival #ty), )* #added(#added_type) },
+                quote! { variant_name: alloc::string::String, #archival carried: #ty },
+                quote! { (word: &str, carried: #ty) },
+                quote! {
+                    #( #words => Self::#fixed(carried), )*
+                    _ => Self::#added(#added_type { variant_name: word.to_owned(), carried }),
+                },
+                quote! {
+                    #( Self::#fixed(_) => #words, )*
+                    Self::#added(added) => &added.variant_name,
+                },
+                quote! {
+                    /// What the value carries.
+                    pub fn carried(&self) -> &#ty {
+                        match self {
+                            #fixed_carrying
+                            Self::#added(added) => &added.carried,
+                        }
+                    }
+                },
+                quote! {
+                    /// What the variant carries.
+                    pub fn carried(&self) -> &#ty {
+                        &self.carried
+                    }
+                },
+                quote! {
+                    use datom_codec::{Branchable, Variantizing};
+                    <#ty as datom_codec::Datomizable>::datomize(self.carried(), at.child(1))
+                        .named_variant(at, self.variant_name())
+                },
+                quote! {
+                    use datom_codec::{Composing, ErrorRaising, Variantizing};
+                    let (word, body) = datom.variant(budget, "Variant")?;
+                    let carried = <#ty as Composing>::compose(body, budget)?;
+                    Self::named(word, carried).map_err(|_| {
+                        datom_codec::Error::composition(
+                            datom.path.clone(),
+                            datom_codec::ErrorKind::Value {
+                                expected: #spelled.to_owned(),
+                                value: word.to_owned(),
+                            },
+                        )
+                    })
+                },
+                declared.clone(),
+            ),
+            None => (
+                quote! { #( #fixed, )* #added(#added_type) },
+                quote! { variant_name: alloc::string::String },
+                quote! { (word: &str) },
+                quote! {
+                    #( #words => Self::#fixed, )*
+                    _ => Self::#added(#added_type { variant_name: word.to_owned() }),
+                },
+                quote! {
+                    #( Self::#fixed => #words, )*
+                    Self::#added(added) => &added.variant_name,
+                },
+                TokenStream::new(),
+                TokenStream::new(),
+                quote! {
+                    datom_codec::Datom {
+                        path: at,
+                        form: datom_codec::Form::Bare(self.variant_name().to_owned()),
+                    }
+                },
+                quote! {
+                    use datom_codec::{Budgeted, ErrorRaising, Naming};
+                    budget.spend(&datom.path)?;
+                    let datom_codec::Form::Bare(word) = &datom.form else {
+                        return Err(datom_codec::Error::composition(
+                            datom.path.clone(),
+                            datom_codec::ErrorKind::Form {
+                                expected: "Bare".to_owned(),
+                                found: datom.form.form_name().to_owned(),
+                            },
+                        ));
+                    };
+                    Self::named(word).map_err(|_| {
+                        datom_codec::Error::composition(
+                            datom.path.clone(),
+                            datom_codec::ErrorKind::Value {
+                                expected: #spelled.to_owned(),
+                                value: word.clone(),
+                            },
+                        )
+                    })
+                },
+                TokenStream::new(),
+            ),
+        };
+        quote! {
+            #declared
+            #derive
+            #bounds
+            pub enum #name { #definitions }
+            /// A variant of the enum added while the Nexus runs: its word,
+            /// never a fixed variant's.
+            #derive
+            #bounds
+            pub struct #added_type { #added_fields }
+            /// The words added to the enum while the Nexus runs, in the order
+            /// they were added.
+            #[rustfmt::skip]
+            #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
+            pub struct #variants_type { added: alloc::vec::Vec<alloc::string::String> }
+            /// Why a word is not a variant of the enum, or not added to it.
+            #[rustfmt::skip]
+            #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+            pub enum #refusal {
+                /// The word is empty.
+                Empty,
+                /// The word does not begin with an ASCII capital.
+                InitialNotCapital(alloc::string::String),
+                /// The word holds more than ASCII letters and digits.
+                NotLetterOrDigit(alloc::string::String),
+                /// The word is a fixed variant's, which is never added.
+                Fixed(alloc::string::String),
+                /// The word was added before.
+                AlreadyAdded(alloc::string::String),
+                /// The value's word was never added.
+                NeverAdded(alloc::string::String),
+            }
+            #[rustfmt::skip]
+            impl #refusal {
+                /// A variant's word: an ASCII capital, then ASCII letters and digits.
+                pub fn worded(word: &str) -> ::core::result::Result<(), Self> {
+                    let mut glyphs = word.chars();
+                    match glyphs.next() {
+                        None => Err(Self::Empty),
+                        Some(initial) if !initial.is_ascii_uppercase() => {
+                            Err(Self::InitialNotCapital(word.to_owned()))
+                        }
+                        Some(_) if !glyphs.all(|glyph| glyph.is_ascii_alphanumeric()) => {
+                            Err(Self::NotLetterOrDigit(word.to_owned()))
+                        }
+                        Some(_) => Ok(()),
+                    }
+                }
+            }
+            #[rustfmt::skip]
+            impl #name {
+                /// The variants held from the start, in their order.
+                pub const FIXED: &'static [&'static str] = &[ #( #words ),* ];
+                /// The value a word names: a fixed word its fixed variant,
+                /// any other word an added one.
+                pub fn named #named_signature -> ::core::result::Result<Self, #refusal> {
+                    #refusal::worded(word)?;
+                    Ok(match word { #named_arms })
+                }
+                /// The word the value is a variant by.
+                pub fn variant_name(&self) -> &str {
+                    match self { #variant_arms }
+                }
+                #carried_access
+            }
+            #[rustfmt::skip]
+            impl #added_type {
+                /// The word the variant was added by.
+                pub fn variant_name(&self) -> &str {
+                    &self.variant_name
+                }
+                #added_access
+            }
+            #[rustfmt::skip]
+            impl #variants_type {
+                /// The words added, in the order they were added.
+                pub fn added(&self) -> &[alloc::string::String] {
+                    &self.added
+                }
+                /// Whether the word is a fixed variant's or was added.
+                pub fn holds(&self, word: &str) -> bool {
+                    #name::FIXED.contains(&word) || self.added.iter().any(|added| added == word)
+                }
+                /// Adds a word, refusing one that is not a word, a fixed
+                /// variant's, or added before.
+                pub fn add(&mut self, word: &str) -> ::core::result::Result<(), #refusal> {
+                    #refusal::worded(word)?;
+                    if #name::FIXED.contains(&word) {
+                        return Err(#refusal::Fixed(word.to_owned()));
+                    }
+                    if self.holds(word) {
+                        return Err(#refusal::AlreadyAdded(word.to_owned()));
+                    }
+                    self.added.push(word.to_owned());
+                    Ok(())
+                }
+                /// Whether the value's own word is fixed or added; what it
+                /// carries is not looked at.
+                pub fn admits(&self, value: &#name) -> ::core::result::Result<(), #refusal> {
+                    let word = value.variant_name();
+                    if self.holds(word) {
+                        Ok(())
+                    } else {
+                        Err(#refusal::NeverAdded(word.to_owned()))
+                    }
+                }
+            }
+            #[rustfmt::skip]
+            #[cfg(feature = "datom")]
+            impl datom_codec::Datomizable for #name {
+                fn datomize(&self, at: datom_codec::Path) -> datom_codec::Datom {
+                    #datomizing
+                }
+            }
+            #[rustfmt::skip]
+            #[cfg(feature = "datom")]
+            impl datom_codec::Composing for #name {
+                fn compose(
+                    datom: &datom_codec::Datom,
+                    budget: &mut datom_codec::Budget,
+                ) -> ::core::result::Result<Self, datom_codec::Error> {
+                    #composing
+                }
+            }
+        }
+    }
+}
+
 impl Emitting for TypeDeclaration {
     fn emit(&self, scope: &Scope) -> TokenStream {
         match self {
@@ -1054,6 +1336,14 @@ impl Emitting for TypeDeclaration {
                     associated: scope.associated,
                 };
                 variants.enumeration(&inner, &identity.name, identity)
+            }
+            TypeDeclaration::Extensible(identity, extension) => {
+                let inner = Scope {
+                    file: scope.file,
+                    identity: Some(identity),
+                    associated: scope.associated,
+                };
+                extension.extensible_enumeration(&inner, identity)
             }
             TypeDeclaration::Alias(identity, aliased) => {
                 let inner = Scope {

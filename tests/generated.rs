@@ -112,6 +112,8 @@ mod processable_traits;
 mod publishing_trait;
 #[path = "generated/record-types.rs"]
 mod record_types;
+#[path = "generated/role-domain.rs"]
+mod role_domain;
 #[path = "generated/scalar-newtypes.rs"]
 mod scalar_newtypes;
 #[path = "generated/self-traits.rs"]
@@ -942,4 +944,133 @@ fn split_and_inline_vectors_share_datom_and_archive_values() {
         rkyv::from_bytes::<vector_split::Topics, ArchiveError>(&inline_bytes).unwrap(),
         split,
     );
+}
+
+#[test]
+fn an_extensible_enum_names_fixed_words_as_fixed_variants_and_others_as_added() {
+    use role_domain::{Domain, Domain_Refusal, Role};
+    let system = Domain::named("System").unwrap();
+    assert_eq!(system, Domain::System);
+    let heartbeat = Domain::named("Heartbeat").unwrap();
+    assert!(matches!(heartbeat, Domain::Added(_)));
+    assert_eq!(heartbeat.variant_name(), "Heartbeat");
+    let role = Role::named("Design", Domain::System).unwrap();
+    assert_eq!(role, Role::Design(Domain::System));
+    let gather = Role::named("Gather", heartbeat.clone()).unwrap();
+    assert_eq!(gather.variant_name(), "Gather");
+    assert_eq!(gather.carried(), &heartbeat);
+    assert_eq!(
+        Role::FIXED,
+        ["Direction", "Design", "Code", "Audit", "Operation"]
+    );
+    assert_eq!(Domain::named(""), Err(Domain_Refusal::Empty));
+    assert_eq!(
+        Domain::named("system"),
+        Err(Domain_Refusal::InitialNotCapital("system".to_owned()))
+    );
+    assert_eq!(
+        Domain::named("Flow-Zero"),
+        Err(Domain_Refusal::NotLetterOrDigit("Flow-Zero".to_owned()))
+    );
+}
+
+#[test]
+fn an_extensible_enum_admits_fixed_and_added_words_alone() {
+    use role_domain::{Domain, Domain_Refusal, Domain_Variants, Role, Role_Refusal, Role_Variants};
+    let mut domains = Domain_Variants::default();
+    let mut roles = Role_Variants::default();
+    let heartbeat = Domain::named("Heartbeat").unwrap();
+    assert_eq!(domains.admits(&Domain::System), Ok(()));
+    assert_eq!(
+        domains.admits(&heartbeat),
+        Err(Domain_Refusal::NeverAdded("Heartbeat".to_owned()))
+    );
+    domains.add("Heartbeat").unwrap();
+    assert_eq!(domains.admits(&heartbeat), Ok(()));
+    assert_eq!(
+        domains.add("System"),
+        Err(Domain_Refusal::Fixed("System".to_owned()))
+    );
+    assert_eq!(
+        domains.add("Heartbeat"),
+        Err(Domain_Refusal::AlreadyAdded("Heartbeat".to_owned()))
+    );
+    assert_eq!(
+        domains.add("heart"),
+        Err(Domain_Refusal::InitialNotCapital("heart".to_owned()))
+    );
+    let research = Role::named("Research", Domain::System).unwrap();
+    assert_eq!(
+        roles.admits(&research),
+        Err(Role_Refusal::NeverAdded("Research".to_owned()))
+    );
+    roles.add("Research").unwrap();
+    assert_eq!(roles.admits(&research), Ok(()));
+    assert_eq!(roles.added(), ["Research".to_owned()]);
+}
+
+#[test]
+fn an_extensible_enum_round_trips_through_its_archive() {
+    use role_domain::{Domain, Faculty, Model, Role, Role_Variants};
+    let faculty = Faculty {
+        role: Role::named("Gather", Domain::named("Loom").unwrap()).unwrap(),
+        model: Model::Sol,
+        domain_option: Some(Domain::System),
+    };
+    let archive = rkyv::to_bytes::<rkyv::rancor::Error>(&faculty).unwrap();
+    assert_eq!(
+        rkyv::from_bytes::<Faculty, rkyv::rancor::Error>(&archive).unwrap(),
+        faculty
+    );
+    let mut roles = Role_Variants::default();
+    roles.add("Gather").unwrap();
+    let archive = rkyv::to_bytes::<rkyv::rancor::Error>(&roles).unwrap();
+    assert_eq!(
+        rkyv::from_bytes::<Role_Variants, rkyv::rancor::Error>(&archive).unwrap(),
+        roles
+    );
+}
+
+#[test]
+fn an_extensible_enum_is_read_and_written_as_a_variant() {
+    use datom_codec::{Actualizing, Budget, Datomizable, Potential};
+    use protos::{Compactable, Protosizable, ReaderBudget};
+    use role_domain::{Domain, Faculty, Model, Role};
+    fn budget() -> Budget {
+        Budget {
+            remaining: 1024,
+            reader: ReaderBudget::try_from(1024).unwrap(),
+            depth: 0,
+            maximum_depth: 64,
+        }
+    }
+    for text in [
+        "{ Direction.System Opus None }",
+        "{ Design.EthosOne Sol Some.CriomOS }",
+        "{ Gather.System Sol Some.System }",
+    ] {
+        let faculty = Potential::<Faculty>::from(text)
+            .actualize(&mut budget())
+            .unwrap();
+        assert_eq!(faculty.datomize(vec![]).protosize().compact(), text);
+    }
+    let faculty = Potential::<Faculty>::from("{ Direction.System Opus None }")
+        .actualize(&mut budget())
+        .unwrap();
+    assert_eq!(faculty.role, Role::Direction(Domain::System));
+    assert_eq!(faculty.model, Model::Opus);
+    for text in [
+        "{ direction.System Opus None }",
+        "{ Direction.system Opus None }",
+        "{ Direction Opus None }",
+        "{ Direction.System.Extra Opus None }",
+        "{ Direction.System Opus Some.Flow_Zero }",
+    ] {
+        assert!(
+            Potential::<Faculty>::from(text)
+                .actualize(&mut budget())
+                .is_err(),
+            "{text} was read"
+        );
+    }
 }

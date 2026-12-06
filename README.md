@@ -162,6 +162,41 @@ Emission may not declare, as `Emission` and `Outcome` are not.
 `fixtures/command-emission.ethos` is the vision's example, its import
 written rooted.
 
+## Extensible enums
+
+A parenthesis in place of an enum's bracket declares an enum whose variants
+are added while the Nexus runs. The variants in the parenthesis are held
+from the start; every variant, a fixed one or an added one, carries the same
+one type or nothing; and each is a word: an ASCII capital, then ASCII
+letters and digits.
+
+```
+Library
+[]
+[ Domain.( System )
+  Role.( Direction.Domain Design.Domain Code.Domain Audit.Domain Operation.Domain ) ]
+[]
+[]
+```
+
+`Role` generates an enum of its fixed variants and an `Added` arm, with three
+types beside it:
+
+```rust
+pub enum Role { Direction(Domain), Design(Domain), Code(Domain), Audit(Domain), Operation(Domain), Added(Role_Added) }
+pub struct Role_Added { variant_name: String, carried: Domain }      // never a fixed word
+pub struct Role_Variants { added: Vec<String> }                      // the words a Nexus added
+pub enum Role_Refusal { Empty, InitialNotCapital(String), NotLetterOrDigit(String), Fixed(String), AlreadyAdded(String), NeverAdded(String) }
+```
+
+`Role::named("Design", Domain::System)` is `Role::Design(Domain::System)`, a
+fixed word always its fixed variant, and any other word an added one.
+`Role_Variants` is a plain value the Nexus keeps: `add` takes a word and
+refuses a fixed or an already added one, and `admits` refuses a value whose
+word was never added. A value is written as a variant of a closed enum is,
+`Design.System`, and reading it checks the word's form alone. Ordinary enums
+are unchanged.
+
 ## Matrix
 
 A Matrix has five sections: its imports, the records it keeps, the changes it

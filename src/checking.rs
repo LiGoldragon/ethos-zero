@@ -66,7 +66,8 @@ impl Resolving for TypeDeclaration {
         let declared = match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => &identity.name,
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::Extensible(identity, _) => &identity.name,
         };
         if declared == name {
             Resolution::Type(name.clone())
@@ -360,7 +361,8 @@ impl Naming for TypeDeclaration {
         match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => vec![DeclarationSite {
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::Extensible(identity, _) => vec![DeclarationSite {
                 name: identity.name.clone(),
                 path: vec![0],
             }],
@@ -472,7 +474,9 @@ impl Spanning for TypeDeclaration {
     fn span(&self) -> Integer {
         match self {
             TypeDeclaration::Alias(_, aliased) => aliased.span(),
-            TypeDeclaration::Struct(_, _) | TypeDeclaration::Enum(_, _) => 1,
+            TypeDeclaration::Struct(_, _)
+            | TypeDeclaration::Enum(_, _)
+            | TypeDeclaration::Extensible(_, _) => 1,
         }
     }
 }
@@ -713,6 +717,12 @@ impl Inhabiting for TypeDeclaration {
                 .iter()
                 .any(|variant| variant.inhabited(file, owner, known)),
             TypeDeclaration::Alias(_, aliased) => aliased.inhabited(file, owner, known),
+            // An added variant is a value whatever the fixed ones are, so
+            // the enum is inhabited where what it carries is.
+            TypeDeclaration::Extensible(_, extension) => extension
+                .carried
+                .as_ref()
+                .is_none_or(|carried| carried.inhabited(file, owner, known)),
         }
     }
 }
@@ -767,7 +777,8 @@ impl Identified for TypeDeclaration {
         match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => identity,
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::Extensible(identity, _) => identity,
         }
     }
 }
@@ -1098,6 +1109,22 @@ impl Inlining for File {
         for root in self.inline_roots() {
             root.variants
                 .walk_inline(self, &root.owner, &root.owner, &root.path, &mut sites);
+        }
+        for placed in self.declarations() {
+            if let TypeDeclaration::Extensible(identity, _) = placed.declaration {
+                let mut path = placed.path;
+                path.push(0);
+                for derived in [
+                    identity.name.added_name(),
+                    identity.name.variants_name(),
+                    identity.name.refusal_name(),
+                ] {
+                    sites.push(DeclarationSite {
+                        name: derived,
+                        path: path.clone(),
+                    });
+                }
+            }
         }
         sites
     }
@@ -1657,7 +1684,8 @@ impl ReferringParts for Reference {
                     .map(|declaration| match declaration {
                         TypeDeclaration::Struct(identity, _)
                         | TypeDeclaration::Enum(identity, _)
-                        | TypeDeclaration::Alias(identity, _) => identity.constraints.len(),
+                        | TypeDeclaration::Alias(identity, _)
+                        | TypeDeclaration::Extensible(identity, _) => identity.constraints.len(),
                     });
                 ReferenceRequirement {
                     role: Role::Type,
@@ -1993,7 +2021,8 @@ impl Checkable for TypeDeclaration {
         let identity = match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => identity,
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::Extensible(identity, _) => identity,
         };
         if !identity.constraints.is_empty() {
             return Err(Error::conceptual(
@@ -2030,7 +2059,76 @@ impl Checkable for TypeDeclaration {
                 }
                 Ok(())
             }
+            TypeDeclaration::Extensible(_, extension) => {
+                let variants = extension.variants();
+                let mut names = variants.names_in(0);
+                for declared in &mut names {
+                    declared.path.remove(0);
+                    declared.path.insert(0, 1);
+                }
+                names.distinct()?;
+                let mut at = 0;
+                for name in &extension.names {
+                    name.extensible().place(at).place(1)?;
+                    at += variants[0].span();
+                }
+                variants.check_children(&inner).place(1)
+            }
         }
+    }
+}
+
+/// The trait whose capability refuses a name an extensible enum cannot hold
+/// as a variant. A variant added while the Nexus runs is a word of an ASCII
+/// capital, then ASCII letters and digits, and a fixed one is the same, as
+/// `Case` of the name; `Added` names the generated arm every added variant
+/// is held in, so a fixed `Added` is its `Duplicate`.
+trait ExtensibleNaming {
+    fn extensible(&self) -> Result<(), Error>;
+}
+
+impl ExtensibleNaming for Name {
+    fn extensible(&self) -> Result<(), Error> {
+        let mut glyphs = self.0.chars();
+        let worded = glyphs
+            .next()
+            .is_some_and(|initial| initial.is_ascii_uppercase())
+            && glyphs.all(|glyph| glyph.is_ascii_alphanumeric());
+        if !worded {
+            return Err(Error::conceptual(vec![], Problem::Case(self.0.clone())));
+        }
+        if self.0 == ADDED {
+            return Err(Error::conceptual(
+                vec![],
+                Problem::Duplicate(self.0.clone()),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// The arm of an extensible enum that holds every variant added while the
+/// Nexus runs.
+pub(crate) const ADDED: &str = "Added";
+
+/// The trait whose capability names the types generated beside an
+/// extensible enum `E`: `E_Added`, the arm's payload; `E_Variants`, the
+/// words added to it; `E_Refusal`, why a word or a value is refused.
+pub(crate) trait ExtensionNaming {
+    fn added_name(&self) -> Name;
+    fn variants_name(&self) -> Name;
+    fn refusal_name(&self) -> Name;
+}
+
+impl ExtensionNaming for Name {
+    fn added_name(&self) -> Name {
+        Name::try_from(format!("{}_Added", self.0)).expect("a derived name is an identifier")
+    }
+    fn variants_name(&self) -> Name {
+        Name::try_from(format!("{}_Variants", self.0)).expect("a derived name is an identifier")
+    }
+    fn refusal_name(&self) -> Name {
+        Name::try_from(format!("{}_Refusal", self.0)).expect("a derived name is an identifier")
     }
 }
 

@@ -1914,3 +1914,134 @@ fn an_inline_vector_element_is_checked_like_an_ordinary_declaration() {
         })
     );
 }
+
+// ---------------------------------------------------------------------------
+// Extensible enums: a parenthesis declares an enum a datom adds to
+// ---------------------------------------------------------------------------
+
+/// The trait whose capability yields where and why a source is refused as
+/// it is read, before it is checked.
+trait Unreading {
+    fn unread(&self) -> (Vec<i64>, Problem);
+}
+
+impl Unreading for str {
+    fn unread(&self) -> (Vec<i64>, Problem) {
+        match Potential::<File>::from(self).actualize() {
+            Err(Error::Conceptual(data)) => (data.integer_vector, data.problem),
+            Err(Error::Structural(_)) => panic!("{self} must be refused conceptually"),
+            Ok(_) => panic!("{self} must be refused as it is read"),
+        }
+    }
+}
+
+const EXTENSIBLE: &str =
+    "Library [] [ Domain.( System ) Role.( Direction.Domain Design.Domain ) ] [] []";
+
+#[test]
+fn a_parenthesis_declares_an_extensible_enum_that_prints_back_as_written() {
+    let file = read(EXTENSIBLE);
+    let printed = file.protosize().textualize();
+    assert!(printed.contains("Domain.( System )"), "{printed}");
+    assert!(
+        printed.contains("Role.( Direction.Domain Design.Domain )"),
+        "{printed}"
+    );
+    assert_eq!(read(&printed), file);
+    let rust = file.generate().unwrap_or_else(|_| panic!("generates"));
+    assert!(rust.contains("pub enum Role"));
+    assert!(rust.contains("Direction(Domain)"));
+    assert!(rust.contains("Added(Role_Added)"));
+    assert!(rust.contains("pub struct Role_Variants"));
+    assert!(rust.contains("pub enum Domain_Refusal"));
+}
+
+#[test]
+fn an_extensible_enum_may_hold_one_fixed_variant_or_none() {
+    for source in [
+        "Library [] [ Domain.( System ) ] [] []",
+        "Library [] [ Domain.( ) ] [] []",
+        "Library [] [ Domain.( ) Role.( Direction.Domain ) ] [] []",
+    ] {
+        assert!(read(source).generate().is_ok(), "{source}");
+    }
+}
+
+#[test]
+fn every_variant_of_an_extensible_enum_carries_one_type_or_none() {
+    for (source, path, variant) in [
+        (
+            "Library [] [ Domain.( System ) Role.( Direction.Domain Design ) ] [] []",
+            vec![1, 1, 1, 1, 1],
+            "Design",
+        ),
+        (
+            "Library [] [ Domain.( System ) Role.( Direction Design.Domain ) ] [] []",
+            vec![1, 1, 1, 1, 1],
+            "Design",
+        ),
+        (
+            "Library [] [ Domain.( System ) Role.( Direction.Domain Design.String ) ] [] []",
+            vec![1, 1, 1, 1, 1],
+            "Design",
+        ),
+    ] {
+        assert_eq!(
+            source.unread(),
+            (path, Problem::Carrying(variant.to_owned()))
+        );
+    }
+    assert_eq!(
+        "Library [] [ Role.( Direction.{ String } ) ] [] []".unread(),
+        (vec![1, 1, 0, 1, 0, 1], Problem::Expected(Form::Reference))
+    );
+}
+
+#[test]
+fn an_extensible_variant_is_a_capitalized_word_and_never_the_added_arm() {
+    for (source, path, problem) in [
+        (
+            "Library [] [ Domain.( System system ) ] [] []",
+            vec![1, 1, 0, 1, 1],
+            Problem::Case("system".to_owned()),
+        ),
+        (
+            "Library [] [ Domain.( System Flow_Zero ) ] [] []",
+            vec![1, 1, 0, 1, 1],
+            Problem::Case("Flow_Zero".to_owned()),
+        ),
+        (
+            "Library [] [ Domain.( System Added ) ] [] []",
+            vec![1, 1, 0, 1, 1],
+            Problem::Duplicate("Added".to_owned()),
+        ),
+        (
+            "Library [] [ Domain.( System System ) ] [] []",
+            vec![1, 1, 0, 1, 1],
+            Problem::Duplicate("System".to_owned()),
+        ),
+    ] {
+        assert_eq!(source.refusal(), (path, problem), "{source}");
+    }
+}
+
+#[test]
+fn a_name_an_extensible_enum_generates_is_not_declared_again() {
+    let (_, problem) = "Library [] [ Domain.( System ) Domain_Variants.String ] [] []".refusal();
+    assert_eq!(problem, Problem::Duplicate("Domain_Variants".to_owned()));
+}
+
+#[test]
+fn an_error_inside_a_parenthesis_is_located_where_it_lies() {
+    use ethos_zero::Locating;
+    let source = "Library\n[]\n[ Domain.( System )\n  Role.( Direction.Domain\n         Design.String ) ]\n[]\n[]\n";
+    let potential = Potential::<File>::from(source);
+    let Err(error) = potential
+        .actualize()
+        .and_then(|file| file.generate().map(|_| ()))
+    else {
+        panic!("refused");
+    };
+    let location = potential.locate(&error);
+    assert_eq!((location.line.0, location.column.0), (5, 10));
+}

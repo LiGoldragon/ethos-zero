@@ -1,16 +1,19 @@
 //! Conception: structural Protos to Ethos concepts.
 
 use datom_codec::Integer;
-use protos::{Enclosure, Protos, Separator, Symbol};
+use protos::{
+    Boundary, Enclosure, Extent, ExtentAccess, PositionAccess, Protos, Protosizable, Separator,
+    Symbol,
+};
 
-use crate::checking::{CheckingArity, Taking};
+use crate::checking::{CheckingArity, Spanning, Taking};
 
 use crate::{
     ArityProblem, AssociatedConstant, AssociatedType, Association, Capability, ConceptualErroring,
-    Constraint, Emission, Entry, Error, Ethosizable, File, Form, Identifiable, Identity, Import,
-    Imported, InlineDeclaration, Intrinsic, Library, Matrix, Name, Named, NamedReference, Placing,
-    Position, Problem, Process, ProcessDeclaration, Receiver, Reference, Root, Signal, Signature,
-    Source, Spelled, Succeeding, TraitBody, TraitDeclaration, TypeDeclaration, Variant,
+    Constraint, Emission, Entry, Error, Ethosizable, Extension, File, Form, Identifiable, Identity,
+    Import, Imported, InlineDeclaration, Intrinsic, Library, Matrix, Name, Named, NamedReference,
+    Placing, Position, Problem, Process, ProcessDeclaration, Receiver, Reference, Root, Signal,
+    Signature, Source, Spelled, Succeeding, TraitBody, TraitDeclaration, TypeDeclaration, Variant,
 };
 
 pub(crate) trait Conceiving<C> {
@@ -866,12 +869,152 @@ impl Conceiving<TypeDeclaration> for Protos {
             Ok(TypeDeclaration::Struct(identity, p.positions().place(1)?))
         } else if let Some(v) = body.children(Enclosure::Bracketed) {
             Ok(TypeDeclaration::Enum(identity, v.variants().place(1)?))
+        } else if let Some(read) = body.parenthesized() {
+            let list = read?;
+            let variants = list
+                .children(Enclosure::Bracketed)
+                .unwrap_or_default()
+                .variants()
+                .place(1)?;
+            Ok(TypeDeclaration::Extensible(
+                identity,
+                variants.extension().place(1)?,
+            ))
         } else {
             Ok(TypeDeclaration::Alias(
                 identity,
                 body.reference(ReferencePlace::Data).place(1)?,
             ))
         }
+    }
+}
+/// The trait whose capability reads what a parenthesis holds as the list a
+/// bracket would: Protos reads `( … )` as opaque text, which an extensible
+/// enum's declaration holds its variants in. The list's extents are those
+/// of the source, so an error inside the parenthesis is found where it lies.
+pub(crate) trait Parenthesizing {
+    fn parenthesized(&self) -> Option<Result<Protos, protos::Error>>;
+}
+impl Parenthesizing for Protos {
+    fn parenthesized(&self) -> Option<Result<Protos, protos::Error>> {
+        let Protos::Opaque {
+            extent,
+            boundary: Boundary::Parentheses,
+            content,
+        } = self
+        else {
+            return None;
+        };
+        // The bracket stands where the opening parenthesis stood, so an
+        // offset in the bracketed text is the content's offset in the source.
+        let offset = extent.start().get();
+        let text = format!("[{content}]");
+        Some(match <str as Protosizable>::protosize(&text) {
+            Ok(list) => Ok((&list).displaced(offset)),
+            Err(error) => Err(protos::Error {
+                extent: error.extent.displaced(offset),
+                problem: error.problem,
+            }),
+        })
+    }
+}
+/// The trait whose capability moves a read tree's extents by an offset.
+trait Displacing {
+    type Displaced;
+    fn displaced(self, offset: usize) -> Self::Displaced;
+}
+impl Displacing for Extent {
+    type Displaced = Extent;
+    fn displaced(self, offset: usize) -> Extent {
+        Extent::from_offsets(self.start().get() + offset, self.end().get() + offset)
+    }
+}
+impl Displacing for &Protos {
+    type Displaced = Protos;
+    fn displaced(self, offset: usize) -> Protos {
+        match self {
+            Protos::Headed {
+                extent,
+                head,
+                constraints,
+                separator,
+                body,
+            } => Protos::Headed {
+                extent: extent.displaced(offset),
+                head: head.clone(),
+                constraints: constraints
+                    .as_ref()
+                    .map(|node| Box::new(node.as_ref().displaced(offset))),
+                separator: *separator,
+                body: Box::new(body.as_ref().displaced(offset)),
+            },
+            Protos::Enclosed {
+                extent,
+                enclosure,
+                children,
+            } => Protos::Enclosed {
+                extent: extent.displaced(offset),
+                enclosure: *enclosure,
+                children: children
+                    .iter()
+                    .map(|child| child.displaced(offset))
+                    .collect(),
+            },
+            Protos::Opaque {
+                extent,
+                boundary,
+                content,
+            } => Protos::Opaque {
+                extent: extent.displaced(offset),
+                boundary: *boundary,
+                content: content.clone(),
+            },
+            Protos::Bare { extent, text } => Protos::Bare {
+                extent: extent.displaced(offset),
+                text: text.clone(),
+            },
+        }
+    }
+}
+/// The trait whose capability reads an extensible enum's variants: each a
+/// bare name, or a name carrying a type, every one carrying the same.
+trait Extending {
+    fn extension(self) -> Result<Extension, Error>;
+}
+impl Extending for Vec<Variant> {
+    fn extension(self) -> Result<Extension, Error> {
+        let mut names = Vec::with_capacity(self.len());
+        let mut carried: Option<Option<Reference>> = None;
+        let mut at = 0;
+        for variant in self {
+            let index = at;
+            at += variant.span();
+            let (name, carrying) = match variant {
+                Variant::Bare(name) => (name, None),
+                Variant::Typed(name, reference) => (name, Some(reference)),
+                Variant::Struct(_, _) | Variant::Enum(_, _) => {
+                    return Err(Error::conceptual(
+                        vec![index, 1],
+                        Problem::Expected(Form::Reference),
+                    ));
+                }
+            };
+            match &carried {
+                None => carried = Some(carrying),
+                Some(first) if *first == carrying => {}
+                Some(_) => {
+                    return Err(Error::conceptual(
+                        vec![index],
+                        Problem::Carrying(name.0.clone()),
+                    ));
+                }
+            }
+            names.push(name);
+        }
+        Ok(Extension {
+            names,
+            carried: carried.flatten(),
+        })
     }
 }
 impl Conceiving<Variant> for Protos {
