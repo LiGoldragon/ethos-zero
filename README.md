@@ -179,23 +179,30 @@ Library
 []
 ```
 
-`Role` generates an enum of its fixed variants and an `Added` arm, with three
-types beside it:
+`Role` generates an enum of its fixed variants and an `Added` arm, its
+`Role_Added` payload, and its `Extensible`; a file that declares any
+extensible enum generates once what they share:
 
 ```rust
 pub enum Role { Direction(Domain), Design(Domain), Code(Domain), Audit(Domain), Operation(Domain), Added(Role_Added) }
 pub struct Role_Added { variant_name: String, carried: Domain }      // never a fixed word
-pub struct Role_Variants { added: Vec<String> }                      // the words a Nexus added
-pub enum Role_Refusal { Empty, InitialNotCapital(String), NotLetterOrDigit(String), Fixed(String), AlreadyAdded(String), NeverAdded(String) }
+impl Extensible for Role { type Carried = Domain; const FIXED = [ "Direction", … ]; … }
+
+pub trait Extensible { type Carried; const FIXED: &[&str]; fn named(&str, Carried) -> Result<Self, ExtensibleRefusal>; fn variant_name(&self) -> &str; fn carried(&self) -> &Carried; }
+pub enum ExtensibleRefusal { Empty, InitialNotCapital(String), NotLetterOrDigit(String), Fixed(String), AlreadyAdded(String), NeverAdded(String) }
+pub struct ExtensibleVariants<E> { … }                               // the words a Nexus added to E
+pub trait ExtensibleRegistering<E> { fn added; fn holds; fn add; fn admits; }
+pub trait ExtensibleWording { fn worded(&self) -> Result<(), ExtensibleRefusal>; }   // for str
 ```
 
 `Role::named("Design", Domain::System)` is `Role::Design(Domain::System)`, a
-fixed word always its fixed variant, and any other word an added one.
-`Role_Variants` is a plain value the Nexus keeps: `add` takes a word and
-refuses a fixed or an already added one, and `admits` refuses a value whose
-word was never added. A value is written as a variant of a closed enum is,
-`Design.System`, and reading it checks the word's form alone. Ordinary enums
-are unchanged.
+fixed word always its fixed variant, and any other word an added one; an enum
+that carries nothing carries `()`. `ExtensibleVariants<E>` is a plain value
+the Nexus keeps: `add` takes a word and refuses a fixed or an already added
+one, and `admits` refuses a value whose own word was never added. A value is
+written as a variant of a closed enum is, `Design.System`, and reading it
+checks the word's form alone. Those five shared names are the file's own
+once it declares an extensible enum. Ordinary enums are unchanged.
 
 ## Matrix
 

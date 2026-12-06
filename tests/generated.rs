@@ -948,14 +948,15 @@ fn split_and_inline_vectors_share_datom_and_archive_values() {
 
 #[test]
 fn an_extensible_enum_names_fixed_words_as_fixed_variants_and_others_as_added() {
-    use role_domain::{Domain, Domain_Refusal, Role};
-    let system = Domain::named("System").unwrap();
+    use role_domain::{Domain, Extensible, ExtensibleRefusal, Role};
+    let system = Domain::named("System", ()).unwrap();
     assert_eq!(system, Domain::System);
-    let heartbeat = Domain::named("Heartbeat").unwrap();
+    let heartbeat = Domain::named("Heartbeat", ()).unwrap();
     assert!(matches!(heartbeat, Domain::Added(_)));
     assert_eq!(heartbeat.variant_name(), "Heartbeat");
     let role = Role::named("Design", Domain::System).unwrap();
     assert_eq!(role, Role::Design(Domain::System));
+    assert_eq!(role.carried(), &Domain::System);
     let gather = Role::named("Gather", heartbeat.clone()).unwrap();
     assert_eq!(gather.variant_name(), "Gather");
     assert_eq!(gather.carried(), &heartbeat);
@@ -963,57 +964,63 @@ fn an_extensible_enum_names_fixed_words_as_fixed_variants_and_others_as_added() 
         Role::FIXED,
         ["Direction", "Design", "Code", "Audit", "Operation"]
     );
-    assert_eq!(Domain::named(""), Err(Domain_Refusal::Empty));
+    assert_eq!(Domain::named("", ()), Err(ExtensibleRefusal::Empty));
     assert_eq!(
-        Domain::named("system"),
-        Err(Domain_Refusal::InitialNotCapital("system".to_owned()))
+        Domain::named("system", ()),
+        Err(ExtensibleRefusal::InitialNotCapital("system".to_owned()))
     );
     assert_eq!(
-        Domain::named("Flow-Zero"),
-        Err(Domain_Refusal::NotLetterOrDigit("Flow-Zero".to_owned()))
+        Domain::named("Flow-Zero", ()),
+        Err(ExtensibleRefusal::NotLetterOrDigit("Flow-Zero".to_owned()))
     );
 }
 
 #[test]
 fn an_extensible_enum_admits_fixed_and_added_words_alone() {
-    use role_domain::{Domain, Domain_Refusal, Domain_Variants, Role, Role_Refusal, Role_Variants};
-    let mut domains = Domain_Variants::default();
-    let mut roles = Role_Variants::default();
-    let heartbeat = Domain::named("Heartbeat").unwrap();
+    use role_domain::{
+        Domain, Extensible, ExtensibleRefusal, ExtensibleRegistering, ExtensibleVariants, Role,
+    };
+    let mut domains = ExtensibleVariants::<Domain>::default();
+    let mut roles = ExtensibleVariants::<Role>::default();
+    let heartbeat = Domain::named("Heartbeat", ()).unwrap();
     assert_eq!(domains.admits(&Domain::System), Ok(()));
     assert_eq!(
         domains.admits(&heartbeat),
-        Err(Domain_Refusal::NeverAdded("Heartbeat".to_owned()))
+        Err(ExtensibleRefusal::NeverAdded("Heartbeat".to_owned()))
     );
     domains.add("Heartbeat").unwrap();
     assert_eq!(domains.admits(&heartbeat), Ok(()));
     assert_eq!(
         domains.add("System"),
-        Err(Domain_Refusal::Fixed("System".to_owned()))
+        Err(ExtensibleRefusal::Fixed("System".to_owned()))
     );
     assert_eq!(
         domains.add("Heartbeat"),
-        Err(Domain_Refusal::AlreadyAdded("Heartbeat".to_owned()))
+        Err(ExtensibleRefusal::AlreadyAdded("Heartbeat".to_owned()))
     );
     assert_eq!(
         domains.add("heart"),
-        Err(Domain_Refusal::InitialNotCapital("heart".to_owned()))
+        Err(ExtensibleRefusal::InitialNotCapital("heart".to_owned()))
     );
     let research = Role::named("Research", Domain::System).unwrap();
     assert_eq!(
         roles.admits(&research),
-        Err(Role_Refusal::NeverAdded("Research".to_owned()))
+        Err(ExtensibleRefusal::NeverAdded("Research".to_owned()))
     );
     roles.add("Research").unwrap();
     assert_eq!(roles.admits(&research), Ok(()));
     assert_eq!(roles.added(), ["Research".to_owned()]);
+    // A role's word is checked against the roles alone; its domain against the domains.
+    assert_eq!(domains.admits(research.carried()), Ok(()));
 }
 
 #[test]
 fn an_extensible_enum_round_trips_through_its_archive() {
-    use role_domain::{Domain, Faculty, Model, Role, Role_Variants};
+    use role_domain::{
+        Domain, Extensible, ExtensibleRegistering, ExtensibleVariants, Faculty, Model, Role,
+    };
     let faculty = Faculty {
-        role: Role::named("Gather", Domain::named("Loom").unwrap()).unwrap(),
+        role: Role::named("Gather", Domain::named("Loom", ()).unwrap()).unwrap(),
         model: Model::Sol,
         domain_option: Some(Domain::System),
     };
@@ -1022,11 +1029,11 @@ fn an_extensible_enum_round_trips_through_its_archive() {
         rkyv::from_bytes::<Faculty, rkyv::rancor::Error>(&archive).unwrap(),
         faculty
     );
-    let mut roles = Role_Variants::default();
+    let mut roles = ExtensibleVariants::<Role>::default();
     roles.add("Gather").unwrap();
     let archive = rkyv::to_bytes::<rkyv::rancor::Error>(&roles).unwrap();
     assert_eq!(
-        rkyv::from_bytes::<Role_Variants, rkyv::rancor::Error>(&archive).unwrap(),
+        rkyv::from_bytes::<ExtensibleVariants<Role>, rkyv::rancor::Error>(&archive).unwrap(),
         roles
     );
 }

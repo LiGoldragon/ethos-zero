@@ -1045,10 +1045,9 @@ impl Enumerating for [Variant] {
 /// The trait whose capability emits an extensible enum `E`: an enum of its
 /// fixed variants and an `Added` arm, which holds every variant added while
 /// the Nexus runs, its word checked and never a fixed one's; `E_Added`, the
-/// arm's payload; `E_Variants`, the words a Nexus has added, a plain value
-/// it keeps; `E_Refusal`, why a word or a value is refused. A value is read
-/// and written as a variant of a closed enum is, `Design.System`, and
-/// reading it checks the word alone: whether it was added is `E_Variants`'.
+/// arm's payload; and `E`'s `Extensible`. A value is read and written as a
+/// variant of a closed enum is, `Design.System`, and reading it checks the
+/// word alone: whether it was added is `ExtensibleVariants`'.
 trait ExtensibleEnumerating {
     fn extensible_enumeration(&self, scope: &Scope, identity: &Identity) -> TokenStream;
 }
@@ -1060,240 +1059,135 @@ impl ExtensibleEnumerating for Extension {
         let spelled = owner.0.as_str();
         let added = Ident::new(ADDED, Span::call_site());
         let added_type = owner.added_name().tokens();
-        let variants_type = owner.variants_name().tokens();
-        let refusal = owner.refusal_name().tokens();
         let fixed: Vec<TokenStream> = self.names.iter().map(Name::tokens).collect();
         let words: Vec<&str> = self.names.iter().map(|name| name.0.as_str()).collect();
         let derive = quote! {
             #[rustfmt::skip]
             #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
         };
-        let carried = self.carried.as_ref().map(|carried| {
-            (
+        let (ty, archival, declared, bounds) = match &self.carried {
+            Some(carried) => (
                 carried.position(scope, owner),
                 carried.archival(scope, owner),
-                carried.recursive(scope, owner),
                 carried.emit_inline(scope),
-            )
-        });
-        let bounds = match &carried {
-            Some((_, _, true, _)) => identity.recursion_bounds(),
-            _ => TokenStream::new(),
-        };
-        let fixed_carrying = if fixed.is_empty() {
-            TokenStream::new()
-        } else {
-            quote! { #( Self::#fixed(carried) )|* => carried, }
-        };
-        let (
-            definitions,
-            added_fields,
-            named_signature,
-            named_arms,
-            variant_arms,
-            carried_access,
-            added_access,
-            datomizing,
-            composing,
-            declared,
-        ) = match &carried {
-            Some((ty, archival, _, declared)) => (
-                quote! { #( #fixed(#archival #ty), )* #added(#added_type) },
-                quote! { variant_name: alloc::string::String, #archival carried: #ty },
-                quote! { (word: &str, carried: #ty) },
-                quote! {
-                    #( #words => Self::#fixed(carried), )*
-                    _ => Self::#added(#added_type { variant_name: word.to_owned(), carried }),
+                if carried.recursive(scope, owner) {
+                    identity.recursion_bounds()
+                } else {
+                    TokenStream::new()
                 },
-                quote! {
-                    #( Self::#fixed(_) => #words, )*
-                    Self::#added(added) => &added.variant_name,
-                },
-                quote! {
-                    /// What the value carries.
-                    pub fn carried(&self) -> &#ty {
-                        match self {
-                            #fixed_carrying
-                            Self::#added(added) => &added.carried,
-                        }
-                    }
-                },
-                quote! {
-                    /// What the variant carries.
-                    pub fn carried(&self) -> &#ty {
-                        &self.carried
-                    }
-                },
-                quote! {
-                    use datom_codec::{Branchable, Variantizing};
-                    <#ty as datom_codec::Datomizable>::datomize(self.carried(), at.child(1))
-                        .named_variant(at, self.variant_name())
-                },
-                quote! {
-                    use datom_codec::{Composing, ErrorRaising, Variantizing};
-                    let (word, body) = datom.variant(budget, "Variant")?;
-                    let carried = <#ty as Composing>::compose(body, budget)?;
-                    Self::named(word, carried).map_err(|_| {
-                        datom_codec::Error::composition(
-                            datom.path.clone(),
-                            datom_codec::ErrorKind::Value {
-                                expected: #spelled.to_owned(),
-                                value: word.to_owned(),
-                            },
-                        )
-                    })
-                },
-                declared.clone(),
             ),
             None => (
-                quote! { #( #fixed, )* #added(#added_type) },
-                quote! { variant_name: alloc::string::String },
-                quote! { (word: &str) },
-                quote! {
-                    #( #words => Self::#fixed, )*
-                    _ => Self::#added(#added_type { variant_name: word.to_owned() }),
-                },
-                quote! {
-                    #( Self::#fixed => #words, )*
-                    Self::#added(added) => &added.variant_name,
-                },
+                quote! { () },
                 TokenStream::new(),
                 TokenStream::new(),
-                quote! {
-                    datom_codec::Datom {
-                        path: at,
-                        form: datom_codec::Form::Bare(self.variant_name().to_owned()),
-                    }
-                },
-                quote! {
-                    use datom_codec::{Budgeted, ErrorRaising, Naming};
-                    budget.spend(&datom.path)?;
-                    let datom_codec::Form::Bare(word) = &datom.form else {
-                        return Err(datom_codec::Error::composition(
-                            datom.path.clone(),
-                            datom_codec::ErrorKind::Form {
-                                expected: "Bare".to_owned(),
-                                found: datom.form.form_name().to_owned(),
-                            },
-                        ));
-                    };
-                    Self::named(word).map_err(|_| {
-                        datom_codec::Error::composition(
-                            datom.path.clone(),
-                            datom_codec::ErrorKind::Value {
-                                expected: #spelled.to_owned(),
-                                value: word.clone(),
-                            },
-                        )
-                    })
-                },
                 TokenStream::new(),
             ),
+        };
+        let carrying = self.carried.is_some();
+        let definitions = if carrying {
+            quote! { #( #fixed(#archival #ty), )* #added(#added_type) }
+        } else {
+            quote! { #( #fixed, )* #added(#added_type) }
+        };
+        let named_arms = if carrying {
+            quote! { #( #words => Self::#fixed(carried), )* }
+        } else {
+            quote! { #( #words => Self::#fixed, )* }
+        };
+        let word_arms = if carrying {
+            quote! { #( Self::#fixed(_) => #words, )* }
+        } else {
+            quote! { #( Self::#fixed => #words, )* }
+        };
+        let carried_arms = match (carrying, fixed.is_empty()) {
+            (true, false) => quote! { #( Self::#fixed(carried) )|* => carried, },
+            (false, false) => quote! { #( Self::#fixed )|* => &(), },
+            (_, true) => TokenStream::new(),
+        };
+        let datomizing = if carrying {
+            quote! {
+                use datom_codec::{Branchable, Variantizing};
+                <#ty as datom_codec::Datomizable>::datomize(Extensible::carried(self), at.child(1))
+                    .named_variant(at, Extensible::variant_name(self))
+            }
+        } else {
+            quote! {
+                datom_codec::Datom {
+                    path: at,
+                    form: datom_codec::Form::Bare(alloc::string::String::from(Extensible::variant_name(self))),
+                }
+            }
+        };
+        let composing = if carrying {
+            quote! {
+                use datom_codec::{ErrorRaising, Variantizing};
+                let (word, body) = datom.variant(budget, "Variant")?;
+                let carried = <#ty as datom_codec::Composing>::compose(body, budget)?;
+                <Self as Extensible>::named(word, carried).map_err(|_| {
+                    datom_codec::Error::composition(
+                        datom.path.clone(),
+                        datom_codec::ErrorKind::Value {
+                            expected: alloc::string::String::from(#spelled),
+                            value: alloc::string::String::from(word),
+                        },
+                    )
+                })
+            }
+        } else {
+            quote! {
+                use datom_codec::{Budgeted, ErrorRaising, Naming};
+                budget.spend(&datom.path)?;
+                let datom_codec::Form::Bare(word) = &datom.form else {
+                    return Err(datom_codec::Error::composition(
+                        datom.path.clone(),
+                        datom_codec::ErrorKind::Form {
+                            expected: alloc::string::String::from("Bare"),
+                            found: alloc::string::String::from(datom.form.form_name()),
+                        },
+                    ));
+                };
+                <Self as Extensible>::named(word, ()).map_err(|_| {
+                    datom_codec::Error::composition(
+                        datom.path.clone(),
+                        datom_codec::ErrorKind::Value {
+                            expected: alloc::string::String::from(#spelled),
+                            value: word.clone(),
+                        },
+                    )
+                })
+            }
         };
         quote! {
             #declared
             #derive
             #bounds
             pub enum #name { #definitions }
-            /// A variant of the enum added while the Nexus runs: its word,
-            /// never a fixed variant's.
+            /// A variant added while the Nexus runs: its word, never a fixed
+            /// variant's, and what it carries.
             #derive
             #bounds
-            pub struct #added_type { #added_fields }
-            /// The words added to the enum while the Nexus runs, in the order
-            /// they were added.
+            pub struct #added_type { variant_name: alloc::string::String, #archival carried: #ty }
             #[rustfmt::skip]
-            #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
-            pub struct #variants_type { added: alloc::vec::Vec<alloc::string::String> }
-            /// Why a word is not a variant of the enum, or not added to it.
-            #[rustfmt::skip]
-            #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-            pub enum #refusal {
-                /// The word is empty.
-                Empty,
-                /// The word does not begin with an ASCII capital.
-                InitialNotCapital(alloc::string::String),
-                /// The word holds more than ASCII letters and digits.
-                NotLetterOrDigit(alloc::string::String),
-                /// The word is a fixed variant's, which is never added.
-                Fixed(alloc::string::String),
-                /// The word was added before.
-                AlreadyAdded(alloc::string::String),
-                /// The value's word was never added.
-                NeverAdded(alloc::string::String),
-            }
-            #[rustfmt::skip]
-            impl #refusal {
-                /// A variant's word: an ASCII capital, then ASCII letters and digits.
-                pub fn worded(word: &str) -> ::core::result::Result<(), Self> {
-                    let mut glyphs = word.chars();
-                    match glyphs.next() {
-                        None => Err(Self::Empty),
-                        Some(initial) if !initial.is_ascii_uppercase() => {
-                            Err(Self::InitialNotCapital(word.to_owned()))
-                        }
-                        Some(_) if !glyphs.all(|glyph| glyph.is_ascii_alphanumeric()) => {
-                            Err(Self::NotLetterOrDigit(word.to_owned()))
-                        }
-                        Some(_) => Ok(()),
+            impl Extensible for #name {
+                type Carried = #ty;
+                const FIXED: &'static [&'static str] = &[ #( #words ),* ];
+                fn named(word: &str, carried: #ty) -> ::core::result::Result<Self, ExtensibleRefusal> {
+                    ExtensibleWording::worded(word)?;
+                    Ok(match word {
+                        #named_arms
+                        _ => Self::#added(#added_type { variant_name: alloc::string::String::from(word), carried }),
+                    })
+                }
+                fn variant_name(&self) -> &str {
+                    match self {
+                        #word_arms
+                        Self::#added(added) => &added.variant_name,
                     }
                 }
-            }
-            #[rustfmt::skip]
-            impl #name {
-                /// The variants held from the start, in their order.
-                pub const FIXED: &'static [&'static str] = &[ #( #words ),* ];
-                /// The value a word names: a fixed word its fixed variant,
-                /// any other word an added one.
-                pub fn named #named_signature -> ::core::result::Result<Self, #refusal> {
-                    #refusal::worded(word)?;
-                    Ok(match word { #named_arms })
-                }
-                /// The word the value is a variant by.
-                pub fn variant_name(&self) -> &str {
-                    match self { #variant_arms }
-                }
-                #carried_access
-            }
-            #[rustfmt::skip]
-            impl #added_type {
-                /// The word the variant was added by.
-                pub fn variant_name(&self) -> &str {
-                    &self.variant_name
-                }
-                #added_access
-            }
-            #[rustfmt::skip]
-            impl #variants_type {
-                /// The words added, in the order they were added.
-                pub fn added(&self) -> &[alloc::string::String] {
-                    &self.added
-                }
-                /// Whether the word is a fixed variant's or was added.
-                pub fn holds(&self, word: &str) -> bool {
-                    #name::FIXED.contains(&word) || self.added.iter().any(|added| added == word)
-                }
-                /// Adds a word, refusing one that is not a word, a fixed
-                /// variant's, or added before.
-                pub fn add(&mut self, word: &str) -> ::core::result::Result<(), #refusal> {
-                    #refusal::worded(word)?;
-                    if #name::FIXED.contains(&word) {
-                        return Err(#refusal::Fixed(word.to_owned()));
-                    }
-                    if self.holds(word) {
-                        return Err(#refusal::AlreadyAdded(word.to_owned()));
-                    }
-                    self.added.push(word.to_owned());
-                    Ok(())
-                }
-                /// Whether the value's own word is fixed or added; what it
-                /// carries is not looked at.
-                pub fn admits(&self, value: &#name) -> ::core::result::Result<(), #refusal> {
-                    let word = value.variant_name();
-                    if self.holds(word) {
-                        Ok(())
-                    } else {
-                        Err(#refusal::NeverAdded(word.to_owned()))
+                fn carried(&self) -> &#ty {
+                    match self {
+                        #carried_arms
+                        Self::#added(added) => &added.carried,
                     }
                 }
             }
@@ -1315,6 +1209,141 @@ impl ExtensibleEnumerating for Extension {
                 }
             }
         }
+    }
+}
+
+/// The trait whose capability emits, once in a file that declares an
+/// extensible enum, what all of them share: the `Extensible` trait each
+/// bears; `ExtensibleRefusal`, why a word or a value is refused;
+/// `ExtensibleWording`, the word every variant is; and
+/// `ExtensibleVariants<E>`, the words a Nexus has added to one enum, a plain
+/// value it keeps, bearing `ExtensibleRegistering<E>`.
+trait ExtensionSharing {
+    fn shared_extension(&self) -> Vec<TokenStream>;
+}
+
+impl ExtensionSharing for File {
+    fn shared_extension(&self) -> Vec<TokenStream> {
+        let extensible = self
+            .declarations()
+            .iter()
+            .any(|placed| matches!(placed.declaration, TypeDeclaration::Extensible(_, _)));
+        if !extensible {
+            return vec![];
+        }
+        vec![quote! {
+            /// An enum whose variants are added while the Nexus runs.
+            #[rustfmt::skip]
+            pub trait Extensible: Sized {
+                /// What every variant carries, the added ones too: the one
+                /// type, or `()`.
+                type Carried;
+                /// The variants held from the start, in their order.
+                const FIXED: &'static [&'static str];
+                /// The value a word names, carrying `carried`: a fixed word
+                /// its fixed variant, any other word an added one.
+                fn named(word: &str, carried: Self::Carried) -> ::core::result::Result<Self, ExtensibleRefusal>;
+                /// The word the value is a variant by.
+                fn variant_name(&self) -> &str;
+                /// What the value carries.
+                fn carried(&self) -> &Self::Carried;
+            }
+            /// Why a word is not a variant of an extensible enum, or not added
+            /// to it.
+            #[rustfmt::skip]
+            #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+            pub enum ExtensibleRefusal {
+                /// The word is empty.
+                Empty,
+                /// The word does not begin with an ASCII capital.
+                InitialNotCapital(alloc::string::String),
+                /// The word holds more than ASCII letters and digits.
+                NotLetterOrDigit(alloc::string::String),
+                /// The word is a fixed variant's, which is never added.
+                Fixed(alloc::string::String),
+                /// The word was added before.
+                AlreadyAdded(alloc::string::String),
+                /// The value's word was never added.
+                NeverAdded(alloc::string::String),
+            }
+            /// A variant's word: an ASCII capital, then ASCII letters and digits.
+            #[rustfmt::skip]
+            pub trait ExtensibleWording {
+                fn worded(&self) -> ::core::result::Result<(), ExtensibleRefusal>;
+            }
+            #[rustfmt::skip]
+            impl ExtensibleWording for str {
+                fn worded(&self) -> ::core::result::Result<(), ExtensibleRefusal> {
+                    let mut glyphs = self.chars();
+                    match glyphs.next() {
+                        None => Err(ExtensibleRefusal::Empty),
+                        Some(initial) if !initial.is_ascii_uppercase() => {
+                            Err(ExtensibleRefusal::InitialNotCapital(alloc::string::String::from(self)))
+                        }
+                        Some(_) if !glyphs.all(|glyph| glyph.is_ascii_alphanumeric()) => {
+                            Err(ExtensibleRefusal::NotLetterOrDigit(alloc::string::String::from(self)))
+                        }
+                        Some(_) => Ok(()),
+                    }
+                }
+            }
+            /// The words added to one extensible enum while the Nexus runs,
+            /// in the order they were added.
+            #[rustfmt::skip]
+            #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+            pub struct ExtensibleVariants<E> {
+                added: alloc::vec::Vec<alloc::string::String>,
+                of: ::core::marker::PhantomData<E>,
+            }
+            #[rustfmt::skip]
+            impl<E> Default for ExtensibleVariants<E> {
+                fn default() -> Self {
+                    Self { added: alloc::vec::Vec::new(), of: ::core::marker::PhantomData }
+                }
+            }
+            /// What a Nexus asks of the words it added to one extensible enum.
+            #[rustfmt::skip]
+            pub trait ExtensibleRegistering<E> {
+                /// The words added, in the order they were added.
+                fn added(&self) -> &[alloc::string::String];
+                /// Whether the word is a fixed variant's or was added.
+                fn holds(&self, word: &str) -> bool;
+                /// Adds a word, refusing one that is not a word, a fixed
+                /// variant's, or added before.
+                fn add(&mut self, word: &str) -> ::core::result::Result<(), ExtensibleRefusal>;
+                /// Whether the value's own word is fixed or added; what it
+                /// carries is not looked at.
+                fn admits(&self, value: &E) -> ::core::result::Result<(), ExtensibleRefusal>;
+            }
+            #[rustfmt::skip]
+            impl<E: Extensible> ExtensibleRegistering<E> for ExtensibleVariants<E> {
+                fn added(&self) -> &[alloc::string::String] {
+                    &self.added
+                }
+                fn holds(&self, word: &str) -> bool {
+                    E::FIXED.contains(&word) || self.added.iter().any(|added| added == word)
+                }
+                fn add(&mut self, word: &str) -> ::core::result::Result<(), ExtensibleRefusal> {
+                    word.worded()?;
+                    if E::FIXED.contains(&word) {
+                        return Err(ExtensibleRefusal::Fixed(alloc::string::String::from(word)));
+                    }
+                    if self.holds(word) {
+                        return Err(ExtensibleRefusal::AlreadyAdded(alloc::string::String::from(word)));
+                    }
+                    self.added.push(alloc::string::String::from(word));
+                    Ok(())
+                }
+                fn admits(&self, value: &E) -> ::core::result::Result<(), ExtensibleRefusal> {
+                    let word = value.variant_name();
+                    if self.holds(word) {
+                        Ok(())
+                    } else {
+                        Err(ExtensibleRefusal::NeverAdded(alloc::string::String::from(word)))
+                    }
+                }
+            }
+        }]
     }
 }
 
@@ -1647,7 +1676,7 @@ impl Itemizing for File {
         // may emit several items (its inline payloads before it), so each
         // struct, enum and alias bears its own skip; traits and associations
         // are one item each and receive it here.
-        let mut items = Vec::new();
+        let mut items = self.shared_extension();
         match self {
             File::Library(library) => {
                 for declaration in &library.types {

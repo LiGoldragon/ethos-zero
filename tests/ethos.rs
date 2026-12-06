@@ -1952,8 +1952,9 @@ fn a_parenthesis_declares_an_extensible_enum_that_prints_back_as_written() {
     assert!(rust.contains("pub enum Role"));
     assert!(rust.contains("Direction(Domain)"));
     assert!(rust.contains("Added(Role_Added)"));
-    assert!(rust.contains("pub struct Role_Variants"));
-    assert!(rust.contains("pub enum Domain_Refusal"));
+    assert!(rust.contains("impl Extensible for Role"));
+    assert!(rust.contains("pub struct ExtensibleVariants<E>"));
+    assert_eq!(rust.matches("pub trait Extensible:").count(), 1);
 }
 
 #[test]
@@ -2027,8 +2028,29 @@ fn an_extensible_variant_is_a_capitalized_word_and_never_the_added_arm() {
 
 #[test]
 fn a_name_an_extensible_enum_generates_is_not_declared_again() {
-    let (_, problem) = "Library [] [ Domain.( System ) Domain_Variants.String ] [] []".refusal();
-    assert_eq!(problem, Problem::Duplicate("Domain_Variants".to_owned()));
+    for (source, name) in [
+        (
+            "Library [] [ Domain.( System ) Domain_Added.String ] [] []",
+            "Domain_Added",
+        ),
+        (
+            "Library [] [ Domain.( System ) ExtensibleVariants.String ] [] []",
+            "ExtensibleVariants",
+        ),
+        (
+            "Library [] [ Extensible.String Domain.( System ) ] [] []",
+            "Extensible",
+        ),
+    ] {
+        let (_, problem) = source.refusal();
+        assert_eq!(problem, Problem::Duplicate(name.to_owned()), "{source}");
+    }
+    // A file with no extensible enum may use the names.
+    assert!(
+        read("Library [] [ Extensible.String ExtensibleVariants.String ] [] []")
+            .generate()
+            .is_ok()
+    );
 }
 
 #[test]

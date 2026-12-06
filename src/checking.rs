@@ -17,7 +17,7 @@ use crate::{
     Constraint, Emission, Entry, Error, File, Identifiable, Identity, Import, Intrinsic, Matrix,
     Name, NamedReference, Placing, Position, Problem, Process, ProcessDeclaration, Reference,
     ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled, TraitBody,
-    TraitDeclaration, TypeDeclaration, Validating, Variant, Wrapping_Data,
+    TraitDeclaration, TypeDeclaration, Validating, Variant, VariantListing, Wrapping_Data,
 };
 
 /// A schema must remain small enough for complete whole-file checking to have
@@ -1110,19 +1110,23 @@ impl Inlining for File {
             root.variants
                 .walk_inline(self, &root.owner, &root.owner, &root.path, &mut sites);
         }
+        let mut shared = false;
         for placed in self.declarations() {
             if let TypeDeclaration::Extensible(identity, _) = placed.declaration {
                 let mut path = placed.path;
                 path.push(0);
-                for derived in [
-                    identity.name.added_name(),
-                    identity.name.variants_name(),
-                    identity.name.refusal_name(),
-                ] {
-                    sites.push(DeclarationSite {
-                        name: derived,
-                        path: path.clone(),
-                    });
+                sites.push(DeclarationSite {
+                    name: identity.name.added_name(),
+                    path: path.clone(),
+                });
+                if !shared {
+                    shared = true;
+                    for name in EXTENSION_SHARED {
+                        sites.push(DeclarationSite {
+                            name: Name::try_from(name).expect("a shared name is an identifier"),
+                            path: path.clone(),
+                        });
+                    }
                 }
             }
         }
@@ -2111,26 +2115,27 @@ impl ExtensibleNaming for Name {
 /// Nexus runs.
 pub(crate) const ADDED: &str = "Added";
 
-/// The trait whose capability names the types generated beside an
-/// extensible enum `E`: `E_Added`, the arm's payload; `E_Variants`, the
-/// words added to it; `E_Refusal`, why a word or a value is refused.
+/// The trait whose capability names the payload of an extensible enum
+/// `E`'s `Added` arm: `E_Added`.
 pub(crate) trait ExtensionNaming {
     fn added_name(&self) -> Name;
-    fn variants_name(&self) -> Name;
-    fn refusal_name(&self) -> Name;
 }
 
 impl ExtensionNaming for Name {
     fn added_name(&self) -> Name {
         Name::try_from(format!("{}_Added", self.0)).expect("a derived name is an identifier")
     }
-    fn variants_name(&self) -> Name {
-        Name::try_from(format!("{}_Variants", self.0)).expect("a derived name is an identifier")
-    }
-    fn refusal_name(&self) -> Name {
-        Name::try_from(format!("{}_Refusal", self.0)).expect("a derived name is an identifier")
-    }
 }
+
+/// What a file that declares an extensible enum generates once for all of
+/// them, so none of its own names may be one of these.
+pub(crate) const EXTENSION_SHARED: [&str; 5] = [
+    "Extensible",
+    "ExtensibleRefusal",
+    "ExtensibleWording",
+    "ExtensibleVariants",
+    "ExtensibleRegistering",
+];
 
 /// The trait whose capability says whether a bare variant of this name
 /// carries the type of that name: a type the file declares, or an imported

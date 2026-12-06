@@ -2,7 +2,7 @@
 
 How to deploy each breaking change of ethos-zero.
 
-## 32.3.0: extensible enums
+## 32.3.1: extensible enums
 
 A parenthesis declares an extensible enum (README, Extensible enums). No
 existing file changes meaning: a parenthesis was refused before. The reader's

@@ -450,9 +450,14 @@ pub struct Extension {
     pub carried: Option<Reference>,
 }
 
-impl Extension {
-    /// The variants as written: each name, carrying the type if one is carried.
-    pub fn variants(&self) -> Vec<Variant> {
+/// The trait whose capability lists an extensible enum's variants as written.
+pub trait VariantListing {
+    /// Each name, carrying the type if one is carried.
+    fn variants(&self) -> Vec<Variant>;
+}
+
+impl VariantListing for Extension {
+    fn variants(&self) -> Vec<Variant> {
         self.names
             .iter()
             .map(|name| match &self.carried {

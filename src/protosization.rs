@@ -9,7 +9,7 @@ use crate::{
     AssociatedConstant, AssociatedType, Association, Capability, Constraint, Emission, Entry, File,
     Identity, Import, Imported, Library, Matrix, Position, Process, ProcessDeclaration, Receiver,
     Reference, ReferenceAccess, Signal, Signature, Source, Spelled, TraitBody, TraitDeclaration,
-    TypeDeclaration, Variant,
+    TypeDeclaration, Variant, VariantListing,
 };
 
 pub(crate) trait Protosizing {
