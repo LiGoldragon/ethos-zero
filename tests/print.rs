@@ -113,7 +113,7 @@ fn every_fixture_prints_to_a_text_that_reads_back_to_it_and_prints_the_same() {
     ];
     for entry in std::fs::read_dir(format!("{root}/fixtures")).expect("fixtures") {
         let path = entry.expect("fixture entry").path();
-        if path.extension().and_then(|extension| extension.to_str()) == Some("ethos") {
+        if path.extension().and_then(|open_enum| open_enum.to_str()) == Some("ethos") {
             sources.push(path.display().to_string());
         }
     }
@@ -124,7 +124,7 @@ fn every_fixture_prints_to_a_text_that_reads_back_to_it_and_prints_the_same() {
             sources.push(entry.expect("root entry").path().display().to_string());
         }
     }
-    assert_eq!(sources.len(), 41);
+    assert_eq!(sources.len(), 42);
     for path in sources {
         let source = std::fs::read_to_string(&path).expect("fixture reads");
         let file = match Potential::<File>::from(source).actualize() {

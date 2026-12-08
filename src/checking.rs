@@ -17,7 +17,7 @@ use crate::{
     Constraint, Emission, Entry, Error, File, Identifiable, Identity, Import, Intrinsic, Matrix,
     Name, NamedReference, Placing, Position, Problem, Process, ProcessDeclaration, Reference,
     ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled, TraitBody,
-    TraitDeclaration, TypeDeclaration, Validating, Variant, Wrapping_Data,
+    TraitDeclaration, TypeDeclaration, Validating, Variant, VariantListing, Wrapping_Data,
 };
 
 /// A schema must remain small enough for complete whole-file checking to have
@@ -66,7 +66,8 @@ impl Resolving for TypeDeclaration {
         let declared = match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => &identity.name,
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::OpenEnum(identity, _) => &identity.name,
         };
         if declared == name {
             Resolution::Type(name.clone())
@@ -360,7 +361,8 @@ impl Naming for TypeDeclaration {
         match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => vec![DeclarationSite {
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::OpenEnum(identity, _) => vec![DeclarationSite {
                 name: identity.name.clone(),
                 path: vec![0],
             }],
@@ -472,7 +474,9 @@ impl Spanning for TypeDeclaration {
     fn span(&self) -> Integer {
         match self {
             TypeDeclaration::Alias(_, aliased) => aliased.span(),
-            TypeDeclaration::Struct(_, _) | TypeDeclaration::Enum(_, _) => 1,
+            TypeDeclaration::Struct(_, _)
+            | TypeDeclaration::Enum(_, _)
+            | TypeDeclaration::OpenEnum(_, _) => 1,
         }
     }
 }
@@ -713,6 +717,12 @@ impl Inhabiting for TypeDeclaration {
                 .iter()
                 .any(|variant| variant.inhabited(file, owner, known)),
             TypeDeclaration::Alias(_, aliased) => aliased.inhabited(file, owner, known),
+            // An added variant is a value whatever the fixed ones are, so
+            // the enum is inhabited where what it carries is.
+            TypeDeclaration::OpenEnum(_, open_enum) => open_enum
+                .carried
+                .as_ref()
+                .is_none_or(|carried| carried.inhabited(file, owner, known)),
         }
     }
 }
@@ -767,7 +777,8 @@ impl Identified for TypeDeclaration {
         match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => identity,
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::OpenEnum(identity, _) => identity,
         }
     }
 }
@@ -1657,7 +1668,8 @@ impl ReferringParts for Reference {
                     .map(|declaration| match declaration {
                         TypeDeclaration::Struct(identity, _)
                         | TypeDeclaration::Enum(identity, _)
-                        | TypeDeclaration::Alias(identity, _) => identity.constraints.len(),
+                        | TypeDeclaration::Alias(identity, _)
+                        | TypeDeclaration::OpenEnum(identity, _) => identity.constraints.len(),
                     });
                 ReferenceRequirement {
                     role: Role::Type,
@@ -1993,7 +2005,8 @@ impl Checkable for TypeDeclaration {
         let identity = match self {
             TypeDeclaration::Struct(identity, _)
             | TypeDeclaration::Enum(identity, _)
-            | TypeDeclaration::Alias(identity, _) => identity,
+            | TypeDeclaration::Alias(identity, _)
+            | TypeDeclaration::OpenEnum(identity, _) => identity,
         };
         if !identity.constraints.is_empty() {
             return Err(Error::conceptual(
@@ -2030,9 +2043,53 @@ impl Checkable for TypeDeclaration {
                 }
                 Ok(())
             }
+            TypeDeclaration::OpenEnum(_, open_enum) => {
+                let variants = open_enum.variants();
+                let mut names = variants.names_in(0);
+                for declared in &mut names {
+                    declared.path.remove(0);
+                    declared.path.insert(0, 1);
+                }
+                names.distinct()?;
+                let mut at = 0;
+                for name in &open_enum.names {
+                    name.open_variant().place(at).place(1)?;
+                    at += variants[0].span();
+                }
+                variants.check_children(&inner).place(1)
+            }
         }
     }
 }
+
+/// The trait whose capability refuses a name an open enum cannot hold
+/// as a variant. A variant added while the system runs is a Datom Codec
+/// `VariantName`, an ASCII capital then ASCII letters and digits, and a fixed
+/// one is the same, or it is refused as `Case` of the name; `Added` names the
+/// generated arm every added variant is held in, so a fixed `Added` is its
+/// `Duplicate`.
+trait OpenEnumNaming {
+    fn open_variant(&self) -> Result<(), Error>;
+}
+
+impl OpenEnumNaming for Name {
+    fn open_variant(&self) -> Result<(), Error> {
+        if self.0.parse::<datom_codec::VariantName>().is_err() {
+            return Err(Error::conceptual(vec![], Problem::Case(self.0.clone())));
+        }
+        if self.0 == ADDED {
+            return Err(Error::conceptual(
+                vec![],
+                Problem::Duplicate(self.0.clone()),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// The arm of an open enum that holds every variant added while the
+/// system runs.
+pub(crate) const ADDED: &str = "Added";
 
 /// The trait whose capability says whether a bare variant of this name
 /// carries the type of that name: a type the file declares, or an imported

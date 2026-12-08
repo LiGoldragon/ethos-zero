@@ -6,17 +6,17 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796240000,
-        "narHash": "sha256-Tx5oEtcPoAe+GC3BZQgctPjPOfFtng57AjjWrMBsUkc=",
-        "ref": "refs/heads/txpf-stage-b-datom-0.34.0",
-        "rev": "fd2b0053f4a64f62e01aba7fb3c71ce73b6750cb",
-        "revCount": 34,
+        "lastModified": 1796575197,
+        "narHash": "sha256-d84SgLtQrdfTATod8y3PWR0qA+ed9/qyfQmW3g+8XVM=",
+        "ref": "refs/heads/main",
+        "rev": "a019d3d7daedec5f799fbd11ec85b432a36eb15a",
+        "revCount": 135,
         "type": "git",
         "url": "https://github.com/LiGoldragon/build-base"
       },
       "original": {
-        "ref": "refs/heads/txpf-stage-b-datom-0.34.0",
-        "rev": "fd2b0053f4a64f62e01aba7fb3c71ce73b6750cb",
+        "ref": "refs/heads/main",
+        "rev": "a019d3d7daedec5f799fbd11ec85b432a36eb15a",
         "type": "git",
         "url": "https://github.com/LiGoldragon/build-base"
       }

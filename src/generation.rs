@@ -22,14 +22,14 @@ use datom_codec::Integer;
 use proc_macro2::{Ident, Span, TokenStream};
 use quote::quote;
 
-use crate::checking::{Carrying, Declaring, Inlining, Spanning, Streaming, Titled, Uniting};
+use crate::checking::{ADDED, Carrying, Declaring, Inlining, Spanning, Streaming, Titled, Uniting};
 use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
 use crate::{
     AssociatedConstant, AssociatedType, Association, Capability, Constraint, File, Generating,
-    Identity, Intrinsic, Name, NamedReference, Position, Receiver, Reference, ReferenceAccess,
-    Resolution, Resolving, Scope, Signature, Source, TraitBody, TraitDeclaration, TypeDeclaration,
-    Variant,
+    Identity, Intrinsic, Name, NamedReference, OpenEnumeration, Position, Receiver, Reference,
+    ReferenceAccess, Resolution, Resolving, Scope, Signature, Source, TraitBody, TraitDeclaration,
+    TypeDeclaration, Variant,
 };
 
 // ---------------------------------------------------------------------------
@@ -396,6 +396,10 @@ impl Reaching for TypeDeclaration {
             }
             TypeDeclaration::Enum(_, variants) => variants.reaches(target, passage, file, visited),
             TypeDeclaration::Alias(_, aliased) => aliased.reaches(target, passage, file, visited),
+            TypeDeclaration::OpenEnum(_, open_enum) => open_enum
+                .carried
+                .as_ref()
+                .is_some_and(|carried| carried.reaches(target, passage, file, visited)),
         }
     }
 }
@@ -1036,6 +1040,58 @@ impl Enumerating for [Variant] {
     }
 }
 
+/// The trait whose capability emits an open enum `E`: an enum of its fixed
+/// variants and an `Added` arm, which holds every variant added while the
+/// system runs as a `datom_codec::OpenEnumAdded<E, C>`, `C` being what every
+/// variant carries, or `()`. The enum only declares and derives: Datom Codec's
+/// `OpenEnum` derive gives it its `OpenEnum`, and the Datom derives read and
+/// write it as a variant of a closed enum is, `Design.System`, checking a
+/// word's form alone. What every open enum shares, the trait, its refusal
+/// and the words a Nexus keeps, is Datom Codec's, never written per file.
+trait OpenEnumerating {
+    fn open_enumeration(&self, scope: &Scope, identity: &Identity) -> TokenStream;
+}
+
+impl OpenEnumerating for OpenEnumeration {
+    fn open_enumeration(&self, scope: &Scope, identity: &Identity) -> TokenStream {
+        let owner = &identity.name;
+        let name = owner.tokens();
+        let added = Ident::new(ADDED, Span::call_site());
+        let fixed: Vec<TokenStream> = self.names.iter().map(Name::tokens).collect();
+        let (carried, archival, declared, bounds) = match &self.carried {
+            Some(carried) => (
+                carried.position(scope, owner),
+                carried.archival(scope, owner),
+                carried.emit_inline(scope),
+                if carried.recursive(scope, owner) {
+                    identity.recursion_bounds()
+                } else {
+                    TokenStream::new()
+                },
+            ),
+            None => (
+                quote! { () },
+                TokenStream::new(),
+                TokenStream::new(),
+                TokenStream::new(),
+            ),
+        };
+        let definitions = if self.carried.is_some() {
+            quote! { #( #fixed(#archival #carried), )* }
+        } else {
+            quote! { #( #fixed, )* }
+        };
+        quote! {
+            #declared
+            #[rustfmt::skip]
+            #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash, datom_codec::OpenEnum)]
+            #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+            #bounds
+            pub enum #name { #definitions #added(#archival datom_codec::OpenEnumAdded<#name, #carried>) }
+        }
+    }
+}
+
 impl Emitting for TypeDeclaration {
     fn emit(&self, scope: &Scope) -> TokenStream {
         match self {
@@ -1054,6 +1110,14 @@ impl Emitting for TypeDeclaration {
                     associated: scope.associated,
                 };
                 variants.enumeration(&inner, &identity.name, identity)
+            }
+            TypeDeclaration::OpenEnum(identity, open_enum) => {
+                let inner = Scope {
+                    file: scope.file,
+                    identity: Some(identity),
+                    associated: scope.associated,
+                };
+                open_enum.open_enumeration(&inner, identity)
             }
             TypeDeclaration::Alias(identity, aliased) => {
                 let inner = Scope {

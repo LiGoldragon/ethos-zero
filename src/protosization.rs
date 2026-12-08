@@ -1,14 +1,15 @@
 //! Protosization: the infallible structural ascent of a checked Ethos file.
 
 use protos::{
-    Canonicalizable, Enclosure, Extent, ExtentAccess, Protos, Protosizable, Separator, Symbol,
+    Boundary, Canonicalizable, Compactable, Enclosure, Extent, ExtentAccess, Protos, Protosizable,
+    Separator, Symbol,
 };
 
 use crate::{
     AssociatedConstant, AssociatedType, Association, Capability, Constraint, Emission, Entry, File,
     Identity, Import, Imported, Library, Matrix, Position, Process, ProcessDeclaration, Receiver,
     Reference, ReferenceAccess, Signal, Signature, Source, Spelled, TraitBody, TraitDeclaration,
-    TypeDeclaration, Variant,
+    TypeDeclaration, Variant, VariantListing,
 };
 
 pub(crate) trait Protosizing {
@@ -361,6 +362,27 @@ impl Protosizing for TypeDeclaration {
                 Separator::Period,
                 "".enclosed(Enclosure::Bracketed, variants.variant_nodes()),
             ),
+            // Protos holds a parenthesis as opaque text: the variants are
+            // written as a bracket would hold them, and the text between the
+            // bracket's ends is the parenthesis's.
+            Self::OpenEnum(identity, open_enum) => {
+                let list = ""
+                    .enclosed(Enclosure::Bracketed, open_enum.variants().variant_nodes())
+                    .compact();
+                let content = list
+                    .strip_prefix('[')
+                    .and_then(|inner| inner.strip_suffix(']'))
+                    .unwrap_or(&list)
+                    .to_owned();
+                identity.heading(
+                    Separator::Period,
+                    Protos::Opaque {
+                        extent: Extent::from_offsets(0, 0),
+                        boundary: Boundary::Parentheses,
+                        content,
+                    },
+                )
+            }
             Self::Alias(identity, reference) => match reference.named() {
                 Some(named) if named.source.as_ref().is_some_and(Spelled::rooted) => {
                     identity.alias(reference)

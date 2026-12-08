@@ -2,6 +2,21 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 32.4.0: open enums
+
+A parenthesis declares an open enum (README, Open enums). No
+existing file changes meaning: a parenthesis was refused before. The reader's
+`Problem` gains `Carrying`, for a variant of an open enum that carries
+other than the rest, after every existing variant; a consumer matching
+`Problem` exhaustively adds the arm.
+
+The generated open enum derives `datom_codec::OpenEnum` and holds its added
+variants in `datom_codec::OpenEnumAdded`, so Ethos Zero and every crate that
+declares an open enum take Datom Codec 0.35.0, with its `rkyv` feature.
+32.3.0 and 32.3.1 were the unreleased branch extensible-enum-b047bb, which
+wrote the shared parts into each generated file under the name `Extensible`;
+no release carried them.
+
 ## 32.2.0: Matrix, no Operation root, and inline vector elements
 
 `Matrix` replaces the `Memory` file head. It has the same five sections

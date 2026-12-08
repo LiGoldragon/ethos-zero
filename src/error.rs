@@ -70,6 +70,7 @@ pub enum Problem {
     Unborn(alloc::string::String),
     Ungivable(alloc::string::String),
     Namespace(alloc::string::String),
+    Carrying(alloc::string::String),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

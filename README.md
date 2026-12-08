@@ -162,6 +162,45 @@ Emission may not declare, as `Emission` and `Outcome` are not.
 `fixtures/command-emission.ethos` is the vision's example, its import
 written rooted.
 
+## Open enums
+
+A parenthesis in place of an enum's bracket declares an open enum: an enum
+that takes a variant added while the system runs. The variants in the
+parenthesis are held from the start; every variant, a fixed one or an added
+one, carries the same one type or nothing; and each is a Datom Codec
+`VariantName`: an ASCII capital, then ASCII letters and digits. `Added` names
+the arm every added variant is held in, so it is never a fixed one.
+
+```
+Library
+[]
+[ Domain.( System )
+  Role.( Direction.Domain Design.Domain Code.Domain Audit.Domain Operation.Domain ) ]
+[]
+[]
+```
+
+An open enum only declares and derives. `Role` generates an enum of its fixed
+variants and an `Added` arm holding a `datom_codec::OpenEnumAdded`, and Datom
+Codec's `OpenEnum` derive gives it its behaviour:
+
+```rust
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash, datom_codec::OpenEnum)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub enum Role { Direction(Domain), Design(Domain), Code(Domain), Audit(Domain), Operation(Domain), Added(datom_codec::OpenEnumAdded<Role, Domain>) }
+```
+
+What every open enum shares is Datom Codec's and is never written into a
+generated file: the `OpenEnum` trait, `OpenEnumRefusal`, and
+`OpenEnumVariants<E>`, the words a Nexus added to one enum, bearing
+`OpenEnumRegistering<E>`. `Role::named("Design", Domain::System)` is
+`Role::Design(Domain::System)`, a fixed word always its fixed variant, and any
+other word an added one; an enum that carries nothing carries `()`. A value is
+written as a variant of a closed enum is, `Design.System`, and reading it
+checks the word's form alone. A crate that declares an open enum depends on
+datom-codec with its `rkyv` feature, whether or not its `datom` feature is on.
+Ordinary enums are unchanged.
+
 ## Matrix
 
 A Matrix has five sections: its imports, the records it keeps, the changes it

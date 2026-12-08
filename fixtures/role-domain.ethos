@@ -1,0 +1,10 @@
+; Two open enums: Domain carries nothing, Role carries a Domain; a
+; struct and a closed enum use them as any type.
+Library
+[]
+[ Domain.( System )
+  Role.( Direction.Domain Design.Domain Code.Domain Audit.Domain Operation.Domain )
+  Model.[ Opus Sol ]
+  Faculty.{ Role Model Option<Domain> } ]
+[]
+[]

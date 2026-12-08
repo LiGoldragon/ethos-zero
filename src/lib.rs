@@ -435,6 +435,37 @@ pub enum TypeDeclaration {
     Enum(Identity, Vec<Variant>),
     /// A headed bare: the aliased type.
     Alias(Identity, Reference),
+    /// A headed parenthesis: an enum a datom adds variants to while the
+    /// Nexus runs, `Role.( Direction.Domain Design.Domain )`.
+    OpenEnum(Identity, OpenEnumeration),
+}
+
+/// The variants an open enum holds from the start, and what every
+/// variant carries, the added ones too: one type, or nothing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenEnumeration {
+    /// The variants held from the start, in their order.
+    pub names: Vec<Name>,
+    /// The one type every variant carries, if they carry one.
+    pub carried: Option<Reference>,
+}
+
+/// The trait whose capability lists an open enum's variants as written.
+pub trait VariantListing {
+    /// Each name, carrying the type if one is carried.
+    fn variants(&self) -> Vec<Variant>;
+}
+
+impl VariantListing for OpenEnumeration {
+    fn variants(&self) -> Vec<Variant> {
+        self.names
+            .iter()
+            .map(|name| match &self.carried {
+                Some(carried) => Variant::Typed(name.clone(), carried.clone()),
+                None => Variant::Bare(name.clone()),
+            })
+            .collect()
+    }
 }
 
 /// A variant of an enum.
@@ -1075,7 +1106,7 @@ mod behavior {
             }
         }
         for path in paths {
-            if path.extension().and_then(|extension| extension.to_str()) != Some("ethos") {
+            if path.extension().and_then(|open_enum| open_enum.to_str()) != Some("ethos") {
                 continue;
             }
             let source = std::fs::read_to_string(&path).expect("fixture source");
