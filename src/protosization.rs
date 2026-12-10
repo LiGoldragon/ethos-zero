@@ -49,10 +49,10 @@ impl Structuring for str {
 
 /// The trait whose capabilities write a source before what it qualifies.
 ///
-/// A rooted source is one bare run with the name, `:flow_ethos:message:Type`,
-/// or the chain an inline alias's colon heads, `custom:sub:Name` in
-/// `Topic:custom:sub:Name`; a chained source heads the name, each segment
-/// heading the rest, `protos:Error` or `custom:sub:Error`.
+/// A rooted source, a crate, is one bare run with the name,
+/// `:flow_ethos:message:Type`; a sibling heads the name, `custom:Error`, as
+/// it does in the chain an inline alias's colon heads, `custom:Name` in
+/// `Topic:custom:Name`.
 trait Qualifying {
     fn qualified(&self, name: &str) -> Protos;
     fn rooted_text(&self, tail: &str) -> String;
@@ -85,25 +85,26 @@ impl Qualifying for Source {
     }
 }
 
-/// An alias whose source is rooted is written with the import inline, the
-/// colon in place of the period: `Topic:custom:sub:Name`.
+/// An alias of a sibling's name is written with the import inline, the colon
+/// in place of the period: `Topic:custom:Name`; an alias of a crate's name
+/// keeps the period before the rooted source, `Topic.:protos:Error`. The
+/// arguments of the name aliased stand beside the alias.
 trait AliasHeading {
     fn alias(&self, reference: &Reference) -> Protos;
 }
 impl AliasHeading for Identity {
     fn alias(&self, reference: &Reference) -> Protos {
-        let Some(reference) = reference.named() else {
+        let Some(named) = reference.named() else {
             return self.heading(Separator::Period, reference.protos());
         };
-        match &reference.source {
-            Some(source) if source.rooted() => self.heading(
-                Separator::Colon,
-                source.chain(reference.name.as_ref().bare()),
-            ),
-            Some(source) => {
-                self.heading(Separator::Period, source.qualified(reference.name.as_ref()))
+        match &named.source {
+            Some(source) if source.rooted() => {
+                self.heading(Separator::Period, source.qualified(named.name.as_ref()))
             }
-            None => self.heading(Separator::Period, reference.name.as_ref().bare()),
+            Some(source) => {
+                self.heading(Separator::Colon, source.chain(named.name.as_ref().bare()))
+            }
+            None => self.heading(Separator::Period, named.name.as_ref().bare()),
         }
     }
 }
@@ -384,7 +385,7 @@ impl Protosizing for TypeDeclaration {
                 )
             }
             Self::Alias(identity, reference) => match reference.named() {
-                Some(named) if named.source.as_ref().is_some_and(Spelled::rooted) => {
+                Some(named) if named.source.is_some() && named.arguments.is_empty() => {
                     identity.alias(reference)
                 }
                 _ => identity.heading(Separator::Period, reference.protos()),

@@ -2,8 +2,8 @@
 ; each number; an Addend is born of the Sum that gives it, its positions written
 ; here, and gives one Add to the memory; it ends with what the Add came to.
 Process
-[ tally:signal:[ Sum Summed Overflowed Total ]
-  tally:memory:[ Add ] ]
+[ signal:[ Sum Summed Overflowed Total ]
+  memory:[ Add ] ]
 [ Sum.{ []
         [ Addend Summed Overflowed ]
         Summing }

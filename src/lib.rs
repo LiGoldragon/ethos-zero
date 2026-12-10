@@ -47,7 +47,7 @@ mod error;
 
 pub use error::{
     Arity_Data, Column, Conceptual_Data, Error, Form, Line, Location, Problem, Structural_Error,
-    Wrapping_Data,
+    UnknownName_Data, Wrapping_Data,
 };
 
 // ---------------------------------------------------------------------------
@@ -62,10 +62,14 @@ pub struct Name(String);
 
 /// The source of an import: the namespace segments before the imported name.
 ///
-/// Ethos writes it rooted, `:flow_ethos:message` before `:Type`, or chained,
-/// `flow_ethos:message` before `:Type`, each segment heading the rest. Both
-/// spellings of the same segments mean the same source, and the generated
-/// Rust writes the segments as a path, `flow_ethos::message`.
+/// Rooted, opening with a colon, `:flow_ethos:message` before `:Type`, it is a
+/// crate path, which the generated Rust writes as it is, `flow_ethos::message`.
+/// Opening with a word, `signal` before `:Type` or heading the rest,
+/// `signal:[ Input Output ]`, it is a sibling: the stem of a file in the
+/// importing file's own directory, which the generated Rust writes as the
+/// module beside the importing one, `super::signal`. A sibling has one
+/// segment; more are refused when the file is checked, as
+/// `UnknownNamespace.<segments>`.
 ///
 /// Construct it with [`TryFrom<&str>`] from either spelling; `AsRef<str>`
 /// reads the Rust path.
@@ -133,8 +137,14 @@ impl TryFrom<&str> for Source {
                 return Err(text.to_owned());
             }
         }
+        // A sibling is the module beside the importing one.
+        let text = if rooted {
+            path
+        } else {
+            format!("super::{path}")
+        };
         Ok(Self {
-            text: path,
+            text,
             segments,
             rooted,
         })
@@ -142,12 +152,16 @@ impl TryFrom<&str> for Source {
 }
 
 /// The trait whose capabilities read how a [`Source`] is written: its
-/// namespace segments, and whether it is rooted by a leading colon.
+/// namespace segments, whether it is rooted by a leading colon, and the
+/// sibling it names.
 pub trait Spelled {
     /// The namespace segments, outermost first.
     fn segments(&self) -> &[protos::Symbol];
-    /// Whether the source is written rooted, `:namespace:sub`.
+    /// Whether the source is written rooted, `:namespace:sub`: a crate path.
     fn rooted(&self) -> bool;
+    /// The stem of the sibling file a source opening with a word names, when
+    /// it is one segment: `signal` in `signal:[ Total ]`.
+    fn sibling(&self) -> Option<&str>;
 }
 
 impl Spelled for Source {
@@ -157,6 +171,13 @@ impl Spelled for Source {
 
     fn rooted(&self) -> bool {
         self.rooted
+    }
+
+    fn sibling(&self) -> Option<&str> {
+        match self.segments.as_slice() {
+            [stem] if !self.rooted => Some(stem.0.as_str()),
+            _ => None,
+        }
     }
 }
 
@@ -318,9 +339,9 @@ pub struct ProcessDeclaration {
 /// An import: a source and the names taken from it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Import {
-    /// One name from a source: `:flow_ethos:message:Type`, or `protos:Text`.
+    /// One name from a source: `:flow_ethos:message:Type` from a crate, or `signal:Total` from a sibling.
     One(Source, Imported),
-    /// Several names from a source: `:protos:[ Text Integer ]`, or `protos:[ Text Integer ]`.
+    /// Several names from a source: `:protos:[ Text Integer ]` from a crate, or `signal:[ Input Output ]` from a sibling.
     Many(Source, Vec<Imported>),
 }
 
@@ -390,7 +411,7 @@ impl ReferenceAccess for Reference {
 /// A type or trait written by name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NamedReference {
-    /// An inline source qualifying the name: `:protos:Error`, or `protos:Error`.
+    /// An inline source qualifying the name: a crate, `:protos:Error`, or a sibling, `custom:Name`.
     pub source: Option<Source>,
     /// The name referred to.
     pub name: Name,
@@ -659,7 +680,8 @@ pub enum Role {
     Trait,
 }
 
-/// The scope a reference resolves in: the file, and the identity and associated types of the enclosing declaration.
+/// The scope a reference resolves in: the file, the identity and associated
+/// types of the enclosing declaration, and the files beside it.
 #[derive(Clone, Copy, Debug)]
 pub struct Scope<'a> {
     /// The file whose imports and declarations are in scope.
@@ -668,6 +690,10 @@ pub struct Scope<'a> {
     pub identity: Option<&'a Identity>,
     /// The enclosing trait's associated types.
     pub associated: &'a [AssociatedType],
+    /// The files beside the file, where a name imported from a sibling is
+    /// resolved; none where the file was read from text alone, and its
+    /// sibling names are left unresolved.
+    pub siblings: Option<&'a Nexus>,
 }
 
 // ---------------------------------------------------------------------------
@@ -729,9 +755,20 @@ pub trait Generating {
 }
 
 /// The trait whose capability checks a whole file without generating it.
+///
+/// A file read from text alone has no directory: the names it imports from a
+/// sibling are left unresolved until it is checked among its siblings.
 pub trait Validating {
     /// The whole-file error that would prevent generation, if any.
     fn validate(&self) -> Result<(), Error>;
+}
+
+/// The trait whose capability checks a whole file among the files beside it,
+/// resolving every name it imports from a sibling.
+pub trait Neighbouring {
+    /// The whole-file error that would prevent generation, an unknown
+    /// sibling or a name it does not have among them, if any.
+    fn validate_among(&self, siblings: &Nexus) -> Result<(), Error>;
 }
 
 /// The trait whose capability situates an error in the source text it was raised from.
@@ -1041,7 +1078,7 @@ mod behavior {
 
     #[test]
     fn library_traits_generate_trait_surfaces() {
-        let source = "Library [ std:[ Clonable Sendable Serializable ] ] [ SinkError.[ Closed Full ] Sink.{ String } ] [ Fillable.[ push!{ [ Serializable ] [ Result<Integer SinkError> ] } drain![ ⟦ String ⟧ ] create:[ Self ] ] Streamable.{ [ Fillable ] [ Item<Serializable> ] [ CAPACITY.Integer ] [ next![ Option<Item> ] ] } Processable<[Clonable Sendable] Serializable>.[ process.[ String ] ] ] [ Sink.[ Fillable ] ]";
+        let source = "Library [ :std:[ Clonable Sendable Serializable ] ] [ SinkError.[ Closed Full ] Sink.{ String } ] [ Fillable.[ push!{ [ Serializable ] [ Result<Integer SinkError> ] } drain![ ⟦ String ⟧ ] create:[ Self ] ] Streamable.{ [ Fillable ] [ Item<Serializable> ] [ CAPACITY.Integer ] [ next![ Option<Item> ] ] } Processable<[Clonable Sendable] Serializable>.[ process.[ String ] ] ] [ Sink.[ Fillable ] ]";
         let file = match Potential::<File>::from(source).actualize() {
             Ok(file) => file,
             Err(_) => {
@@ -1128,9 +1165,53 @@ mod behavior {
     }
 
     #[test]
+    fn regenerate_nexus_fixtures() {
+        use crate::{Assembling, Module, Nexus};
+
+        let root = env!("CARGO_MANIFEST_DIR");
+        for name in ["tally", "claude-harness"] {
+            let directory = format!("{root}/fixtures/nexus/{name}");
+            let mut paths = Vec::new();
+            for entry in std::fs::read_dir(&directory).expect("fixture directory") {
+                paths.push(entry.expect("fixture entry").path());
+            }
+            paths.sort();
+            let mut modules = Vec::new();
+            for path in paths {
+                let source = std::fs::read_to_string(&path).expect("fixture source");
+                let file = match Potential::<File>::from(source).actualize() {
+                    Ok(file) => file,
+                    Err(_) => panic!("{} does not read", path.display()),
+                };
+                let stem = path
+                    .file_stem()
+                    .and_then(|stem| stem.to_str())
+                    .expect("fixture stem")
+                    .to_owned();
+                modules.push(Module { stem, file });
+            }
+            let nexus = Nexus {
+                modules,
+                beside: Vec::new(),
+            };
+            let assembled = match nexus.assemble() {
+                Ok(assembled) => assembled,
+                Err(refusal) => panic!("{name} generates: {refusal:?}"),
+            };
+            for module in assembled {
+                std::fs::write(
+                    format!("{root}/tests/generated/nexus/{name}/{}.rs", module.stem),
+                    module.rust,
+                )
+                .expect("generated nexus module writes");
+            }
+        }
+    }
+
+    #[test]
     fn canonical_ascent_round_trips_nonempty_library_and_signal() {
-        let library = "Library [ crate:[ Capability ] external:[ Vector ] ] [ FilePath.String SyntaxError.⟦ FilePath ⟧ External.external:Vector<FilePath> Record.{ ⟦ Option<String> ⟧ Result<String Integer> } State.[ Idle Busy ] ] [ Fillable.[ fill!{ [ Capability ] [ Result<String Integer> ] } ] Processable<[Clonable Sendable] Serializable>.[ process.[ String ] ] ] [ Record.[ Fillable ] ]";
-        let signal = "Signal [ datom_codec:[ Error Path ] ] [ Generate.Generation ] [ Generated.String Malformed.Error ] [ Generation.{ String String } ]";
+        let library = "Library [ :crate:[ Capability ] :external:[ Vector ] ] [ FilePath.String SyntaxError.⟦ FilePath ⟧ External.:external:Vector<FilePath> Record.{ ⟦ Option<String> ⟧ Result<String Integer> } State.[ Idle Busy ] ] [ Fillable.[ fill!{ [ Capability ] [ Result<String Integer> ] } ] Processable<[Clonable Sendable] Serializable>.[ process.[ String ] ] ] [ Record.[ Fillable ] ]";
+        let signal = "Signal [ :datom_codec:[ Error Path ] ] [ Generate.Generation ] [ Generated.String Malformed.Error ] [ Generation.{ String String } ]";
         for source in [library, signal] {
             let file = match Potential::<File>::from(source).actualize() {
                 Ok(file) => file,
@@ -1147,7 +1228,7 @@ mod behavior {
 
     #[test]
     fn matrix_has_imports_records_changes_answers_and_types() {
-        let source = "Matrix [ crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []";
+        let source = "Matrix [ :crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []";
         let file = match Potential::<File>::from(source).actualize() {
             Ok(file) => file,
             Err(_) => panic!("approved Matrix reads"),
@@ -1221,8 +1302,8 @@ mod behavior {
 
         for source in [
             "Library [] [ Alias.Vector<Vector<String>> ] [] []",
-            "Library [] [ Alias.protos:Vector<protos:Vector<String>> ] [] []",
-            "Library [ protos:Vector ] [ Alias.Vector<Vector<String>> ] [] []",
+            "Library [] [ Alias.:protos:Vector<:protos:Vector<String>> ] [] []",
+            "Library [ :protos:Vector ] [ Alias.Vector<Vector<String>> ] [] []",
         ] {
             let file = Potential::<File>::from(source).actualize().unwrap();
             let File::Library(library) = &file else {
@@ -1255,7 +1336,7 @@ mod behavior {
         ));
 
         let file = Potential::<File>::from(
-            "Library [ external:Vector ] [ Alias.Vector<⟦ String ⟧> ] [] []",
+            "Library [ :external:Vector ] [ Alias.Vector<⟦ String ⟧> ] [] []",
         )
         .actualize()
         .unwrap();
@@ -1295,6 +1376,7 @@ mod behavior {
             file: &file,
             identity: None,
             associated: &[],
+            siblings: None,
         };
         assert!(matches!(file.check(&scope), Err(Error::Conceptual(_))));
     }
@@ -1435,7 +1517,7 @@ mod behavior {
             "Library [] [ Rec.{ ⟦ Option<Bogus> ⟧ } ] [] []",
             "Library [] [ Alias.Result<String Bogus> ] [] []",
             "Library [] [ E.[ A.⟦ String ⟧ B.Option<Bogus> ] ] [] []",
-            "Library [ x:[ T ] ] [ Rec.{ x:T<Bogus> } ] [] []",
+            "Library [ :x:[ T ] ] [ Rec.{ :x:T<Bogus> } ] [] []",
             "Library [] [] [ K.[ run.{ [ Self Bogus ] [ String ] } ] ] []",
             "Library [] [] [ K.[ run.{ [ Self ] [ ⟦ Bogus ⟧ ] } ] ] []",
             "Library [] [] [ K.{ [] [ Item<Bogus> ] [] [] } ] []",

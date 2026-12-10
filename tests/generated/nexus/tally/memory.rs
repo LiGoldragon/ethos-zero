@@ -15,7 +15,7 @@ pub struct Count(pub i64);
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct Tally {
-    pub total: tally::signal::Total,
+    pub total: super::signal::Total,
     pub count: Count,
 }
 #[rustfmt::skip]
@@ -26,6 +26,6 @@ pub struct Add(pub i64);
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub enum Addition {
-    Added(tally::signal::Total),
+    Added(super::signal::Total),
     Overflowed,
 }

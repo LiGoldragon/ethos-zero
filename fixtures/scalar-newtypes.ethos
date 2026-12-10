@@ -1,5 +1,5 @@
 Library
-[ protos:Error ] ; imports
+[ :protos:Error ] ; imports
 [ ExchangeId.Integer ; scalar newtypes: the scalar implies the supported traits
   Port.ExchangeId ; chained: the same scalar
   Enabled.Boolean

@@ -1,7 +1,7 @@
 ; The contract the Nexus serves beside its own, as its processes hold it (signal-harness).
 Signal
-[ harness:[ Observed Event State ]
-  flow:[ FlowId ] ]
+[ :harness:[ Observed Event State ]
+  :flow:[ FlowId ] ]
 [ Subscribe ]
 [ Subscribed.⟦ Observed ⟧
   Changed.{ FlowId Event State } ]

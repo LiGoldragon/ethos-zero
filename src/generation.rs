@@ -258,6 +258,7 @@ impl Parametrizing for Identity {
             file: scope.file,
             identity: None,
             associated: scope.associated,
+            siblings: scope.siblings,
         };
         let mut parameters = Vec::with_capacity(self.constraints.len());
         for (index, constraint) in self.constraints.iter().enumerate() {
@@ -952,6 +953,7 @@ impl EmittingInline for Reference {
                 file: scope.file,
                 identity: None,
                 associated: &[],
+                siblings: scope.siblings,
             }),
         }
     }
@@ -966,6 +968,7 @@ impl Structuring for [Position] {
             file: scope.file,
             identity: None,
             associated: &[],
+            siblings: scope.siblings,
         };
         let mut declared = Vec::new();
         for position in self {
@@ -1100,6 +1103,7 @@ impl Emitting for TypeDeclaration {
                     file: scope.file,
                     identity: Some(identity),
                     associated: scope.associated,
+                    siblings: scope.siblings,
                 };
                 positions.structure(&inner, &identity.name, identity)
             }
@@ -1108,6 +1112,7 @@ impl Emitting for TypeDeclaration {
                     file: scope.file,
                     identity: Some(identity),
                     associated: scope.associated,
+                    siblings: scope.siblings,
                 };
                 variants.enumeration(&inner, &identity.name, identity)
             }
@@ -1116,6 +1121,7 @@ impl Emitting for TypeDeclaration {
                     file: scope.file,
                     identity: Some(identity),
                     associated: scope.associated,
+                    siblings: scope.siblings,
                 };
                 open_enum.open_enumeration(&inner, identity)
             }
@@ -1124,6 +1130,7 @@ impl Emitting for TypeDeclaration {
                     file: scope.file,
                     identity: Some(identity),
                     associated: scope.associated,
+                    siblings: scope.siblings,
                 };
                 let name = identity.name.tokens();
                 let parameters = identity.parameters(&inner);
@@ -1322,6 +1329,7 @@ impl Emitting for TraitDeclaration {
             file: scope.file,
             identity: Some(&self.identity),
             associated: types,
+            siblings: scope.siblings,
         };
         let name = self.identity.name.tokens();
         let parameters = self.identity.parameters(&inner);
@@ -1357,6 +1365,7 @@ impl Emitting for Association {
             file: scope.file,
             identity: Some(&self.identity),
             associated: scope.associated,
+            siblings: scope.siblings,
         };
         let subject = Reference::Named(NamedReference {
             source: None,
@@ -1847,6 +1856,7 @@ impl Generating for File {
             file: self,
             identity: None,
             associated: &[],
+            siblings: None,
         };
         Ok(self.items(&scope).render())
     }

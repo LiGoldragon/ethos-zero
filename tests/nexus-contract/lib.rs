@@ -6,7 +6,6 @@
 //! the processes hands each begin and take to the body it is for.
 
 extern crate self as process;
-extern crate self as tally;
 
 macro_rules! standard {
     ($($item:item)*) => { $(
@@ -55,6 +54,9 @@ standard! {
     pub enum Answer { Succeeded, Failed }
 }
 
+// The roots name each other as siblings, `super::signal::Total`: a module a
+// sibling imports is included under its stem. The Process root, which no
+// sibling imports, is included under another name beside the `process` crate.
 #[path = "../generated/nexus/tally/memory.rs"]
 pub mod memory;
 #[path = "../generated/nexus/tally/process.rs"]

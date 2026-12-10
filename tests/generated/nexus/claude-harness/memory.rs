@@ -13,19 +13,19 @@ extern crate alloc;
 pub struct Watch {
     pub flow_id: flow::FlowId,
     pub file_path: harness::FilePath,
-    pub read_from: claude_harness::ReadFrom,
+    pub read_from: super::library::ReadFrom,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
-pub struct Keep(pub claude_harness::meta::Set);
+pub struct Keep(pub super::meta::Set);
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct Observe {
     pub flow_id: flow::FlowId,
     pub event_vector: alloc::vec::Vec<harness::Event>,
-    pub offset_option: core::option::Option<claude_harness::Offset>,
+    pub offset_option: core::option::Option<super::library::Offset>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -34,7 +34,7 @@ pub struct Recall {}
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
-pub struct Observation(pub alloc::vec::Vec<claude_harness::subscription::Changed_Data>);
+pub struct Observation(pub alloc::vec::Vec<super::subscription::Changed_Data>);
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]

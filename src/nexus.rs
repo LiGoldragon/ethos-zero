@@ -1,12 +1,11 @@
-//! The Nexus: the root files of one namespace, read together.
+//! The Nexus: the root files of one directory, read together.
 //!
 //! A Nexus is its roots, each a module named for its file: a Signal, a meta
 //! Signal, a Matrix, an Emission, a Library and a Process. They name each
-//! other by the Nexus's own namespace, the crate that holds them: a module
-//! as `tally:signal:[ Total ]`, the Library at the crate's root as
-//! `tally:[ Add ]`. The namespace is written nowhere: it is the one first
-//! segment whose imports, those that name a module of the set, land on one that declares
-//! what is imported.
+//! other as siblings, by the stem of the file: `signal:[ Total ]` is a name of
+//! the module `signal`, written `super::signal::Total`, the module beside the
+//! importing one. A sibling the set does not hold may stand beside it, read
+//! for its names alone.
 //!
 //! What a Process root names, it names from the other roots: the input or
 //! record a process is born of, and each thing it gives, an output, a
@@ -36,8 +35,8 @@ use crate::generation::{
 use crate::sectioning::{ReferencingEach, Sectioning};
 use crate::{
     ConceptualErroring, Entry, Error, File, Generating, Identity, Import, Imported, Name,
-    NamedReference, Problem, Reference, ReferenceAccess, Resolution, Resolving, Scope, Source,
-    Spelled, TypeDeclaration, Validating, Variant,
+    NamedReference, Neighbouring, Problem, Reference, ReferenceAccess, Resolution, Resolving,
+    Scope, Source, Spelled, TypeDeclaration, Variant,
 };
 
 /// One root file of a Nexus and the name its module bears: the file's stem.
@@ -49,11 +48,16 @@ pub struct Module {
     pub file: File,
 }
 
-/// The roots of one namespace, read together.
+/// The roots of one directory, read together, and the files beside them
+/// that they import from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Nexus {
-    /// The roots, in the order they were given.
+    /// The roots, in the order they were given: each checked and generated.
     pub modules: Vec<Module>,
+    /// The files beside the roots that a root imports from but the set does
+    /// not hold, read for the names they give alone: neither checked nor
+    /// generated.
+    pub beside: Vec<Module>,
 }
 
 /// An error and the module of the Nexus it lies in, by its place in the set.
@@ -93,9 +97,47 @@ pub trait Assembling {
 
 /// The trait whose capability says whether a root declares a name, as a
 /// type, a trait, a variant of the enum it implies, a unit or an entry that
-/// names one: what another root of the Nexus may import from it.
-trait Providing {
+/// names one, or generates it from its root: what a sibling may import from it.
+pub(crate) trait Providing {
     fn provides(&self, name: &Name) -> bool;
+}
+
+/// The trait whose capability names what a root generates beside its own
+/// declarations: a Signal's `Input` and `Output` with `Answering` and
+/// `Answerable`, an Emission's `Emission` and `Outcome` with `Emitted` and
+/// `Emittable`, and a Process's `Process`, `Gift`, `Taken` and `Outcome`
+/// with each process's positions and what it takes.
+trait Generated {
+    fn generated(&self) -> Vec<String>;
+}
+
+impl Generated for File {
+    fn generated(&self) -> Vec<String> {
+        let mut names = Vec::new();
+        for implied in self.implied_enums() {
+            if !implied.variants.is_empty() {
+                names.push(implied.name.0);
+            }
+        }
+        let traits: &[&str] = match self {
+            File::Signal(signal) if !signal.inputs.is_empty() => &["Answering", "Answerable"],
+            File::Emission(emission) if !emission.emissions.is_empty() => &["Emitted", "Emittable"],
+            File::Process(process) if !process.processes.is_empty() => {
+                &["Process", "Gift", "Taken", "Outcome"]
+            }
+            _ => &[],
+        };
+        for name in traits {
+            names.push((*name).to_owned());
+        }
+        if let File::Process(process) = self {
+            for declared in &process.processes {
+                names.push(format!("{}Process", declared.name.0));
+                names.push(format!("{}Taken", declared.name.0));
+            }
+        }
+        names
+    }
 }
 
 impl Providing for File {
@@ -133,12 +175,12 @@ impl Providing for File {
                 return true;
             }
         }
-        false
+        self.generated().contains(&name.0)
     }
 }
 
-/// The trait whose capability reads what an import takes from where.
-trait Importing {
+/// The trait whose capabilities read what an import takes from where.
+pub(crate) trait Importing {
     fn source(&self) -> &Source;
     fn imported(&self) -> Vec<&Imported>;
 }
@@ -252,139 +294,80 @@ impl Kinding for File {
 }
 
 // ---------------------------------------------------------------------------
-// The namespace and its modules
+// The siblings
 // ---------------------------------------------------------------------------
 
-/// The trait whose capabilities find the roots of a Nexus by where they are imported from.
+/// The trait whose capabilities find a file beside the others by its stem: a
+/// module of the set, or a file read beside it for its names alone.
+pub(crate) trait Siblings {
+    /// The module of that stem, of the set or beside it.
+    fn sibling(&self, stem: &str) -> Option<&Module>;
+}
+
+impl Siblings for Nexus {
+    fn sibling(&self, stem: &str) -> Option<&Module> {
+        for module in self.modules.iter().chain(&self.beside) {
+            if module.stem == stem {
+                return Some(module);
+            }
+        }
+        None
+    }
+}
+
+/// The trait whose capabilities find the roots of a Nexus by the sibling they
+/// are imported from, each by its place: the modules of the set first, then
+/// those beside it.
 trait Finding {
-    fn library(&self) -> Option<usize>;
-    fn module(&self, source: &Source, namespace: &str) -> Option<usize>;
-    fn home(&self, module: usize, namespace: &str) -> Source;
-    fn namespace(&self) -> Result<Option<String>, Refusal>;
-    fn lands(&self, namespace: &str) -> bool;
-    fn landed(&self, process: usize, namespace: Option<&str>, name: &Name)
-    -> Option<(usize, Name)>;
-    fn resolved(&self, module: usize, namespace: Option<&str>) -> File;
+    fn at(&self, module: usize) -> &Module;
+    fn module(&self, source: &Source) -> Option<usize>;
+    fn home(&self, module: usize) -> Source;
+    fn landed(&self, process: usize, name: &Name) -> Option<(usize, Name)>;
+    fn resolved(&self, module: usize) -> File;
 }
 
 impl Finding for Nexus {
-    /// The Library, whose names stand at the crate's root.
-    fn library(&self) -> Option<usize> {
-        for (index, module) in self.modules.iter().enumerate() {
-            if matches!(module.file, File::Library(_)) {
+    /// The module at a place: of the set, then beside it.
+    fn at(&self, module: usize) -> &Module {
+        match self.modules.get(module) {
+            Some(found) => found,
+            None => &self.beside[module - self.modules.len()],
+        }
+    }
+
+    /// The module a sibling source names, by its stem.
+    fn module(&self, source: &Source) -> Option<usize> {
+        let stem = source.sibling()?;
+        for (index, module) in self.modules.iter().chain(&self.beside).enumerate() {
+            if module.stem == stem {
                 return Some(index);
             }
         }
         None
     }
 
-    /// The module a source of the namespace names: the Library for the
-    /// namespace alone, a module for the namespace and its stem.
-    fn module(&self, source: &Source, namespace: &str) -> Option<usize> {
-        let segments = source.segments();
-        if segments.first().map(|segment| segment.0.as_str()) != Some(namespace) {
-            return None;
-        }
-        match segments {
-            [_] => self.library(),
-            [_, stem] => {
-                for (index, module) in self.modules.iter().enumerate() {
-                    if module.stem == stem.0 && !matches!(module.file, File::Library(_)) {
-                        return Some(index);
-                    }
-                }
-                None
-            }
-            _ => None,
-        }
-    }
-
-    /// Where a module's types are written from: the namespace and the stem,
-    /// the namespace alone for the Library.
-    fn home(&self, module: usize, namespace: &str) -> Source {
-        let written = match self.modules[module].file {
-            File::Library(_) => namespace.to_owned(),
-            _ => format!("{namespace}:{}", self.modules[module].stem),
-        };
-        Source::try_from(written).expect("a namespace and a stem are segments")
-    }
-
-    /// Whether every import that begins at the namespace and names a module of
-    /// the set lands on one that declares what it takes, and at least one does.
-    fn lands(&self, namespace: &str) -> bool {
-        let mut landed = false;
-        for module in &self.modules {
-            for import in module.file.imports() {
-                if import.source().segments()[0].0 != namespace {
-                    continue;
-                }
-                // A module the set lacks is a file not given, not another namespace.
-                let Some(target) = self.module(import.source(), namespace) else {
-                    continue;
-                };
-                for imported in import.imported() {
-                    if !self.modules[target].file.provides(&imported.emitted) {
-                        return false;
-                    }
-                }
-                landed = true;
-            }
-        }
-        landed
-    }
-
-    /// The namespace the roots of the set name each other by, if any.
-    fn namespace(&self) -> Result<Option<String>, Refusal> {
-        let mut candidates: Vec<String> = Vec::new();
-        for module in &self.modules {
-            for import in module.file.imports() {
-                let first = import.source().segments()[0].0.clone();
-                if !candidates.contains(&first) {
-                    candidates.push(first);
-                }
-            }
-        }
-        let mut landing: Vec<String> = Vec::new();
-        for candidate in candidates {
-            if self.lands(&candidate) {
-                landing.push(candidate);
-            }
-        }
-        match landing.len() {
-            0 => Ok(None),
-            1 => Ok(landing.pop()),
-            _ => Err(Refusal {
-                module: 0,
-                error: Error::conceptual(vec![1, 0], Problem::Namespace(landing[1].clone())),
-            }),
-        }
+    /// Where a module's types are written from: the sibling of its stem.
+    fn home(&self, module: usize) -> Source {
+        Source::try_from(self.at(module).stem.as_str()).expect("a stem is a segment")
     }
 
     /// The module of the Nexus an imported name of the Process root comes
     /// from, and the name that module gives it.
-    fn landed(
-        &self,
-        process: usize,
-        namespace: Option<&str>,
-        name: &Name,
-    ) -> Option<(usize, Name)> {
+    fn landed(&self, process: usize, name: &Name) -> Option<(usize, Name)> {
         let Resolution::Imported(source, emitted) =
             self.modules[process].file.imports().resolve(name)
         else {
             return None;
         };
-        let module = self.module(&source, namespace?)?;
+        let module = self.module(&source)?;
         Some((module, emitted))
     }
 
     /// The root of a module as it is written: each name it imports from
-    /// another root of the Nexus names the type that root resolves it to, so
-    /// that every position of the module writes the type the import resolved.
-    fn resolved(&self, module: usize, namespace: Option<&str>) -> File {
-        let mut file = self.modules[module].file.clone();
-        let Some(namespace) = namespace else {
-            return file;
-        };
+    /// a sibling names the type that sibling resolves it to, so that every
+    /// position of the module writes the type the import resolved.
+    fn resolved(&self, module: usize) -> File {
+        let mut file = self.at(module).file.clone();
         let imports = match &mut file {
             File::Library(library) => &mut library.imports,
             File::Signal(signal) => &mut signal.imports,
@@ -397,11 +380,11 @@ impl Finding for Nexus {
                 Import::One(source, imported) => (&*source, std::slice::from_mut(imported)),
                 Import::Many(source, imported) => (&*source, imported.as_mut_slice()),
             };
-            let Some(target) = self.module(source, namespace) else {
+            let Some(target) = self.module(source) else {
                 continue;
             };
             for imported in imported {
-                imported.emitted = self.modules[target].file.written(&imported.emitted);
+                imported.emitted = self.at(target).file.written(&imported.emitted);
             }
         }
         file
@@ -486,6 +469,7 @@ impl Carriage for Variant {
             file,
             identity: None,
             associated: &[],
+            siblings: None,
         };
         let owner = Name::try_from(owner).expect("a root's implied enum is named");
         match self {
@@ -591,24 +575,14 @@ struct Described {
 
 /// The trait whose capabilities read the Process root against the other roots.
 trait Describing {
-    fn birth(
-        &self,
-        process: usize,
-        namespace: Option<&str>,
-        name: &Name,
-    ) -> Result<Birth<'_>, Problem>;
-    fn gift(&self, process: usize, namespace: Option<&str>, name: &Name) -> Result<Given, Problem>;
+    fn birth(&self, process: usize, name: &Name) -> Result<Birth<'_>, Problem>;
+    fn gift(&self, process: usize, name: &Name) -> Result<Given, Problem>;
     fn output(&self, file: &File, home: &Source, variant: &Variant, scope: &Scope) -> Given;
-    fn describe(&self, process: usize, namespace: Option<&str>) -> Result<Vec<Described>, Refusal>;
+    fn describe(&self, process: usize) -> Result<Vec<Described>, Refusal>;
 }
 
 impl Describing for Nexus {
-    fn birth(
-        &self,
-        process: usize,
-        namespace: Option<&str>,
-        name: &Name,
-    ) -> Result<Birth<'_>, Problem> {
+    fn birth(&self, process: usize, name: &Name) -> Result<Birth<'_>, Problem> {
         if let File::Process(file) = &self.modules[process].file {
             for declaration in &file.types {
                 if declaration.identity().name == *name {
@@ -616,25 +590,27 @@ impl Describing for Nexus {
                 }
             }
         }
-        let Some((module, emitted)) = self.landed(process, namespace, name) else {
-            return Err(Problem::Foreign(name.0.clone()));
+        // A name from no sibling is not the Nexus's to be born of.
+        let Some((module, emitted)) = self.landed(process, name) else {
+            return Err(Problem::Unborn(name.0.clone()));
         };
-        match self.modules[module].file.kind(&emitted) {
+        match self.at(module).file.kind(&emitted) {
             Some(Kind::Input(variant)) => Ok(Birth::Call(module, variant)),
             Some(Kind::Record(entry)) => Ok(Birth::Record(module, entry)),
             _ => Err(Problem::Unborn(name.0.clone())),
         }
     }
 
-    fn gift(&self, process: usize, namespace: Option<&str>, name: &Name) -> Result<Given, Problem> {
+    fn gift(&self, process: usize, name: &Name) -> Result<Given, Problem> {
         let File::Process(file) = &self.modules[process].file else {
             return Err(Problem::Ungivable(name.0.clone()));
         };
-        let written = self.resolved(process, namespace);
+        let written = self.resolved(process);
         let scope = Scope {
             file: &written,
             identity: None,
             associated: &[],
+            siblings: None,
         };
         // A process this root declares, born of the process that gives it.
         if scope.file.declaration(name).is_some() {
@@ -656,13 +632,13 @@ impl Describing for Nexus {
             }
             return Err(Problem::Ungivable(name.0.clone()));
         }
-        let Some((module, emitted)) = self.landed(process, namespace, name) else {
-            return Err(Problem::Foreign(name.0.clone()));
+        // A name from no sibling is not the Nexus's to give.
+        let Some((module, emitted)) = self.landed(process, name) else {
+            return Err(Problem::Ungivable(name.0.clone()));
         };
-        let namespace = namespace.expect("a name landed in a namespace");
-        let origin = &self.modules[module].file;
-        let spoken = self.resolved(module, Some(namespace));
-        let home = self.home(module, namespace);
+        let origin = &self.at(module).file;
+        let spoken = self.resolved(module);
+        let home = self.home(module);
         match origin.kind(&emitted) {
             Some(Kind::Output(variant)) => Ok(self.output(&spoken, &home, variant, &scope)),
             Some(Kind::Record(entry)) => {
@@ -789,20 +765,21 @@ impl Describing for Nexus {
         }
     }
 
-    fn describe(&self, process: usize, namespace: Option<&str>) -> Result<Vec<Described>, Refusal> {
+    fn describe(&self, process: usize) -> Result<Vec<Described>, Refusal> {
         let File::Process(file) = &self.modules[process].file else {
             return Ok(vec![]);
         };
-        let written = self.resolved(process, namespace);
+        let written = self.resolved(process);
         let scope = Scope {
             file: &written,
             identity: None,
             associated: &[],
+            siblings: None,
         };
         let mut described: Vec<Described> = Vec::new();
         for (at, declaration) in file.processes.iter().enumerate() {
             let place: Vec<Integer> = vec![1, 1, at as Integer];
-            let birth = match self.birth(process, namespace, &declaration.name) {
+            let birth = match self.birth(process, &declaration.name) {
                 Ok(birth) => birth,
                 Err(problem) => {
                     return Err(Refusal {
@@ -811,7 +788,7 @@ impl Describing for Nexus {
                     });
                 }
             };
-            let mut positions = birth.holds(self, namespace);
+            let mut positions = birth.holds(self);
             for configured in &declaration.configured {
                 positions.push(configured.clone().into());
             }
@@ -830,7 +807,7 @@ impl Describing for Nexus {
                         error: Error::conceptual(path, Problem::Expected(crate::Form::Name)),
                     });
                 };
-                match self.gift(process, namespace, &gift.name) {
+                match self.gift(process, &gift.name) {
                     Ok(mut given) => {
                         given.path = path;
                         gifts.push(given);
@@ -895,19 +872,19 @@ impl Joining for Vec<Integer> {
 
 /// The trait whose capability lists the positions a process born of this holds.
 trait Holding {
-    fn holds(&self, nexus: &Nexus, namespace: Option<&str>) -> Vec<HeldPosition>;
+    fn holds(&self, nexus: &Nexus) -> Vec<HeldPosition>;
 }
 
 impl Holding for Birth<'_> {
-    fn holds(&self, nexus: &Nexus, namespace: Option<&str>) -> Vec<HeldPosition> {
+    fn holds(&self, nexus: &Nexus) -> Vec<HeldPosition> {
         match self {
             Birth::Call(module, variant) => {
-                let origin = &nexus.modules[*module].file;
-                let spoken = nexus.resolved(*module, namespace);
-                let home = nexus.home(*module, namespace.expect("a call landed in a namespace"));
+                let origin = &nexus.at(*module).file;
+                let spoken = nexus.resolved(*module);
+                let home = nexus.home(*module);
                 let mut positions = vec![
                     Reference::Named(NamedReference {
-                        source: Some(Source::try_from("process").expect("a source")),
+                        source: Some(Source::try_from(":process").expect("a source")),
                         name: Name::try_from("Caller").expect("a standard name"),
                         arguments: vec![],
                     })
@@ -930,9 +907,9 @@ impl Holding for Birth<'_> {
                 positions
             }
             Birth::Record(module, entry) => {
-                let origin = &nexus.modules[*module].file;
-                let spoken = nexus.resolved(*module, namespace);
-                let home = nexus.home(*module, namespace.expect("a record landed in a namespace"));
+                let origin = &nexus.at(*module).file;
+                let spoken = nexus.resolved(*module);
+                let home = nexus.home(*module);
                 match entry {
                     Entry::Declared(TypeDeclaration::Struct(_, held)) => {
                         let mut positions = Vec::new();
@@ -1319,21 +1296,21 @@ impl Producing for [Described] {
 /// beside the output `Configured` a process gives declares two variants that
 /// carry nothing.
 trait Stripping {
-    fn stripped(&self, process: usize, namespace: Option<&str>) -> File;
+    fn stripped(&self, process: usize) -> File;
 }
 
 impl Stripping for Nexus {
-    fn stripped(&self, process: usize, namespace: Option<&str>) -> File {
-        let File::Process(file) = self.resolved(process, namespace) else {
+    fn stripped(&self, process: usize) -> File {
+        let File::Process(file) = self.resolved(process) else {
             return self.modules[process].file.clone();
         };
         let mut imports = Vec::with_capacity(file.imports.len());
         for import in &file.imports {
             let mut kept = Vec::new();
             for imported in import.imported() {
-                let names = match self.landed(process, namespace, &imported.name) {
+                let names = match self.landed(process, &imported.name) {
                     Some((module, emitted)) => matches!(
-                        self.modules[module].file.kind(&emitted),
+                        self.at(module).file.kind(&emitted),
                         Some(Kind::Input(_) | Kind::Output(_))
                     ),
                     None => false,
@@ -1375,7 +1352,7 @@ impl Verifying for Nexus {
                     });
                 }
             }
-            if let Err(error) = module.file.validate() {
+            if let Err(error) = module.file.validate_among(self) {
                 return Err(Refusal {
                     module: index,
                     error,
@@ -1396,9 +1373,8 @@ impl Verifying for Nexus {
             }
             *slot = Some(index);
         }
-        let namespace = self.namespace()?;
         if let Some(process) = processes {
-            self.describe(process, namespace.as_deref())?;
+            self.describe(process)?;
         }
         Ok(())
     }
@@ -1407,21 +1383,21 @@ impl Verifying for Nexus {
 impl Assembling for Nexus {
     fn assemble(&self) -> Result<Vec<Assembled>, Refusal> {
         self.verify()?;
-        let namespace = self.namespace()?;
         let mut assembled = Vec::with_capacity(self.modules.len());
         for (index, module) in self.modules.iter().enumerate() {
             let rust = match &module.file {
                 File::Process(_) => {
-                    let described = self.describe(index, namespace.as_deref())?;
-                    let stripped = self.stripped(index, namespace.as_deref());
+                    let described = self.describe(index)?;
+                    let stripped = self.stripped(index);
                     let scope = Scope {
                         file: &stripped,
                         identity: None,
                         associated: &[],
+                        siblings: None,
                     };
                     let mut items = stripped.items(&scope);
                     if !described.is_empty() {
-                        let written = self.resolved(index, namespace.as_deref());
+                        let written = self.resolved(index);
                         items.extend(described.produce(&Scope {
                             file: &written,
                             ..scope
@@ -1430,7 +1406,7 @@ impl Assembling for Nexus {
                     items.render()
                 }
                 File::Library(_) | File::Signal(_) | File::Matrix(_) | File::Emission(_) => {
-                    match self.resolved(index, namespace.as_deref()).generate() {
+                    match self.resolved(index).generate() {
                         Ok(rust) => rust,
                         Err(error) => {
                             return Err(Refusal {

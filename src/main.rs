@@ -6,7 +6,7 @@ use std::process::ExitCode;
 use datom_codec::{Actualizing as _, Budget, Datomizable as _, Path, Potential};
 use ethos_zero::{
     Actualizing as _, Assembling as _, File, Locating as _, Module, Nexus,
-    Potential as EthosPotential, Printable as _, Refusal, Verifying as _,
+    Potential as EthosPotential, Printable as _, Problem, Refusal, Verifying as _,
 };
 use protos::{Compactable, Protosizable};
 
@@ -53,6 +53,18 @@ trait Rejecting {
 /// The trait whose capability turns a Nexus's refusal into a rejection of the file it lies in.
 trait Refusing {
     fn refuse(&self, sources: &[String], texts: &[EthosPotential<File>]) -> Response;
+}
+/// The trait whose capability checks a Nexus whole, finding each sibling a
+/// root names that the set does not hold from the file that imports it: the
+/// file `<stem>.ethos` beside it, read for its names alone. A sibling is
+/// sought where the check finds it unknown, and the check is made again with
+/// it; one that is not there is refused as unknown.
+trait Besiding {
+    fn verified(
+        &mut self,
+        sources: &[String],
+        texts: &[EthosPotential<File>],
+    ) -> Result<(), Response>;
 }
 
 impl Texting for Response {
@@ -112,13 +124,52 @@ impl Gathering for [String] {
             modules.push(Module { stem, file });
             texts.push(potential);
         }
-        Ok((Nexus { modules }, texts))
+        Ok((
+            Nexus {
+                modules,
+                beside: Vec::new(),
+            },
+            texts,
+        ))
     }
 }
 
 impl Refusing for Refusal {
     fn refuse(&self, sources: &[String], texts: &[EthosPotential<File>]) -> Response {
         sources[self.module].reject(&texts[self.module], self.error.clone())
+    }
+}
+
+impl Besiding for Nexus {
+    fn verified(
+        &mut self,
+        sources: &[String],
+        texts: &[EthosPotential<File>],
+    ) -> Result<(), Response> {
+        loop {
+            let Err(refusal) = self.verify() else {
+                return Ok(());
+            };
+            if let ethos_zero::Error::Conceptual(data) = &refusal.error
+                && let Problem::UnknownNamespace(stem) = &data.problem
+            {
+                let mut read = false;
+                for module in &self.beside {
+                    read |= &module.stem == stem;
+                }
+                let path =
+                    FilePath::new(&sources[refusal.module]).with_file_name(format!("{stem}.ethos"));
+                if !read && path.is_file() {
+                    let (_, file) = path.to_string_lossy().into_owned().source()?;
+                    self.beside.push(Module {
+                        stem: stem.clone(),
+                        file,
+                    });
+                    continue;
+                }
+            }
+            return Err(refusal.refuse(sources, texts));
+        }
     }
 }
 
@@ -136,10 +187,13 @@ impl Serving for Generation {
     fn serve(&mut self) -> Response {
         let sources = &self.string_vector;
         let directory = &self.string;
-        let (nexus, texts) = match sources.gather() {
+        let (mut nexus, texts) = match sources.gather() {
             Ok(read) => read,
             Err(response) => return response,
         };
+        if let Err(response) = nexus.verified(sources, &texts) {
+            return response;
+        }
         let assembled = match nexus.assemble() {
             Ok(assembled) => assembled,
             Err(refusal) => return refusal.refuse(sources, &texts),
@@ -168,13 +222,13 @@ impl Serving for Generation {
 impl Serving for String {
     fn serve(&mut self) -> Response {
         let sources = std::slice::from_ref(self);
-        let (nexus, texts) = match sources.gather() {
+        let (mut nexus, texts) = match sources.gather() {
             Ok(read) => read,
             Err(response) => return response,
         };
-        match nexus.verify() {
+        match nexus.verified(sources, &texts) {
             Ok(()) => Response::Checked(vec![self.clone()]),
-            Err(refusal) => refusal.refuse(sources, &texts),
+            Err(response) => response,
         }
     }
 }

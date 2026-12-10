@@ -1,11 +1,11 @@
 ; What the Claude Harness Nexus remembers: its watches, each session's state and
 ; its settings; its changes, each answered by the answer of its place.
 Matrix
-[ harness:[ Event FilePath Observed ]
-  flow:[ FlowId ]
-  claude_harness:[ Offset ReadFrom ]
-  claude_harness:subscription:[ Changed ]
-  claude_harness:meta:[ Set ] ]
+[ :harness:[ Event FilePath Observed ]
+  :flow:[ FlowId ]
+  library:[ Offset ReadFrom ]
+  subscription:[ Changed ]
+  meta:[ Set ] ]
 [ Watch.{ FlowId FilePath ReadFrom }
   Observed
   Keep.Set ]

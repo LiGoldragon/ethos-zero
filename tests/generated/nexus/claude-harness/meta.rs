@@ -26,7 +26,7 @@ pub enum Set {
     Hooks(Hooks),
     RemoveHook(HookName),
     HookClient(HookClient),
-    RowCount(claude_harness::RowCount),
+    RowCount(super::library::RowCount),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

@@ -45,6 +45,13 @@ pub struct Wrapping_Data {
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub struct UnknownName_Data {
+    pub first_string: alloc::string::String,
+    pub second_string: alloc::string::String,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub enum Problem {
     Root,
     Arity(Arity_Data),
@@ -66,11 +73,11 @@ pub enum Problem {
     Unpaired(alloc::string::String),
     TooFewVariants(alloc::string::String),
     Placement(alloc::string::String),
-    Foreign(alloc::string::String),
     Unborn(alloc::string::String),
     Ungivable(alloc::string::String),
-    Namespace(alloc::string::String),
     Carrying(alloc::string::String),
+    UnknownNamespace(alloc::string::String),
+    UnknownName(UnknownName_Data),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

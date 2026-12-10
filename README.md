@@ -16,7 +16,7 @@ types. Each pass is a module named for it.
 | checking | `Resolving`, `Checkable` | `File` | names resolved, duplicates and undeclared names refused |
 | generation | `Generating` | `File` | Rust text, or a whole-file error |
 | datomization | | each declared type | its `datom_codec::Datomizable` and `datom_codec::Composing` derives |
-| nexus | `Verifying`, `Assembling` | the `File`s of one namespace, each named for its file | each module's Rust, a Process root's with the enums over its processes, or a refusal naming the file |
+| nexus | `Verifying`, `Assembling`, `Neighbouring` | the `File`s of one directory, each named for its file | each module's Rust, a Process root's with the enums over its processes, or a refusal naming the file |
 | ascent | `Protosizable`, `Textualizable` | `File` | canonical text on one line (cannot err) |
 | printing | `Printable` | `File` or `protos::Protos` | the sweet form, each section in protos' vertical print (cannot err) |
 | actualization | `Actualizing<File>` on `Potential<File>` | text | `File`, or an `Error` |
@@ -208,14 +208,14 @@ makes, the answers to them in the order of the changes, and the types they
 carry. Each entry of the records, the changes and the answers declares a type
 in place, `Watch.{ FlowId FilePath }`, or names one the file imports or
 declares in its types, a bare `Observed`: a record may be of an imported type,
-and a change may be answered by one, such as the standard `process:[ Answer ]`.
+and a change may be answered by one, such as the standard `:process:[ Answer ]`.
 A change left without an answer is refused as `Unpaired.<change>`, as an
 emission is without its outcome.
 
 ```
 Matrix
-[ harness:[ Event Observed ]
-  flow:[ FlowId ] ]
+[ :harness:[ Event Observed ]
+  :flow:[ FlowId ] ]
 [ Watch.{ FlowId FilePath }
   Observed ]
 [ Observe.{ FlowId ⟦ Event ⟧ }
@@ -239,10 +239,10 @@ what it ends in. A process that ends one way declares no outcome:
 
 ```
 Process
-[ claude_harness:signal:[ Report Reported Changed ]
-  claude_harness:memory:[ Watch Observe ]
-  claude_harness:[ RowCount ]
-  claude_harness:emission:[ Follow ] ]
+[ signal:[ Report Reported Changed ]
+  memory:[ Watch Observe ]
+  library:[ RowCount ]
+  emission:[ Follow ] ]
 [ Report.{ []
            [ Reported Watch Observe Changed ]
            Reporting }
@@ -263,15 +263,19 @@ positions, are generated when the roots of the Nexus are read together.
 
 `ethos-zero` generates a Nexus from all its root files at once: signal, meta,
 memory, emission, library and process, each a module named for its file, the roots
-naming each other by the Nexus's namespace, the crate that holds them:
-`tally:signal:[ Total ]` is a name of the module `signal`, `tally:[ Add ]` a name
-of the Library, at the crate's root. The namespace is written nowhere: it is the
-one first segment of an import whose imports, those that name a module of the set, all land on one
-that declares what it takes (a type, a trait, a variant of an input, an output, an
-emission or an outcome, or a record named). Two that land are `Namespace.<second>`;
-none, and a Process root that names something is `Foreign.<name>` for it. What is
-imported from outside the Nexus, a contract it serves beside its own, is
-declared in a root of the Nexus until imports resolve across crates.
+naming each other as siblings, by the stem of the file: `signal:[ Total ]` is a
+name of the module `signal`, `library:[ Add ]` a name of the Library, each
+written from the module beside the importing one, `super::signal::Total` and
+`super::library::Add`. A crate holding the modules includes each one a sibling
+imports under its stem, beside the others. What a sibling gives is what it
+declares (a type, a trait, a variant of an input, an output, an emission or an
+outcome, or a record named) and what its root generates (a Signal's `Input` and
+`Output`, an Emission's `Emission` and `Outcome`, a Process's `Process`, `Gift`,
+`Taken`, `Outcome` and each process's positions). A Process root that names
+something no sibling gives, a name imported from a crate, is `Unborn.<name>` or
+`Ungivable.<name>` for it. What is imported from outside the Nexus, a contract it
+serves beside its own, is declared in a root of the Nexus until imports resolve
+across crates.
 
 A process is born of a **call**, a **record** or a **process that gives it**:
 
@@ -304,11 +308,11 @@ over the Nexus's processes:
 pub struct SumProcess { pub caller: process::Caller, pub integer_vector: alloc::vec::Vec<i64> }
 pub type SumTaken = Adding;
 pub struct AddendProcess { pub addend: Addend }
-pub type AddendTaken = core::result::Result<tally::memory::Addition, process::Unremembered>;
+pub type AddendTaken = core::result::Result<super::memory::Addition, process::Unremembered>;
 pub enum Process { Sum(SumProcess), Addend(AddendProcess) }
 pub enum Outcome { Sum(Summing), Addend(Adding), Unwound }
-pub enum Gift { Addend(Addend), Summed(Summed), Overflowed, Add(tally::memory::Add) }
-pub enum Taken { Adding(Adding), Addition(core::result::Result<tally::memory::Addition, process::Unremembered>) }
+pub enum Gift { Addend(Addend), Summed(Summed), Overflowed, Add(super::memory::Add) }
+pub enum Taken { Adding(Adding), Addition(core::result::Result<super::memory::Addition, process::Unremembered>) }
 ```
 
 Where one kind of thing returns to a process, what it takes is that type, bare
@@ -327,8 +331,10 @@ declares none). The Process root's imports that name an input or an output are r
 as no type, so an outcome's bare variant named for one, `Configuring.[ Configured
 Unremembered ]` beside the output `Configured`, carries nothing.
 
-A Process root generated as a module named `process` cannot stand at a crate's root
-beside the dependency named `process`, so the crate includes it under another name:
+A module a sibling imports is included under its stem, since the sibling writes
+its names as `super::<stem>::<Name>`. A Process root generated as a module named
+`process`, which no sibling imports, cannot stand at a crate's root beside the
+dependency named `process`, so the crate includes it under another name:
 `#[path = "generated/process.rs"] pub mod processes;`.
 
 The standard names the module writes are `process::Caller`, `process::Answer`,
@@ -360,24 +366,50 @@ struct `pub struct LockId(pub i64)`, with the same archive and optional
 datom derives as every other declared type. The name is therefore its own
 Rust type rather than another spelling of the type it holds.
 
-An import starts with a colon, then the uncapitalized namespace
+An import from a crate starts with a colon, then the uncapitalized namespace
 segments, each followed by a colon, then the capitalized name:
 `:flow_ethos:message:Type` imports one name, `:protos:[ String Integer ]`
 a group (the bare `:protos:` and the bracket beside it), and
 `:std:clone:Clonable.Clone` names it `Clonable` where the source calls it
 `Clone`. The generated Rust writes the name fully qualified,
-`flow_ethos::message::Type`. The chained form, without the leading
-colon, reads the same: `protos:String`, `protos:[ String ]`, and
-`signal_capsule:signal:[ Input Output ]` as
-`:signal_capsule:signal:[ Input Output ]`.
+`flow_ethos::message::Type`. A crate is trusted as it is written until a
+registry of namespaces exists.
 
-An import may stand where the type is used instead. In a declaration the
-colon replaces the period: `Topic:custom:sub:Name` declares `Topic` over
-`custom::sub::Name`, in the types section or in place in a struct. A
-field takes the import with its leading colon:
-`Failure.{ :protos:Error String }`. A capitalized name before a colon
-declares; an uncapitalized one is a source, so `Holder.{ custom:Name }`
-is a field of `custom::Name`. A position is boxed only
+An import opening with a word is from a sibling: one segment, the stem of a
+file in the importing file's own directory. From the file `signal.ethos` beside
+this one:
+
+```
+Library
+[ signal:[ Input Output ] ]
+[ Exchange.{ Input Output } ]
+[]
+[]
+```
+
+The generated Rust writes the name from the module beside the importing one,
+`super::signal::Input`. The name is resolved when the file is checked among its
+siblings: each must be one the sibling declares or its root generates. A
+sibling not beside the file is refused as `UnknownNamespace.<stem>` at its
+segment, and a name it does not give as `UnknownName.{ <stem> <Name> }` at that
+name, `UnknownName.{ signal Textualisable }`; a name imported twice is a
+`Duplicate`. A source opening with a word of more than one segment,
+`tally:signal:[ Total ]`, is refused as `UnknownNamespace.«tally:signal»` even
+read alone. In a Nexus the sibling is the module of that stem; `Check` and
+`Generate` through the CLI read a sibling the set does not hold from
+`<stem>.ethos` beside the file that imports it, for its names alone. A file
+actualized from text alone (`Potential<File>`) has no directory: `validate`
+and `generate` leave its sibling names unresolved, and `validate_among`
+(`Neighbouring`) resolves them against a `Nexus`.
+
+An import may stand where the type is used instead, resolved as one in the
+imports is. In a declaration the colon replaces the period: `Topic:custom:Name`
+declares `Topic` over the sibling's `super::custom::Name`, in the types section
+or in place in a struct; over a crate's name the period stays before the rooted
+source, `Topic.:protos:Error`. A field takes a crate's import with its leading
+colon: `Failure.{ :protos:Error String }`. A capitalized name before a colon
+declares; an uncapitalized one is a source, so `Holder.{ custom:Name }` is a
+field of `super::custom::Name`. A position is boxed only
 where it closes a by-value cycle: it names, through aliases, `Option` and
 `Result` but not `Vector`, a type declared no later than its owner that
 reaches the owner by value; in `Twin.{ Twig Twig }  Twig.[ Tip  Grow.Twin ]`
@@ -394,7 +426,7 @@ struct `Name_Data` with one field per position.
 
 A field is named for its type alone, in snake case, and never for the
 namespace the type comes from: `:protos:Error` gives `error`,
-`nexus:ConfigurationState<OrchestrateNexusConfiguration>` gives
+`:nexus:ConfigurationState<OrchestrateNexusConfiguration>` gives
 `orchestrate_nexus_configuration_configuration_state`. A constructed type
 is named type-first, `⟦ String ⟧` as `string_vector`, `Option<Lock>` as
 `lock_option`. Positions whose names are the same are told apart as first
@@ -605,9 +637,13 @@ ethos-zero 'Check./abs/other.ethos'
 # -> Checked.[ /abs/other.ethos ]
 ```
 
-`Generate` takes the root files of one namespace together and writes a module
+`Generate` takes the root files of one directory together and writes a module
 for each, named for its file stem with `.rs`, in the order the files were given.
-`Check` validates exactly one file and writes nothing. Check several files with
+`Check` validates exactly one file and writes nothing. A sibling a file imports
+that the query does not name is read from `<stem>.ethos` beside that file, for
+its names alone, and neither checked whole nor written; a sibling that is not
+there is `UnknownNamespace.<stem>`, and one that does not read is rejected
+naming its own file. Check several files with
 separate calls, not a vector; the `Checked` reply keeps its existing vector
 shape. A rejection from either query names the file, the line and column of the
 error (counted from one), and the error. A rejected `Generate` creates no

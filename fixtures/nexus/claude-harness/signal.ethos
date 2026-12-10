@@ -1,5 +1,5 @@
 Signal
-[ harness:[ SessionId FilePath Response BackgroundWork EndReason Tokens ] ]
+[ :harness:[ SessionId FilePath Response BackgroundWork EndReason Tokens ] ]
 [ Report.Hook
   Listening ]
 [ Reported

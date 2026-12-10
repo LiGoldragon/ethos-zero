@@ -540,12 +540,12 @@ impl Entries for [Protos] {
 }
 /// The trait whose capability reads an imports section.
 ///
-/// A rooted import is a bare run: `:flow_ethos:message:Type` takes one name,
-/// and `:protos:` followed by the bracket beside it, `:protos:[ String Integer ]`,
-/// takes several. A chained import, `protos:String` or `protos:[ String ]`, is
-/// one headed structure, each further segment heading the rest:
-/// `signal_capsule:signal:[ Input Output ]` reads as
-/// `:signal_capsule:signal:[ Input Output ]`.
+/// A rooted import, from a crate, is a bare run: `:flow_ethos:message:Type`
+/// takes one name, and `:protos:` followed by the bracket beside it,
+/// `:protos:[ String Integer ]`, takes several. An import opening with a word,
+/// from a sibling file, `signal:Total` or `signal:[ Input Output ]`, is one
+/// headed structure, each further segment heading the rest; a sibling is one
+/// segment, and more are refused when the file is checked.
 trait Imports {
     fn imports(&self) -> Result<Vec<Import>, Error>;
 }
@@ -652,7 +652,8 @@ impl Conceiving<Import> for Protos {
             ..
         } = body.as_ref()
         {
-            // A further segment heads the rest: `signal_capsule:signal:[ Input ]`.
+            // A further segment heads the rest, `tally:signal:[ Input ]`: read
+            // whole, and refused when the file is checked, a sibling being one segment.
             return match body.conceive().place(1)? {
                 Import::One(inner, imported) => {
                     Ok(Import::One(inner.beneath(&source).place(1)?, imported))
@@ -769,7 +770,8 @@ impl Referencing for Protos {
                 }
                 let source = Source::try_from(head.0.as_str())
                     .map_err(|text| Error::conceptual(vec![0], Problem::Name(text)))?;
-                // A further segment heads the rest: `std:sync:Mutex`.
+                // A further segment heads the rest, `std:sync:Mutex`: read whole,
+                // and refused when the file is checked, a sibling being one segment.
                 r.source = Some(match &r.source {
                     Some(inner) => inner.beneath(&source).place(1)?,
                     None => source,
@@ -784,8 +786,8 @@ impl Referencing for Protos {
     }
 }
 /// The trait whose capability reads the body of an alias written with the
-/// import inline, the colon in place of the period: in `Topic:custom:sub:Name`,
-/// the body `custom:sub:Name` is the source `:custom:sub` and the name `Name`.
+/// import inline, the colon in place of the period: in `Topic:custom:Name`,
+/// the body `custom:Name` is the sibling `custom` and the name `Name`.
 trait Rooting {
     fn rooted(&self) -> Result<Reference, Error>;
 }
@@ -802,7 +804,9 @@ impl Rooting for Protos {
             ..
         } = node
         {
-            source.push(':');
+            if !source.is_empty() {
+                source.push(':');
+            }
             source.push_str(&head.0);
             depth.push(1);
             node = body;

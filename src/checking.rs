@@ -10,14 +10,16 @@
 use datom_codec::{Integer, Path};
 
 use crate::generation::{FieldNaming, Identifying, SnakeCasing};
+use crate::nexus::{Importing, Providing, Siblings};
 use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
 use crate::{
     ArityProblem, AssociatedConstant, AssociatedType, Association, Capability, ConceptualErroring,
     Constraint, Emission, Entry, Error, File, Identifiable, Identity, Import, Intrinsic, Matrix,
-    Name, NamedReference, Placing, Position, Problem, Process, ProcessDeclaration, Reference,
-    ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled, TraitBody,
-    TraitDeclaration, TypeDeclaration, Validating, Variant, VariantListing, Wrapping_Data,
+    Name, NamedReference, Neighbouring, Placing, Position, Problem, Process, ProcessDeclaration,
+    Reference, ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled,
+    TraitBody, TraitDeclaration, TypeDeclaration, UnknownName_Data, Validating, Variant,
+    VariantListing, Wrapping_Data,
 };
 
 /// A schema must remain small enough for complete whole-file checking to have
@@ -855,6 +857,7 @@ impl Checkable for crate::Imported {
 
 impl Checkable for File {
     fn check(&self, scope: &Scope) -> Result<(), Error> {
+        self.imports().reach(scope).place(1)?;
         let checked = match self {
             File::Library(library) => library.check(scope),
             File::Signal(signal) => signal.check(scope),
@@ -1539,6 +1542,7 @@ impl Referring for Reference {
                 file: scope.file,
                 identity: None,
                 associated: &[],
+                siblings: scope.siblings,
             };
             inline.declaration.check(&outer)?;
             return inline.declaration.refuse_wrapping(&outer);
@@ -1637,6 +1641,11 @@ impl ReferringParts for Reference {
                 vec![],
                 Problem::Name(reference.name.0.clone()),
             ));
+        }
+        if let Some(source) = &reference.source {
+            // The sibling heads the reference, the name below it.
+            source.reached(scope).place(0)?;
+            source.provides(scope, &reference.name).place(1)?;
         }
         let requirement = match reference.resolve_reference(scope) {
             Resolution::Ambiguous(name) => {
@@ -1794,6 +1803,7 @@ impl Checkable for Position {
                 file: scope.file,
                 identity: None,
                 associated: &[],
+                siblings: scope.siblings,
             }),
         }
     }
@@ -2020,6 +2030,7 @@ impl Checkable for TypeDeclaration {
             file: scope.file,
             identity: Some(identity),
             associated: scope.associated,
+            siblings: scope.siblings,
         };
         match self {
             TypeDeclaration::Struct(_, positions) => positions.check_children(&inner).place(1),
@@ -2288,6 +2299,7 @@ impl Checkable for TraitDeclaration {
                 TraitBody::Simple(_) => &[],
                 TraitBody::Complex { types, .. } => types,
             },
+            siblings: scope.siblings,
         };
         match &self.body {
             TraitBody::Simple(capabilities) => {
@@ -2416,12 +2428,113 @@ impl Checkable for Association {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Siblings: a source opening with a word is a file beside this one
+// ---------------------------------------------------------------------------
+
+/// The trait whose capabilities resolve a source opening with a word against
+/// the files beside the file: the sibling it names must stand there, and have
+/// each name taken from it. A rooted source is a crate, trusted as it is; and
+/// where the file was read from text alone, no sibling is known, and its
+/// names are left unresolved.
+trait Sibling {
+    /// The sibling the source names, refused as `UnknownNamespace` where none
+    /// stands beside the file, or where the source is more than one word.
+    fn reached<'a>(&self, scope: &Scope<'a>) -> Result<Option<&'a File>, Error>;
+    /// Refuse a name the sibling neither declares nor generates, as `UnknownName`.
+    fn provides(&self, scope: &Scope, name: &Name) -> Result<(), Error>;
+}
+
+impl Sibling for crate::Source {
+    fn reached<'a>(&self, scope: &Scope<'a>) -> Result<Option<&'a File>, Error> {
+        if self.rooted() {
+            return Ok(None);
+        }
+        let Some(stem) = self.sibling() else {
+            let mut written = String::new();
+            for segment in self.segments() {
+                if !written.is_empty() {
+                    written.push(':');
+                }
+                written.push_str(&segment.0);
+            }
+            return Err(Error::conceptual(
+                vec![],
+                Problem::UnknownNamespace(written),
+            ));
+        };
+        let Some(siblings) = scope.siblings else {
+            return Ok(None);
+        };
+        match siblings.sibling(stem) {
+            Some(module) => Ok(Some(&module.file)),
+            None => Err(Error::conceptual(
+                vec![],
+                Problem::UnknownNamespace(stem.to_owned()),
+            )),
+        }
+    }
+
+    fn provides(&self, scope: &Scope, name: &Name) -> Result<(), Error> {
+        let (Ok(Some(file)), Some(stem)) = (self.reached(scope), self.sibling()) else {
+            return Ok(());
+        };
+        if file.provides(name) {
+            return Ok(());
+        }
+        Err(Error::conceptual(
+            vec![],
+            Problem::UnknownName(UnknownName_Data {
+                first_string: stem.to_owned(),
+                second_string: name.0.clone(),
+            }),
+        ))
+    }
+}
+
+/// The trait whose capability resolves every import from a sibling: the
+/// sibling at the segment heading the import, each name at its own path.
+trait Reaching {
+    fn reach(&self, scope: &Scope) -> Result<(), Error>;
+}
+
+impl Reaching for [Import] {
+    fn reach(&self, scope: &Scope) -> Result<(), Error> {
+        let mut at = 0;
+        for import in self {
+            let source = import.source();
+            source.reached(scope).place(0).place(at).place(0)?;
+            for (site, imported) in import.names().iter().zip(import.imported()) {
+                source
+                    .provides(scope, &imported.emitted)
+                    .under(&site.path)
+                    .place(at)
+                    .place(0)?;
+            }
+            at += import.span();
+        }
+        Ok(())
+    }
+}
+
+impl Neighbouring for File {
+    fn validate_among(&self, siblings: &crate::Nexus) -> Result<(), Error> {
+        self.check(&Scope {
+            file: self,
+            identity: None,
+            associated: &[],
+            siblings: Some(siblings),
+        })
+    }
+}
+
 impl Validating for File {
     fn validate(&self) -> Result<(), Error> {
         self.check(&Scope {
             file: self,
             identity: None,
             associated: &[],
+            siblings: None,
         })
     }
 }

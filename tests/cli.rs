@@ -148,19 +148,25 @@ fn the_roots_of_a_nexus_are_generated_together_each_into_a_module_of_its_files_n
     let process = std::fs::read_to_string(format!("{directory}/process.rs")).unwrap();
     assert!(process.contains("pub enum Process"));
     assert!(process.contains("pub struct SumProcess"));
-    let unwritten = format!("{directory}/unwritten");
-    let incomplete = generate_all(
+    // A sibling the set does not hold is read from beside the file that
+    // imports it, for its names alone, and is not generated.
+    let partial = format!("{directory}/partial");
+    let argument = generate_all(
         &[
             &format!("{root}/signal.ethos"),
             &format!("{root}/process.ethos"),
         ],
-        &unwritten,
+        &partial,
     );
-    let (success, output) = [incomplete.as_str()].invoke();
-    // Without its memory the Process root names what the set does not declare.
-    assert!(!success, "{output}");
-    assert!(output.contains("Foreign.Add"), "{output}");
-    assert!(!std::path::Path::new(&unwritten).exists());
+    let (success, output) = [argument.as_str()].invoke();
+    assert!(success, "{output}");
+    assert_eq!(
+        output,
+        format!("Generated.[ {partial}/signal.rs {partial}/process.rs ]\n")
+    );
+    let process = std::fs::read_to_string(format!("{partial}/process.rs")).unwrap();
+    assert!(process.contains("super::memory::Add"), "{process}");
+    assert!(!std::path::Path::new(&format!("{partial}/memory.rs")).exists());
 }
 
 #[test]
@@ -169,7 +175,7 @@ fn a_refusal_of_a_nexus_names_the_file_it_lies_in() {
     let signal = directory.write_source("signal", "Signal\n[]\n[ Ask ]\n[ Told ]\n[]\n");
     let process = directory.write_source(
         "process",
-        "Process\n[ x:signal:[ Ask Told ] other:signal:[ Seen ] ]\n[ Ask.{ [] [ Told Seen ] } ]\n[]\n",
+        "Process\n[ signal:[ Ask Told ] :other:signal:[ Seen ] ]\n[ Ask.{ [] [ Told Seen ] } ]\n[]\n",
     );
     let unwritten = format!("{directory}/out");
     let argument = generate_all(&[&signal, &process], &unwritten);
@@ -178,10 +184,68 @@ fn a_refusal_of_a_nexus_names_the_file_it_lies_in() {
     assert_eq!(
         output,
         format!(
-            "Rejected.{{ {process} {{ 3 19 }} Conceptual.{{ [ 1 1 0 1 1 1 ] Foreign.Seen }} }}\n"
+            "Rejected.{{ {process} {{ 3 19 }} Conceptual.{{ [ 1 1 0 1 1 1 ] Ungivable.Seen }} }}\n"
         )
     );
     assert!(!std::path::Path::new(&unwritten).exists());
+}
+
+#[test]
+fn check_reads_the_sibling_a_file_imports_from_beside_it() {
+    let directory = "sibling".scratch();
+    directory.write_source(
+        "signal",
+        "Signal\n[]\n[ Ask ]\n[ Told ]\n[ Total.Integer ]\n",
+    );
+    let library = directory.write_source(
+        "library",
+        "Library\n[ signal:[ Input Total ] ]\n[ Exchange.{ Input Total } ]\n[]\n[]\n",
+    );
+    let argument = check(&library);
+    assert_eq!(
+        [argument.as_str()].invoke(),
+        (true, format!("Checked.[ {library} ]\n"))
+    );
+    // A name the sibling does not have is refused at that name.
+    let unknown =
+        directory.write_source("unknown", "Library\n[ signal:[ Input Sum ] ]\n[]\n[]\n[]\n");
+    let argument = check(&unknown);
+    assert_eq!(
+        [argument.as_str()].invoke(),
+        (
+            false,
+            format!(
+                "Rejected.{{ {unknown} {{ 2 18 }} Conceptual.{{ [ 1 0 0 1 1 ] UnknownName.{{ signal Sum }} }} }}\n"
+            )
+        )
+    );
+}
+
+#[test]
+fn check_refuses_a_sibling_not_beside_the_file() {
+    let directory = "missing-sibling".scratch();
+    let library = directory.write_source(
+        "library",
+        "Library\n[ signal:[ Input Output ] ]\n[ Exchange.{ Input Output } ]\n[]\n[]\n",
+    );
+    let argument = check(&library);
+    assert_eq!(
+        [argument.as_str()].invoke(),
+        (
+            false,
+            format!(
+                "Rejected.{{ {library} {{ 2 3 }} Conceptual.{{ [ 1 0 0 0 ] UnknownNamespace.signal }} }}\n"
+            )
+        )
+    );
+    // A sibling that does not read is rejected as that file.
+    let signal = directory.write_source("signal", "Signal\n[\n");
+    let (success, output) = [argument.as_str()].invoke();
+    assert!(!success);
+    assert!(
+        output.starts_with(&format!("Rejected.{{ {signal} ")),
+        "{output}"
+    );
 }
 
 #[test]
@@ -306,8 +370,9 @@ fn check_refuses_a_capitalized_inner_segment_at_its_name() {
     let directory = "inline-source".scratch();
     let source = directory.write_source(
         "inline-source",
-        // A chained source reads every segment, `std:sync:Mutex`; a
-        // capitalized one, `Sync`, is the refusal, at that segment.
+        // A source opening with a word reads every segment, `std:sync:Mutex`,
+        // before two words are refused; a capitalized one, `Sync`, is the
+        // refusal, at that segment.
         "Library\n[]\n[ Holder.{ std:Sync:Mutex String } ]\n[]\n[]\n",
     );
     let argument = check(&source);

@@ -22,14 +22,14 @@ pub enum Summing {
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub enum Adding {
-    Added(tally::signal::Total),
+    Added(super::signal::Total),
     Refused,
     Unremembered,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
-pub struct Summed(pub tally::signal::Total);
+pub struct Summed(pub super::signal::Total);
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
@@ -51,7 +51,7 @@ pub struct AddendProcess {
 }
 #[rustfmt::skip]
 pub type AddendTaken = core::result::Result<
-    tally::memory::Addition,
+    super::memory::Addition,
     process::Unremembered,
 >;
 #[rustfmt::skip]
@@ -76,14 +76,14 @@ pub enum Gift {
     Addend(Addend),
     Summed(Summed),
     Overflowed,
-    Add(tally::memory::Add),
+    Add(super::memory::Add),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub enum Taken {
     Adding(Adding),
-    Addition(core::result::Result<tally::memory::Addition, process::Unremembered>),
+    Addition(core::result::Result<super::memory::Addition, process::Unremembered>),
 }
 #[rustfmt::skip]
 impl process::Givable for Addend {
@@ -116,12 +116,12 @@ impl core::convert::From<Overflowed> for Gift {
     }
 }
 #[rustfmt::skip]
-impl process::Givable for tally::memory::Add {
-    type Returned = core::result::Result<tally::memory::Addition, process::Unremembered>;
+impl process::Givable for super::memory::Add {
+    type Returned = core::result::Result<super::memory::Addition, process::Unremembered>;
 }
 #[rustfmt::skip]
-impl core::convert::From<tally::memory::Add> for Gift {
-    fn from(gift: tally::memory::Add) -> Gift {
+impl core::convert::From<super::memory::Add> for Gift {
+    fn from(gift: super::memory::Add) -> Gift {
         Gift::Add(gift)
     }
 }

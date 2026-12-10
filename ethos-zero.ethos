@@ -11,8 +11,8 @@
 ;   Process    [ imports ] [ processes ] [ types ]
 ; Files headed Memory or Sema are refused as Renamed.Matrix. Operation is not a root.
 Library
-[ datom_codec:[ Error ]
-  ethos_zero:[ Problem Location ] ]
+[ :datom_codec:[ Error ]
+  :ethos_zero:[ Problem Location ] ]
 [ Query.[ Generate.Generation
           Check.String ]
   Response.[ Generated.⟦ String ⟧
@@ -23,8 +23,8 @@ Library
              Rejected.{ String Location Generation_Error }
              Unwritable.{ String String } ]
   Generation.{ ⟦ String ⟧ String }
-  Generation_Error.[ Structural.protos:Error
+  Generation_Error.[ Structural.:protos:Error
                      Conceptual.{ ⟦ Integer ⟧
-                                  ethos_zero:Problem } ] ]
+                                  :ethos_zero:Problem } ] ]
 []
 []

@@ -2,6 +2,52 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 33.0.0: an import opening with a word is a sibling file
+
+Breaking. An import opening with a colon is a crate, as before:
+`:protos:[ Extent ]`, `:signal_flow:signal:[ Input Output ]`. An import, or a
+source where the type is used, opening with a word is now a sibling: one
+segment, the stem of a file in the importing file's own directory, resolved
+when the file is checked and written `super::<stem>::<Name>`. The chained form
+no longer reads as the rooted one.
+
+- Add the leading colon to every chained crate import and in-place source:
+  `protos:String` becomes `:protos:String`, `signal_flow:[ … ]` becomes
+  `:signal_flow:[ … ]`, `crate:[ … ]` becomes `:crate:[ … ]`, and a field's
+  `Holder.{ custom:Name }` naming a crate becomes `Holder.{ :custom:Name }`.
+  An alias over a crate's name keeps its period, `Topic.:custom:Name`;
+  `Topic:custom:Name` now names the sibling `custom`. The survey of the
+  consumers found 141 imports without the leading colon in 72 files. 6 of them
+  open with the stem of a file beside the importing one and now resolve to
+  that file, written `super::<stem>`: keep each only where the sibling module
+  is meant. The rest name a crate, `crate`, or the importing crate itself, and
+  gain the colon.
+- Inside a Nexus, `<crate>:<module>:[ … ]` becomes `<module>:[ … ]`, and the
+  Library's `<crate>:[ … ]` becomes `<library stem>:[ … ]`. The Nexus no longer
+  infers a namespace from the imports.
+- A module a sibling imports is included under its stem, beside the importing
+  module, since its names are written `super::<stem>::<Name>`:
+  `#[path = "generated/signal.rs"] pub mod signal;`. A module nobody imports,
+  such as the Process root, may still be included under another name,
+  `#[path = "generated/process.rs"] pub mod processes;`.
+- A source opening with more than one word is refused as
+  `UnknownNamespace.<segments>`; a sibling not beside the file as
+  `UnknownNamespace.<stem>`; a name the sibling does not declare or generate as
+  `UnknownName.{ <stem> <Name> }`. `Check` and `Generate` through the CLI read a
+  sibling the query does not name from `<stem>.ethos` beside the importing
+  file. A file actualized from text alone leaves its sibling names unresolved;
+  `Neighbouring::validate_among` resolves them against a `Nexus`.
+
+The reader's `Problem` loses `Namespace` and `Foreign` and gains
+`UnknownNamespace.String` and `UnknownName.{ String String }`
+(`UnknownName_Data`), after `Carrying`; a Process root naming what no sibling
+gives is `Unborn` or `Ungivable`, as anything else it cannot be born of or give.
+`Nexus` gains `beside`, the files read beside the set for their names alone:
+a caller building a `Nexus` adds `beside: Vec::new()`. `Scope` gains
+`siblings`. The pins of protos and datom-codec are unchanged here: their own
+ethos declarations still import without the colon, so the `dependency-ethos`
+check refuses them until they take the colon and are repinned.
+
 ## 32.4.0: open enums
 
 A parenthesis declares an open enum (README, Open enums). No

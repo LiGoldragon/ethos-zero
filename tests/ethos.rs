@@ -17,7 +17,7 @@ fn read(source: &str) -> File {
 
 #[test]
 fn full_library_round_trips_and_generates_named_types_and_traits() {
-    let source = "Library [ std:[ Clonable Sendable Serializable ] ] [ SinkError.[ Closed Full ] Sink.{ String } ] [ Fillable.[ push!{ [ Serializable ] [ Result<Integer SinkError> ] } drain![ ⟦ String ⟧ ] create:[ Self ] ] Streamable.{ [ Fillable ] [ Item<Serializable> ] [ CAPACITY.Integer ] [ next![ Option<Item> ] ] } Processable<[Clonable Sendable] Serializable>.[ process.[ String ] ] ] [ Sink.[ Fillable ] ]";
+    let source = "Library [ :std:[ Clonable Sendable Serializable ] ] [ SinkError.[ Closed Full ] Sink.{ String } ] [ Fillable.[ push!{ [ Serializable ] [ Result<Integer SinkError> ] } drain![ ⟦ String ⟧ ] create:[ Self ] ] Streamable.{ [ Fillable ] [ Item<Serializable> ] [ CAPACITY.Integer ] [ next![ Option<Item> ] ] } Processable<[Clonable Sendable] Serializable>.[ process.[ String ] ] ] [ Sink.[ Fillable ] ]";
     let file = read(source);
     let repeated = read(&file.protosize().textualize());
     assert_eq!(file, repeated);
@@ -49,7 +49,7 @@ fn signal_generates_input_output_and_optional_datom_derives() {
 
 #[test]
 fn memory_has_five_sections_imports_records_changes_answers_and_types() {
-    let file = read("Matrix [ crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []");
+    let file = read("Matrix [ :crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []");
     assert_eq!(file, read(&file.protosize().textualize()));
     assert!(
         Potential::<File>::from("Matrix [] [] []")
@@ -185,7 +185,7 @@ fn self_in_an_emission_or_outcome_is_bound_as_the_enum_it_stands_for() {
 
 #[test]
 fn a_process_root_reads_its_processes_round_trips_and_generates_its_outcome_types() {
-    let source = "Process [ claude_harness:signal:[ Report Reported ] claude_harness:memory:[ Watch RowCount ] claude_harness:emission:[ Follow ] ] [ Report.{ [] [ Reported Watch ] Reporting } Watch.{ [ RowCount ] [ Follow ] Watching } ] [ Reporting.[ Observed Unremembered ] Watching.[ Forgotten Unfollowed ] ]";
+    let source = "Process [ signal:[ Report Reported ] memory:[ Watch RowCount ] emission:[ Follow ] ] [ Report.{ [] [ Reported Watch ] Reporting } Watch.{ [ RowCount ] [ Follow ] Watching } ] [ Reporting.[ Observed Unremembered ] Watching.[ Forgotten Unfollowed ] ]";
     let file = read(source);
     let File::Process(process) = &file else {
         panic!("a file headed Process is a Process");
@@ -531,9 +531,10 @@ fn self_in_a_data_position_is_named_for_the_enclosing_type() {
 
 #[test]
 fn a_sourced_generic_in_a_data_position_reads_and_reprints() {
-    // ethos-zero's own printer emits `external:Vector<String>`; its reader
+    // ethos-zero's own printer emits `:external:Vector<String>`; its reader
     // must take that shape back.
-    let file = read("Library [ external:[ Vector ] ] [ Record.{ external:Vector<String> } ] [] []");
+    let file =
+        read("Library [ :external:[ Vector ] ] [ Record.{ :external:Vector<String> } ] [] []");
     assert_eq!(file, read(&file.protosize().textualize()));
     let generated = match file.generate() {
         Ok(generated) => generated,
@@ -543,27 +544,18 @@ fn a_sourced_generic_in_a_data_position_reads_and_reprints() {
 }
 
 #[test]
-fn inline_imports_use_the_lowercase_source_in_type_and_struct_positions() {
-    let type_declaration = read("Library [] [ Topic.custom:Name ] [] []");
-    let generated = match type_declaration.generate() {
-        Ok(generated) => generated,
-        Err(_) => panic!("a lowercase inline source in a type declaration generates"),
-    };
-    assert!(generated.contains("custom::Name"));
-
-    let struct_position = read("Library [] [ Holder.{ Topic.custom:Name String } ] [] []");
-    let generated = match struct_position.generate() {
-        Ok(generated) => generated,
-        Err(_) => panic!("a lowercase inline source in a struct position generates"),
-    };
-    assert!(generated.contains("custom::Name"));
-
-    let memory_record = read("Matrix [] [ Holder.{ Topic.custom:Name String } ] [] [] []");
-    let generated = match memory_record.generate() {
-        Ok(generated) => generated,
-        Err(_) => panic!("a lowercase inline source in a record field generates"),
-    };
-    assert!(generated.contains("custom::Name"));
+fn a_source_opening_with_a_word_in_type_and_struct_positions_is_a_sibling() {
+    for source in [
+        "Library [] [ Topic.custom:Name ] [] []",
+        "Library [] [ Holder.{ Topic.custom:Name String } ] [] []",
+        "Matrix [] [ Holder.{ Topic.custom:Name String } ] [] [] []",
+    ] {
+        let generated = match read(source).generate() {
+            Ok(generated) => generated,
+            Err(_) => panic!("{source}: a sibling read alone is left unresolved and generates"),
+        };
+        assert!(generated.contains("super::custom::Name"), "{generated}");
+    }
 }
 
 #[test]
@@ -625,33 +617,47 @@ fn rooted_imports_in_the_imports_section_take_every_namespace_segment() {
 }
 
 #[test]
-fn a_chained_import_of_several_segments_generates_as_its_rooted_spelling() {
-    for (chained, rooted, spelled) in [
+fn a_source_of_more_than_one_word_is_an_unknown_namespace() {
+    for (source, written, path) in [
         (
             "Library [ signal_capsule:signal:[ Input Output ] ] [ Record.{ Input ⟦ Output ⟧ } ] [] []",
-            "Library [ :signal_capsule:signal:[ Input Output ] ] [ Record.{ Input ⟦ Output ⟧ } ] [] []",
-            "signal_capsule:signal:[",
+            "signal_capsule:signal",
+            vec![1, 0, 0, 0],
         ),
         (
-            "Library [ flow_ethos:message:Type a:b:c:[ Deep Deeper.Deepest ] ] [ Record.{ Type Deep Deeper } ] [] []",
-            "Library [ :flow_ethos:message:Type :a:b:c:[ Deep Deeper.Deepest ] ] [ Record.{ Type Deep Deeper } ] [] []",
-            "a:b:c:[",
+            "Library [ :flow_ethos:message:Type a:b:c:[ Deep Deeper.Deepest ] ] [ Record.{ Type Deep Deeper } ] [] []",
+            "a:b:c",
+            vec![1, 0, 1, 0],
         ),
         (
-            "Library [] [ Holder.{ std:sync:Mutex<String> Topic.custom:sub:Name } ] [] []",
-            "Library [] [ Holder.{ :std:sync:Mutex<String> Topic:custom:sub:Name } ] [] []",
-            "std:sync:Mutex",
+            "Library [] [ Holder.{ std:sync:Mutex String } ] [] []",
+            "std:sync",
+            vec![1, 1, 0, 1, 0, 0],
+        ),
+        (
+            "Library [] [ Topic:custom:sub:Name ] [] []",
+            "custom:sub",
+            vec![1, 1, 0, 1, 0],
         ),
     ] {
-        let generated = generates(chained);
-        assert_eq!(generated, generates(rooted), "{chained}");
-        // The chained spelling reprints chained.
-        let print = read(chained).protosize().textualize();
-        assert!(print.contains(spelled), "{print}");
-        assert!(!print.contains(&format!(":{spelled}")), "{print}");
+        // It reads, and reprints as it was written.
+        let file = read(source);
+        assert_eq!(file, read(&file.protosize().textualize()), "{source}");
+        match file.generate() {
+            Err(Error::Conceptual(data)) => {
+                assert_eq!(
+                    data.problem,
+                    Problem::UnknownNamespace(written.to_owned()),
+                    "{source}"
+                );
+                assert_eq!(data.integer_vector, path, "{source}");
+            }
+            other => panic!("{source} must be refused: {other:?}"),
+        }
     }
+    // Rooted, the same segments are a crate path.
     let generated = generates(
-        "Library [ signal_capsule:signal:[ Input Output ] ] [ Record.{ Input ⟦ Output ⟧ } ] [] []",
+        "Library [ :signal_capsule:signal:[ Input Output ] ] [ Record.{ Input ⟦ Output ⟧ } ] [] []",
     );
     assert!(
         generated.contains(": signal_capsule::signal::Input"),
@@ -664,24 +670,22 @@ fn a_chained_import_of_several_segments_generates_as_its_rooted_spelling() {
 }
 
 #[test]
-fn a_chained_import_of_one_segment_still_reads() {
-    let chained = generates(
+fn an_import_of_one_word_is_the_module_beside() {
+    let sibling = generates(
         "Library [ protos:[ Textualizable ] external:Handle ] [ Record.{ Handle } ] [] [ Record.[ Textualizable ] ]",
     );
     assert!(
-        chained.contains("pub handle: external::Handle"),
-        "{chained}"
+        sibling.contains("pub handle: super::external::Handle"),
+        "{sibling}"
     );
-    assert_eq!(
-        chained,
-        generates(
-            "Library [ :protos:[ Textualizable ] :external:Handle ] [ Record.{ Handle } ] [] [ Record.[ Textualizable ] ]",
-        )
+    let rooted = generates(
+        "Library [ :protos:[ Textualizable ] :external:Handle ] [ Record.{ Handle } ] [] [ Record.[ Textualizable ] ]",
     );
+    assert!(rooted.contains("pub handle: external::Handle"), "{rooted}");
 }
 
 #[test]
-fn a_chained_import_refuses_a_capitalized_segment_and_places_its_names_below_every_segment() {
+fn an_import_refuses_a_capitalized_segment_and_places_its_names_below_its_segment() {
     for (source, name, path) in [
         (
             "Library [ signal_capsule:Signal:[ Input Output ] ] [] [] []",
@@ -705,23 +709,23 @@ fn a_chained_import_refuses_a_capitalized_segment_and_places_its_names_below_eve
         }
     }
 
-    // `a:b:[ X Y ]` holds its names below both segments.
-    match read("Library [ c:[ Y ] a:b:[ X Y ] ] [] [] []").generate() {
+    // `a:[ X Y ]` holds its names below its segment.
+    match read("Library [ c:[ Y ] a:[ X Y ] ] [] [] []").generate() {
         Err(Error::Conceptual(data)) => {
             assert_eq!(data.problem, Problem::Duplicate("Y".to_owned()));
-            assert_eq!(data.integer_vector, vec![1, 0, 1, 1, 1, 1]);
+            assert_eq!(data.integer_vector, vec![1, 0, 1, 1, 1]);
         }
         other => panic!("a name imported twice is refused: {other:?}"),
     }
 }
 
 #[test]
-fn a_rooted_import_inline_in_an_alias_puts_the_colon_where_the_period_was() {
+fn a_sibling_inline_in_an_alias_puts_the_colon_where_the_period_was() {
     let generated = generates(
-        "Library [] [ Topic:custom:Name Nested:flow_ethos:message:Type Listed:external:sub:Vector<String> ] [] []",
+        "Library [] [ Topic:custom:Name Nested.:flow_ethos:message:Type Listed.:external:sub:Vector<String> ] [] []",
     );
     assert!(
-        generated.contains("pub struct Topic(pub custom::Name);"),
+        generated.contains("pub struct Topic(pub super::custom::Name);"),
         "{generated}"
     );
     assert!(
@@ -732,11 +736,16 @@ fn a_rooted_import_inline_in_an_alias_puts_the_colon_where_the_period_was() {
         generated.contains("pub struct Listed(pub external::sub::Vector<alloc::string::String>);"),
         "{generated}"
     );
+    // The sibling prints with the colon, the crate with the period before its own.
+    let print = read("Library [] [ Topic.custom:Name Nested.:flow_ethos:message:Type ] [] []")
+        .protosize()
+        .textualize();
+    assert!(print.contains("Topic:custom:Name"), "{print}");
+    assert!(print.contains("Nested.:flow_ethos:message:Type"), "{print}");
 
-    let in_place =
-        generates("Library [] [ Holder.{ Topic:flow_ethos:message:Type String } ] [] []");
+    let in_place = generates("Library [] [ Holder.{ Topic:custom:Name String } ] [] []");
     assert!(
-        in_place.contains("pub struct Topic(pub flow_ethos::message::Type);"),
+        in_place.contains("pub struct Topic(pub super::custom::Name);"),
         "{in_place}"
     );
     assert!(in_place.contains("pub topic: Topic"), "{in_place}");
@@ -966,7 +975,7 @@ fn a_bare_variant_named_as_an_imported_type_carries_it() {
 
 #[test]
 fn a_field_is_named_for_its_type_alone_never_its_namespace() {
-    let rust = "Library [ nexus:[ ConfigurationState ] signal_orchestrate:[ OrchestrateNexusConfiguration ] ] [ StoredMetadata.{ ConfigurationState<OrchestrateNexusConfiguration> } Errors.{ :a:Error :b:sub:Error } Sourced.{ :flow_ethos:message:Type external:Vector<String> } ] [] []".compact();
+    let rust = "Library [ :nexus:[ ConfigurationState ] :signal_orchestrate:[ OrchestrateNexusConfiguration ] ] [ StoredMetadata.{ ConfigurationState<OrchestrateNexusConfiguration> } Errors.{ :a:Error :b:sub:Error } Sourced.{ :flow_ethos:message:Type :external:Vector<String> } ] [] []".compact();
     assert!(
         rust.contains("puborchestrate_nexus_configuration_configuration_state:nexus::ConfigurationState<signal_orchestrate::OrchestrateNexusConfiguration,>"),
         "{rust}"
@@ -1206,7 +1215,7 @@ fn meaning_is_resolved_only_when_declared_or_imported() {
             && declared.contains("pubstructNote{pubmeaning:Meaning,}"),
         "{declared}"
     );
-    let imported = "Library [ custom:Meaning ] [ Note.{ Meaning } ] [] []".compact();
+    let imported = "Library [ :custom:Meaning ] [ Note.{ Meaning } ] [] []".compact();
     assert!(
         imported.contains("pubstructNote{pubmeaning:custom::Meaning,}"),
         "{imported}"
@@ -1385,7 +1394,7 @@ fn an_empty_yield_returns_nothing_for_every_receiver() {
 #[test]
 fn an_empty_yield_takes_a_trait_input_as_a_parameter() {
     let rust =
-        "Library [ harness:Event ] [] [ Transitionable.[ after!{ [ Event ] [] } ] ] []".compact();
+        "Library [ :harness:Event ] [] [ Transitionable.[ after!{ [ Event ] [] } ] ] []".compact();
     assert!(
         rust.contains("pubtraitTransitionable{fnafter<N:harness::Event>(&mutself,input:N);}"),
         "{rust}"
@@ -1432,7 +1441,7 @@ fn a_trait_in_an_input_becomes_a_parameter_bounded_by_it() {
 
 #[test]
 fn each_trait_in_the_inputs_takes_its_own_parameter() {
-    let rust = "Library [ protos:Textualizable ] [] [ Joinable.[ join!{ [ Textualizable Textualizable Self ] [ Integer ] } ] ] []".compact();
+    let rust = "Library [ :protos:Textualizable ] [] [ Joinable.[ join!{ [ Textualizable Textualizable Self ] [ Integer ] } ] ] []".compact();
     assert!(
         rust.contains("fnjoin<N:protos::Textualizable,O:protos::Textualizable>(&mutself,input_0:N,input_1:O,input_2:Self,)->i64whereSelf:Sized;"),
         "{rust}"
@@ -1456,7 +1465,7 @@ fn a_trait_the_head_already_binds_stays_the_associated_type() {
 
 #[test]
 fn self_and_the_traits_own_parameters_stay_as_they_are() {
-    let rust = "Library [ serde:Serializable ] [] [ Processable<Serializable>.[ process.{ [ Serializable Self ] [ Self ] } ] ] []".compact();
+    let rust = "Library [ :serde:Serializable ] [] [ Processable<Serializable>.[ process.{ [ Serializable Self ] [ Self ] } ] ] []".compact();
     assert!(
         rust.contains("fnprocess(&self,input_0:A,input_1:Self)->SelfwhereSelf:Sized;"),
         "{rust}"
@@ -1730,9 +1739,8 @@ fn white_vectors_generate_nested_rust_vectors_and_legacy_spelling_is_refused() {
 #[test]
 fn the_protos_builtin_vector_with_angles_is_refused() {
     for source in [
-        "Library [] [ Alias.protos:Vector<String> ] [] []",
         "Library [] [ Alias.:protos:Vector<String> ] [] []",
-        "Library [ protos:Vector ] [ Alias.Vector<String> ] [] []",
+        "Library [ :protos:Vector ] [ Alias.Vector<String> ] [] []",
     ] {
         assert_eq!(
             source.refusal().1,
@@ -1744,7 +1752,7 @@ fn the_protos_builtin_vector_with_angles_is_refused() {
 
 #[test]
 fn white_vectors_keep_their_meaning_when_the_legacy_name_is_imported() {
-    let rust = "Library [ external:Vector ] [ External.Vector<String> BuiltIn.⟦ String ⟧ ] [] []"
+    let rust = "Library [ :external:Vector ] [ External.Vector<String> BuiltIn.⟦ String ⟧ ] [] []"
         .compact();
     assert!(
         rust.contains("pubstructExternal(pubexternal::Vector<alloc::string::String>)"),

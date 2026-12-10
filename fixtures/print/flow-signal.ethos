@@ -1,5 +1,5 @@
 Signal
-[ flow:[ FlowId Voice Event ] ]
+[ :flow:[ FlowId Voice Event ] ]
 [ Launch.{ Voice
            Brief.String }
   Report.{ FlowId Event } ]

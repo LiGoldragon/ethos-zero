@@ -1,9 +1,9 @@
 ; The errors the ethos reader raises: structural, from the protos reading, or conceptual, at a path;
 ; and where an error lies in the source text, its line and column counted from one.
 Library
-[ protos:[ Extent Separator ] ]
+[ :protos:[ Extent Separator ] ]
 [ Structural_Error.{ Extent
-                     protos:Problem }
+                     :protos:Problem }
   Error.[ Structural.Structural_Error
           Conceptual.{ ⟦ Integer ⟧ Problem } ]
   Problem.[ Root
@@ -26,11 +26,11 @@ Library
             Unpaired.String
             TooFewVariants.String
             Placement.String
-            Foreign.String
             Unborn.String
             Ungivable.String
-            Namespace.String
-            Carrying.String ]
+            Carrying.String
+            UnknownNamespace.String
+            UnknownName.{ String String } ]
   Form.[ File Section Import Name Declaration Variant Reference Constraint Trait Capability Constant Association Process ]
   Location.{ Line Column }
   Line.Integer

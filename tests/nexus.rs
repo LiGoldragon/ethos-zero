@@ -3,7 +3,8 @@
 //! them, read from the roots it names.
 
 use ethos_zero::{
-    Actualizing, Assembling, Error, File, Module, Nexus, Potential, Problem, Verifying,
+    Actualizing, Assembling, Error, File, Module, Nexus, Potential, Problem, UnknownName_Data,
+    Validating, Verifying,
 };
 
 /// The root files of a fixture Nexus, as the CLI reads them: each module named for its file.
@@ -27,7 +28,10 @@ fn fixture(name: &str) -> Nexus {
         };
         modules.push(Module { stem, file });
     }
-    Nexus { modules }
+    Nexus {
+        modules,
+        beside: vec![],
+    }
 }
 
 /// A Nexus written in place: each module as its stem and its text.
@@ -43,7 +47,10 @@ fn nexus(modules: &[(&str, &str)]) -> Nexus {
             file,
         });
     }
-    Nexus { modules: read }
+    Nexus {
+        modules: read,
+        beside: vec![],
+    }
 }
 
 /// What a Nexus is refused as: the place of the module, the path and the problem.
@@ -97,6 +104,7 @@ fn every_module_of_a_nexus_is_generated_under_its_file_name() {
 fn a_root_alone_generates_as_it_always_did() {
     let alone = Nexus {
         modules: vec![fixture("tally").modules.remove(2)],
+        beside: vec![],
     };
     assert_eq!(alone.modules[0].stem, "signal");
     let rust = generated(&alone, "signal");
@@ -108,7 +116,7 @@ fn a_root_alone_generates_as_it_always_did() {
 fn the_process_root_of_the_tally_nexus_generates_its_positions_and_its_enums() {
     let rust = squeezed(&generated(&fixture("tally"), "process"));
     // The things given that the module makes: an output over what it carries, and an output that carries nothing.
-    assert!(rust.contains("pubstructSummed(pubtally::signal::Total);"));
+    assert!(rust.contains("pubstructSummed(pubsuper::signal::Total);"));
     assert!(rust.contains("pubstructOverflowed{}"));
     // A process born of a call holds its caller and the input; one born of a process, what its root writes.
     assert!(rust.contains(
@@ -118,19 +126,19 @@ fn the_process_root_of_the_tally_nexus_generates_its_positions_and_its_enums() {
     // R2: where one kind of thing returns, what a process takes is that type, bare.
     assert!(rust.contains("pubtypeSumTaken=Adding;"));
     assert!(rust.contains(
-        "pubtypeAddendTaken=core::result::Result<tally::memory::Addition,process::Unremembered>;"
+        "pubtypeAddendTaken=core::result::Result<super::memory::Addition,process::Unremembered>;"
     ));
-    assert!(rust.contains("pubenumTaken{Adding(Adding),Addition(core::result::Result<tally::memory::Addition,process::Unremembered>),}"));
+    assert!(rust.contains("pubenumTaken{Adding(Adding),Addition(core::result::Result<super::memory::Addition,process::Unremembered>),}"));
     // The enums over the processes; an output that carries nothing is a bare variant of Gift.
     assert!(rust.contains("pubenumProcess{Sum(SumProcess),Addend(AddendProcess),}"));
     assert!(rust.contains("pubenumOutcome{Sum(Summing),Addend(Adding),Unwound,}"));
     assert!(rust.contains(
-        "pubenumGift{Addend(Addend),Summed(Summed),Overflowed,Add(tally::memory::Add),}"
+        "pubenumGift{Addend(Addend),Summed(Summed),Overflowed,Add(super::memory::Add),}"
     ));
     // Each thing given says what returns for it.
     assert!(rust.contains("implprocess::GivableforAddend{typeReturned=Adding;}"));
     assert!(rust.contains(
-        "implprocess::Givablefortally::memory::Add{typeReturned=core::result::Result<tally::memory::Addition,process::Unremembered>;}"
+        "implprocess::Givableforsuper::memory::Add{typeReturned=core::result::Result<super::memory::Addition,process::Unremembered>;}"
     ));
     assert!(rust.contains("implprocess::GivableforOverflowed{typeReturned=();}"));
     assert!(rust.contains(
@@ -153,31 +161,31 @@ fn a_process_born_of_a_call_is_owned_by_the_signal_process_and_one_born_of_a_rec
 fn a_record_of_an_imported_type_is_a_record_and_a_change_returns_its_answer_or_unremembered() {
     let rust = squeezed(&generated(&fixture("claude-harness"), "process"));
     // A record kept returns the standard Answer.
-    assert!(rust.contains(
-        "implprocess::Givableforclaude_harness::memory::Watch{typeReturned=process::Answer;}"
-    ));
+    assert!(
+        rust.contains("implprocess::Givableforsuper::memory::Watch{typeReturned=process::Answer;}")
+    );
     // A change returns the Result of its answer or Unremembered, as an emission returns the Result of its outcome or Unobserved.
     assert!(rust.contains(
-        "implprocess::Givableforclaude_harness::memory::Observe{typeReturned=core::result::Result<claude_harness::memory::Observation,process::Unremembered>;}"
+        "implprocess::Givableforsuper::memory::Observe{typeReturned=core::result::Result<super::memory::Observation,process::Unremembered>;}"
     ));
     assert!(rust.contains(
-        "implprocess::Givableforclaude_harness::emission::Follow_Data{typeReturned=core::result::Result<claude_harness::emission::Following_Data,process::Unobserved>;}"
+        "implprocess::Givableforsuper::emission::Follow_Data{typeReturned=core::result::Result<super::emission::Following_Data,process::Unobserved>;}"
     ));
     // Where two kinds return to a process, its Taken is an enum of them, named for what each returns.
     assert!(rust.contains(
-        "pubenumReportTaken{Answer(process::Answer),Observation(core::result::Result<claude_harness::memory::Observation,process::Unremembered>),}"
+        "pubenumReportTaken{Answer(process::Answer),Observation(core::result::Result<super::memory::Observation,process::Unremembered>),}"
     ));
     // Where one kind returns, bare.
     assert!(rust.contains(
-        "pubtypeSubscribeTaken=core::result::Result<claude_harness::memory::Recollection,process::Unremembered>;"
+        "pubtypeSubscribeTaken=core::result::Result<super::memory::Recollection,process::Unremembered>;"
     ));
     assert!(rust.contains("pubtypeConfigureTaken=process::Answer;"));
     // A process born of a record holds the record's fields and what is configured into it.
     assert!(rust.contains(
-        "pubstructWatchProcess{pubflow_id:flow::FlowId,pubfile_path:harness::FilePath,pubread_from:claude_harness::ReadFrom,pubrow_count:claude_harness::RowCount,}"
+        "pubstructWatchProcess{pubflow_id:flow::FlowId,pubfile_path:harness::FilePath,pubread_from:super::library::ReadFrom,pubrow_count:super::library::RowCount,}"
     ));
     assert!(rust.contains(
-        "pubstructPrepareProcess{pubcaller:process::Caller,pubhook_client_option:core::option::Option<claude_harness::meta::HookClient>,pubhooks:claude_harness::meta::Hooks,}"
+        "pubstructPrepareProcess{pubcaller:process::Caller,pubhook_client_option:core::option::Option<super::meta::HookClient>,pubhooks:super::meta::Hooks,}"
     ));
 }
 
@@ -199,32 +207,133 @@ fn the_process_enum_dispatches_each_begin_and_take_to_the_body_of_its_process() 
 }
 
 #[test]
-fn the_namespace_is_the_one_every_import_of_the_roots_lands_in() {
-    // Two namespaces that both land are two Nexuses in one set.
-    let both = nexus(&[
+fn a_name_imported_from_a_sibling_is_written_from_the_module_beside() {
+    let tally = fixture("tally");
+    let memory = squeezed(&generated(&tally, "memory"));
+    assert!(memory.contains("pubstructTally{pubtotal:super::signal::Total,"));
+    assert!(memory.contains("Added(super::signal::Total)"));
+    // A name the sibling's root generates, its Input, is one it gives.
+    let input = nexus(&[
         ("signal", "Signal [] [ Ask ] [ Told ] []"),
         (
-            "process",
-            "Process [ a:signal:[ Ask ] b:signal:[ Told ] ] [ Ask.{ [] [ Told ] } ] []",
+            "library",
+            "Library [ signal:[ Input Output ] ] [ Exchange.{ Input Output } ] [] []",
         ),
     ]);
-    let (module, path, problem) = refused(&both);
-    assert_eq!((module, path), (0, vec![1, 0]));
-    assert_eq!(problem, Problem::Namespace("b".to_owned()));
+    assert!(squeezed(&generated(&input, "library")).contains(
+        "pubstructExchange{pubinput:super::signal::Input,puboutput:super::signal::Output,}"
+    ));
 }
 
 #[test]
-fn what_a_process_names_that_the_nexus_does_not_declare_is_foreign() {
+fn a_sibling_named_where_the_type_is_used_is_resolved_too() {
+    let signal = ("signal", "Signal [] [ Ask ] [ Told ] [ Total.Integer ]");
+    let used = nexus(&[
+        signal,
+        (
+            "library",
+            "Library [] [ Topic:signal:Total Holder.{ signal:Total String } ] [] []",
+        ),
+    ]);
+    let rust = squeezed(&generated(&used, "library"));
+    assert!(rust.contains("pubstructTopic(pubsuper::signal::Total);"));
+    assert!(rust.contains("pubstructHolder{pubtotal:super::signal::Total,"));
+    let unknown = nexus(&[
+        signal,
+        (
+            "library",
+            "Library [] [ Holder.{ signal:Sum String } ] [] []",
+        ),
+    ]);
+    let (module, path, problem) = refused(&unknown);
+    assert_eq!((module, path), (1, vec![1, 1, 0, 1, 0, 1]));
+    assert_eq!(
+        problem,
+        Problem::UnknownName(UnknownName_Data {
+            first_string: "signal".to_owned(),
+            second_string: "Sum".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn an_import_from_no_file_beside_is_an_unknown_namespace() {
+    let unknown = nexus(&[
+        ("signal", "Signal [] [ Ask ] [ Told ] []"),
+        (
+            "process",
+            "Process [ signal:[ Ask Told ] other:[ Seen ] ] [ Ask.{ [] [ Told ] } ] []",
+        ),
+    ]);
+    let (module, path, problem) = refused(&unknown);
+    assert_eq!((module, path), (1, vec![1, 0, 1, 0]));
+    assert_eq!(problem, Problem::UnknownNamespace("other".to_owned()));
+}
+
+#[test]
+fn a_name_the_sibling_does_not_have_is_an_unknown_name() {
+    let unknown = nexus(&[
+        ("signal", "Signal [] [ Ask ] [ Told ] []"),
+        (
+            "process",
+            "Process [ signal:[ Ask Told Textualisable ] ] [ Ask.{ [] [ Told ] } ] []",
+        ),
+    ]);
+    let (module, path, problem) = refused(&unknown);
+    assert_eq!((module, path), (1, vec![1, 0, 0, 1, 2]));
+    assert_eq!(
+        problem,
+        Problem::UnknownName(UnknownName_Data {
+            first_string: "signal".to_owned(),
+            second_string: "Textualisable".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn an_import_of_two_words_is_refused_even_read_alone() {
+    let source = "Process [ tally:signal:[ Ask ] ] [] []";
+    let chained = nexus(&[
+        ("signal", "Signal [] [ Ask ] [ Told ] []"),
+        ("process", source),
+    ]);
+    let (module, path, problem) = refused(&chained);
+    assert_eq!((module, path), (1, vec![1, 0, 0, 0]));
+    assert_eq!(
+        problem,
+        Problem::UnknownNamespace("tally:signal".to_owned())
+    );
+    // Read from text alone, with no file beside it, the refusal is the same.
+    let file = Potential::<File>::from(source).actualize().unwrap();
+    match file.validate() {
+        Err(Error::Conceptual(data)) => {
+            assert_eq!(data.integer_vector, vec![1, 0, 0, 0]);
+            assert_eq!(
+                data.problem,
+                Problem::UnknownNamespace("tally:signal".to_owned())
+            );
+        }
+        other => panic!("two words are refused: {other:?}"),
+    }
+    // A sibling of one word read alone is left unresolved.
+    let alone = Potential::<File>::from("Process [ other:[ Seen ] ] [] []")
+        .actualize()
+        .unwrap();
+    assert!(alone.validate().is_ok());
+}
+
+#[test]
+fn what_a_process_names_from_a_crate_is_not_the_nexus_to_give() {
     let foreign = nexus(&[
         ("signal", "Signal [] [ Ask ] [ Told ] []"),
         (
             "process",
-            "Process [ x:signal:[ Ask Told ] other:signal:[ Seen ] ] [ Ask.{ [] [ Told Seen ] } ] []",
+            "Process [ signal:[ Ask Told ] :other:signal:[ Seen ] ] [ Ask.{ [] [ Told Seen ] } ] []",
         ),
     ]);
     let (module, path, problem) = refused(&foreign);
     assert_eq!((module, path), (1, vec![1, 1, 0, 1, 1, 1]));
-    assert_eq!(problem, Problem::Foreign("Seen".to_owned()));
+    assert_eq!(problem, Problem::Ungivable("Seen".to_owned()));
 }
 
 #[test]
@@ -233,7 +342,7 @@ fn a_process_is_born_of_an_input_or_a_record_or_a_process_that_gives_it() {
         ("signal", "Signal [] [ Ask ] [ Told ] []"),
         (
             "process",
-            "Process [ x:signal:[ Ask Told ] ] [ Told.{ [] [] } ] []",
+            "Process [ signal:[ Ask Told ] ] [ Told.{ [] [] } ] []",
         ),
     ]);
     let (_, path, problem) = refused(&unborn);
@@ -247,7 +356,7 @@ fn what_cannot_leave_a_process_is_ungivable() {
         ("signal", "Signal [] [ Ask Tell ] [ Told Said ] []"),
         (
             "process",
-            "Process [ x:signal:[ Ask Tell Told ] ] [ Ask.{ [] [ Tell Told ] } ] []",
+            "Process [ signal:[ Ask Tell Told ] ] [ Ask.{ [] [ Tell Told ] } ] []",
         ),
     ]);
     let (_, path, problem) = refused(&ungivable);
@@ -273,11 +382,11 @@ fn two_kinds_of_return_under_one_name_are_refused() {
         ("signal", "Signal [] [ Ask ] [ Told ] []"),
         (
             "memory",
-            "Matrix [ process:[ Answer ] ] [ Note.Integer ] [ Add.Integer ] [ Answer ] []",
+            "Matrix [ :process:[ Answer ] ] [ Note.Integer ] [ Add.Integer ] [ Answer ] []",
         ),
         (
             "process",
-            "Process [ x:signal:[ Ask ] x:memory:[ Note Add ] ] [ Ask.{ [] [ Note Add ] } ] []",
+            "Process [ signal:[ Ask ] memory:[ Note Add ] ] [ Ask.{ [] [ Note Add ] } ] []",
         ),
     ]);
     let (module, path, problem) = refused(&twice);
@@ -326,11 +435,11 @@ fn imported_payloads() -> Nexus {
         ),
         (
             "memory",
-            "Matrix [ app:signal:[ Changed Noted.Marked Plain ] ] [ Held.{ Changed ⟦ Changed ⟧ Option<Changed> Noted Plain } Latest.Changed ] [] [] []",
+            "Matrix [ signal:[ Changed Noted.Marked Plain ] ] [ Held.{ Changed ⟦ Changed ⟧ Option<Changed> Noted Plain } Latest.Changed ] [] [] []",
         ),
         (
             "process",
-            "Process [ app:signal:[ Ask Changed ] app:memory:[ Held ] ] [ Ask.{ [ Changed ] [ Changed ] } Held.{ [] [ Changed ] } ] []",
+            "Process [ signal:[ Ask Changed ] memory:[ Held ] ] [ Ask.{ [ Changed ] [ Changed ] } Held.{ [] [ Changed ] } ] []",
         ),
     ])
 }
@@ -340,23 +449,23 @@ fn an_imported_name_that_declares_its_payload_in_place_is_written_as_the_payload
     let rust = squeezed(&generated(&imported_payloads(), "memory"));
     // A field, a vector and an option each write the payload's derived name.
     assert!(rust.contains(
-        "pubstructHeld{pubchanged:app::signal::Changed_Data,pubchanged_vector:alloc::vec::Vec<app::signal::Changed_Data>,pubchanged_option:core::option::Option<app::signal::Changed_Data>,"
+        "pubstructHeld{pubchanged:super::signal::Changed_Data,pubchanged_vector:alloc::vec::Vec<super::signal::Changed_Data>,pubchanged_option:core::option::Option<super::signal::Changed_Data>,"
     ));
     // A newtype too.
-    assert!(rust.contains("pubstructLatest(pubapp::signal::Changed_Data);"));
+    assert!(rust.contains("pubstructLatest(pubsuper::signal::Changed_Data);"));
     // An aliased enum keeps the authored field name, and a declared type keeps its Rust name.
-    assert!(rust.contains("pubnoted:app::signal::Marked_Data,pubplain:app::signal::Plain,"));
-    assert!(!rust.contains("app::signal::Changed,"));
-    assert!(!rust.contains("app::signal::Changed>"));
+    assert!(rust.contains("pubnoted:super::signal::Marked_Data,pubplain:super::signal::Plain,"));
+    assert!(!rust.contains("super::signal::Changed,"));
+    assert!(!rust.contains("super::signal::Changed>"));
 }
 
 #[test]
 fn a_record_held_from_the_process_root_writes_the_payload_its_name_resolved_to() {
     let rust = squeezed(&generated(&imported_payloads(), "process"));
-    assert!(rust.contains("pubstructHeldProcess{pubchanged:app::signal::Changed_Data,"));
+    assert!(rust.contains("pubstructHeldProcess{pubchanged:super::signal::Changed_Data,"));
     assert!(rust.contains(
-        "pubstructAskProcess{pubcaller:process::Caller,pubchanged:app::signal::Changed_Data,"
+        "pubstructAskProcess{pubcaller:process::Caller,pubchanged:super::signal::Changed_Data,"
     ));
-    assert!(rust.contains("Changed(app::signal::Changed_Data)"));
-    assert!(!rust.contains("app::signal::Changed,"));
+    assert!(rust.contains("Changed(super::signal::Changed_Data)"));
+    assert!(!rust.contains("super::signal::Changed,"));
 }

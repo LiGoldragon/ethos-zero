@@ -1,8 +1,8 @@
 ; What the Claude Harness Nexus sends where it has no Signal contract.
 Emission
-[ harness:[ FilePath Tokens ]
-  claude_harness:[ Offset ReadFrom RowCount ]
-  claude_harness:meta:[ Hooks HookClient ] ]
+[ :harness:[ FilePath Tokens ]
+  library:[ Offset ReadFrom RowCount ]
+  meta:[ Hooks HookClient ] ]
 [ Follow.{ FilePath ReadFrom RowCount }
   Install.{ HookClient Hooks } ]
 [ Following.{ ⟦ Row ⟧ Offset }

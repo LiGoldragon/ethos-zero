@@ -21,15 +21,15 @@ pub enum Row {
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct Follow_Data {
     pub file_path: harness::FilePath,
-    pub read_from: claude_harness::ReadFrom,
-    pub row_count: claude_harness::RowCount,
+    pub read_from: super::library::ReadFrom,
+    pub row_count: super::library::RowCount,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct Install_Data {
-    pub hook_client: claude_harness::meta::HookClient,
-    pub hooks: claude_harness::meta::Hooks,
+    pub hook_client: super::meta::HookClient,
+    pub hooks: super::meta::Hooks,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -43,7 +43,7 @@ pub enum Emission {
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct Following_Data {
     pub row_vector: alloc::vec::Vec<Row>,
-    pub offset: claude_harness::Offset,
+    pub offset: super::library::Offset,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

@@ -81,9 +81,9 @@ fn a_one_line_layout_expands_to_the_canonical_print() {
 #[test]
 fn leaves_stay_on_one_line_and_angles_stay_tight() {
     assert_eq!(
-        "Matrix [ crate:[ Handle ] ] [ Pair.{ Vector<Option<String>> Result<String Integer> } ] [] [] []"
+        "Matrix [ handle:[ Handle ] ] [ Pair.{ Vector<Option<String>> Result<String Integer> } ] [] [] []"
             .reprint(),
-        "Matrix\n[ crate:[ Handle ] ]\n[ Pair.{ Vector<Option<String>> Result<String Integer> } ]\n[]\n[]\n[]\n"
+        "Matrix\n[ handle:[ Handle ] ]\n[ Pair.{ Vector<Option<String>> Result<String Integer> } ]\n[]\n[]\n[]\n"
     );
 }
 
@@ -196,9 +196,9 @@ fn white_vectors_round_trip_in_mixed_type_positions() {
 fn valid_builtin_and_external_vectors_keep_their_own_forms_in_print() {
     for source in [
         "Library [] [ Alias.⟦ ⟦ String ⟧ ⟧ ] [] []",
-        "Library [ protos:Vector ] [ Alias.⟦ String ⟧ ] [] []",
-        "Library [ external:Vector ] [ Alias.Vector<⟦ String ⟧> ] [] []",
-        "Library [] [ Alias.external:Vector<⟦ String ⟧> ] [] []",
+        "Library [ :protos:Vector ] [ Alias.⟦ String ⟧ ] [] []",
+        "Library [ :external:Vector ] [ Alias.Vector<⟦ String ⟧> ] [] []",
+        "Library [] [ Alias.:external:Vector<⟦ String ⟧> ] [] []",
     ] {
         let original = Potential::<File>::from(source).actualize().unwrap();
         let printed = original.print();
