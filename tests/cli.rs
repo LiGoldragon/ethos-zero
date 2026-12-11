@@ -271,6 +271,84 @@ fn check(source: &str) -> String {
     format!("Check.{}", opaque(source))
 }
 
+fn verify(sources: &[&str]) -> String {
+    let written: Vec<_> = sources.iter().map(|source| opaque(source)).collect();
+    format!("Verify.[ {} ]", written.join(" "))
+}
+
+#[test]
+fn verify_answers_the_paths_of_a_nexus_of_two_libraries_in_input_order_and_writes_nothing() {
+    let directory = "verify-libraries".scratch();
+    // Not beside the importer: the import only resolves through the supplied set.
+    let first_directory = format!("{directory}/first");
+    let second_directory = format!("{directory}/second");
+    let first = first_directory.write_source("first", "Library\n[]\n[ Name.String ]\n[]\n[]\n");
+    let second = second_directory.write_source(
+        "second",
+        "Library\n[ first:[ Name ] ]\n[ Wrapper.{ Name } ]\n[]\n[]\n",
+    );
+    for sources in [[&first, &second], [&second, &first]] {
+        let argument = verify(&sources.map(String::as_str));
+        assert_eq!(
+            [argument.as_str()].invoke(),
+            (
+                true,
+                format!("Verified.[ {} {} ]\n", sources[0], sources[1])
+            )
+        );
+    }
+    for path in [&first_directory, &second_directory] {
+        assert_eq!(std::fs::read_dir(path).unwrap().count(), 1);
+    }
+}
+
+#[test]
+fn verify_refuses_two_files_of_one_stem_which_two_checks_cannot_see() {
+    let first_directory = "verify-stems-first".scratch();
+    let second_directory = "verify-stems-second".scratch();
+    let first = first_directory.write_source("library", "Library [] [ First.String ] [] []");
+    let second = second_directory.write_source("library", "Library [] [ Second.Integer ] [] []");
+    for source in [&first, &second] {
+        let argument = check(source);
+        assert_eq!(
+            [argument.as_str()].invoke(),
+            (true, format!("Checked.[ {source} ]\n"))
+        );
+    }
+    let argument = verify(&[&first, &second]);
+    assert_eq!(
+        [argument.as_str()].invoke(),
+        (
+            false,
+            format!("Rejected.{{ {second} {{ 1 1 }} Conceptual.{{ [ 0 ] Duplicate.library }} }}\n")
+        )
+    );
+    assert_eq!(std::fs::read_dir(&first_directory).unwrap().count(), 1);
+    assert_eq!(std::fs::read_dir(&second_directory).unwrap().count(), 1);
+}
+
+#[test]
+fn verify_refuses_a_second_process_root() {
+    let directory = "verify-processes".scratch();
+    let first = directory.write_source("first", "Process\n[]\n[]\n[]\n");
+    let second = directory.write_source("second", "Process\n[]\n[]\n[]\n");
+    for source in [&first, &second] {
+        let argument = check(source);
+        assert_eq!(
+            [argument.as_str()].invoke(),
+            (true, format!("Checked.[ {source} ]\n"))
+        );
+    }
+    let argument = verify(&[&first, &second]);
+    let (success, output) = [argument.as_str()].invoke();
+    assert!(!success);
+    assert!(
+        output.starts_with(&format!("Rejected.{{ {second} "))
+            && output.contains("Duplicate.second"),
+        "{output}"
+    );
+}
+
 #[test]
 fn a_bad_ethos_file_is_rejected_at_its_line_and_column_and_nothing_is_written() {
     let directory = "erroneous".scratch();

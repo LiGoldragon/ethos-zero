@@ -428,8 +428,8 @@ segment, and a name it does not give as `UnknownName.{ <stem> <Name> }` at that
 name, `UnknownName.{ signal Textualisable }`; a name imported twice is a
 `Duplicate`. A source opening with a word of more than one segment,
 `tally:signal:[ Total ]`, is refused as `UnknownNamespace.«tally:signal»` even
-read alone. In a Nexus the sibling is the module of that stem; `Check` and
-`Generate` through the CLI read a sibling the set does not hold from
+read alone. In a Nexus the sibling is the module of that stem; `Check`, `Verify`
+and `Generate` through the CLI read a sibling the set does not hold from
 `<stem>.ethos` beside the file that imports it, for its names alone. A file
 actualized from text alone (`Potential<File>`) has no directory: `validate`
 and `generate` leave its sibling names unresolved, and `validate_among`
@@ -663,6 +663,8 @@ structure; it does not textualize and parse the result again.
 ```
 ethos-zero 'Generate.{ [ /abs/signal.ethos /abs/memory.ethos /abs/process.ethos ] /abs/out-dir }'
 # -> Generated.[ /abs/out-dir/signal.rs /abs/out-dir/memory.rs /abs/out-dir/process.rs ]
+ethos-zero 'Verify.[ /abs/signal.ethos /abs/memory.ethos /abs/process.ethos ]'
+# -> Verified.[ /abs/signal.ethos /abs/memory.ethos /abs/process.ethos ]
 ethos-zero 'Check./abs/file.ethos'
 # -> Checked.[ /abs/file.ethos ]
 # -> Rejected.{ /abs/file.ethos { 4 19 } Conceptual.{ [ 1 1 0 1 1 ] Undeclared.Bogus } }
@@ -672,15 +674,20 @@ ethos-zero 'Check./abs/other.ethos'
 
 `Generate` takes the root files of one directory together and writes a module
 for each, named for its file stem with `.rs`, in the order the files were given.
-`Check` validates exactly one file and writes nothing. A sibling a file imports
-that the query does not name is read from `<stem>.ethos` beside that file, for
-its names alone, and neither checked whole nor written; a sibling that is not
-there is `UnknownNamespace.<stem>`, and one that does not read is rejected
-naming its own file. Check several files with
-separate calls, not a vector; the `Checked` reply keeps its existing vector
-shape. A rejection from either query names the file, the line and column of the
-error (counted from one), and the error. A rejected `Generate` creates no
-directory.
+`Verify` takes the same root files of one Nexus and reads them exactly as
+`Generate` does, then verifies the Nexus once, as `Generate` does before it
+assembles: duplicate stems, the one Process root, the Process `describe` and
+the siblings across the set. It assembles and writes nothing, takes no
+directory, and answers `Verified` with the paths in the order given, or the
+same `Rejected` naming the failing file. `Check` validates exactly one file,
+deliberately, and writes nothing. A sibling a file imports that the query does
+not name is read from `<stem>.ethos` beside that file, for its names alone, and
+neither checked whole nor written; a sibling that is not there is
+`UnknownNamespace.<stem>`, and one that does not read is rejected naming its own
+file. Check several files with separate calls, not a vector; the `Checked` reply
+keeps its existing vector shape. A rejection from any of the queries names the
+file, the line and column of the error (counted from one), and the error. A
+rejected `Generate` creates no directory.
 
 When repinning callers from older versions, replace `Check.[ /abs/file.ethos ]`
 with `Check./abs/file.ethos`. In particular, the Protos and Datom Codec

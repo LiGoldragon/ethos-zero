@@ -2,6 +2,19 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 34.3.0: the CLI's `Verify`
+
+Not breaking. The CLI answers a new request, `Verify.⟦ String ⟧`, the absolute
+paths of one Nexus's root files, with `Verified.⟦ String ⟧`, the same paths in
+input order. It loads the files as `Generate` does (siblings the set does not
+hold are read from beside the file) and verifies the Nexus once, so the joint
+invariants (duplicate stems, the one Process root, the Process `describe`,
+sibling imports across the set) are checked without writing any Rust. A refusal
+is the `Rejected` `Generate` answers, located at the failing module's file.
+`Check` stays single-file. `Query` and `Response` each gain a variant, so a
+consumer that matches them exhaustively in Rust adds `Verify` and `Verified`;
+one that only calls the CLI changes nothing.
+
 ## 34.2.0: the built-ins are declared in builtins.ethos
 
 Not breaking for any source that read before. The names known in every file

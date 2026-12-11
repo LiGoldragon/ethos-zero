@@ -233,11 +233,26 @@ impl Serving for String {
     }
 }
 
+impl Serving for Vec<String> {
+    fn serve(&mut self) -> Response {
+        let sources = &self[..];
+        let (mut nexus, texts) = match sources.gather() {
+            Ok(read) => read,
+            Err(response) => return response,
+        };
+        match nexus.verified(sources, &texts) {
+            Ok(()) => Response::Verified(self.clone()),
+            Err(response) => response,
+        }
+    }
+}
+
 impl Serving for Query {
     fn serve(&mut self) -> Response {
         match self {
             Self::Generate(generation) => generation.serve(),
             Self::Check(source) => source.serve(),
+            Self::Verify(sources) => sources.serve(),
         }
     }
 }
@@ -260,7 +275,7 @@ impl Serving for Potential<Query> {
 impl Exiting for Response {
     fn exit(&self) -> ExitCode {
         match self {
-            Self::Generated(_) | Self::Checked(_) => ExitCode::SUCCESS,
+            Self::Generated(_) | Self::Checked(_) | Self::Verified(_) => ExitCode::SUCCESS,
             Self::Arguments(_)
             | Self::Malformed(_)
             | Self::Unreadable(_)

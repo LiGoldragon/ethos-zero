@@ -1,9 +1,10 @@
 ; The local Datom command contract, not a wire Signal.
 ; Generate reads the root files of one Nexus together and writes a Rust module
-; for each into a directory, named for its file; Check reads and validates one
-; file whole, writing nothing. A rejection names the file, the line and
+; for each into a directory, named for its file; Verify reads the same files
+; together and answers their paths, writing nothing; Check reads and validates
+; one file whole, writing nothing. A rejection names the file, the line and
 ; column of the error in it, and the error.
-; The files read are of six roots, each section in this order:
+; The files read are of five roots, each section in this order:
 ;   Library    [ imports ] [ types ] [ traits ] [ associations ]
 ;   Signal     [ imports ] [ inputs ] [ outputs ] [ types ]
 ;   Matrix     [ imports ] [ records ] [ changes ] [ answers ] [ types ]
@@ -14,14 +15,16 @@ Library
 [ :datom_codec:[ Error ]
   :ethos_zero:[ Problem Location ] ]
 [ Query.[ Generate.Generation
-          Check.String ]
+          Check.String
+          Verify.⟦ String ⟧ ]
   Response.[ Generated.⟦ String ⟧
              Checked.⟦ String ⟧
              Arguments.Integer
              Malformed.Error
              Unreadable.{ String String }
              Rejected.{ String Location Generation_Error }
-             Unwritable.{ String String } ]
+             Unwritable.{ String String }
+             Verified.⟦ String ⟧ ]
   Generation.{ ⟦ String ⟧ String }
   Generation_Error.[ Structural.:protos:Error
                      Conceptual.{ ⟦ Integer ⟧

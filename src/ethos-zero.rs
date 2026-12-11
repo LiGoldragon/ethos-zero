@@ -16,6 +16,7 @@ extern crate alloc;
 pub enum Query {
     Generate(Generation),
     Check(alloc::string::String),
+    Verify(alloc::vec::Vec<alloc::string::String>),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -62,6 +63,7 @@ pub enum Response {
     Unreadable(Unreadable_Data),
     Rejected(Rejected_Data),
     Unwritable(Unwritable_Data),
+    Verified(alloc::vec::Vec<alloc::string::String>),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
