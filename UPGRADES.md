@@ -2,6 +2,21 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 34.2.0: the built-ins are declared in builtins.ethos
+
+Not breaking for any source that read before. The names known in every file
+without import are now the variants of `Builtin` in `builtins.ethos`, at the
+crate root, the vision's file: `String`, `Integer`, `Decimal`, `Boolean`,
+`Option`, `Result`, `Stream`, `Self` and `Sized`. Ethos Zero reads that file
+once, through its own reader, and `Intrinsic::identify` answers only a name it
+declares.
+
+`Vector` is no longer a built-in name: it stays for the `⟦ T ⟧` sugar's Rust
+and arity, and the file does not declare it. A written `Vector<T>` is refused
+as `Undeclared.Vector` rather than `Renamed.«⟦ T ⟧»`, and a type, trait or unit
+named `Vector` may now be declared. A consumer changes nothing, and writes
+`⟦ T ⟧` where it meant a vector.
+
 ## 34.1.0: several Libraries in one Nexus
 
 Not breaking. A Nexus may hold several Libraries, each its own module named for

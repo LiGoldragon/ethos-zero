@@ -37,6 +37,7 @@
 use datom_codec::Integer;
 use protos::Extent;
 use std::marker::PhantomData;
+use std::sync::LazyLock;
 
 // ---------------------------------------------------------------------------
 // The reader errors: declared in error.ethos, generated into error.rs
@@ -951,23 +952,67 @@ impl Named for Intrinsic {
 
 impl Identifiable for Intrinsic {
     fn identify(name: &str) -> Option<Self> {
-        for intrinsic in [
-            Intrinsic::String,
-            Intrinsic::Integer,
-            Intrinsic::Decimal,
-            Intrinsic::Boolean,
-            Intrinsic::Vector,
-            Intrinsic::Option,
-            Intrinsic::Result,
-            Intrinsic::Stream,
-            Intrinsic::Itself,
-            Intrinsic::Sized,
-        ] {
-            if intrinsic.name() == name {
-                return Some(intrinsic);
+        for declared in BUILTIN_NAMES.iter() {
+            if declared.0 != name {
+                continue;
+            }
+            for intrinsic in [
+                Intrinsic::String,
+                Intrinsic::Integer,
+                Intrinsic::Decimal,
+                Intrinsic::Boolean,
+                Intrinsic::Vector,
+                Intrinsic::Option,
+                Intrinsic::Result,
+                Intrinsic::Stream,
+                Intrinsic::Itself,
+                Intrinsic::Sized,
+            ] {
+                if intrinsic.name() == name {
+                    return Some(intrinsic);
+                }
             }
         }
         None
+    }
+}
+
+/// The names `builtins.ethos` declares, read once.
+static BUILTIN_NAMES: LazyLock<Vec<Name>> = LazyLock::new(<Vec<Name> as Declaring>::declared);
+
+/// The trait whose static capability reads the built-in names from the file that declares them.
+///
+/// The file is read through the reader into a [`File`] and conceived, not
+/// checked: in it the built-ins are not in scope, its names are only variant
+/// names carrying nothing, and checking would refuse `Self` as a variant. It
+/// panics only on a file the `builtins_file_declares_the_builtins` test refuses.
+trait Declaring: Sized {
+    /// The variant names of the one enum the file declares, whatever its name.
+    fn declared() -> Self;
+}
+
+impl Declaring for Vec<Name> {
+    fn declared() -> Self {
+        let file = match Potential::<File>::from(include_str!("../builtins.ethos")).actualize() {
+            Ok(file) => file,
+            Err(_) => panic!("builtins.ethos does not read"),
+        };
+        let File::Library(library) = file else {
+            panic!("builtins.ethos is not a Library");
+        };
+        let Ok([TypeDeclaration::Enum(_, variants)]) =
+            <[TypeDeclaration; 1]>::try_from(library.types)
+        else {
+            panic!("builtins.ethos declares other than one enum");
+        };
+        let mut names = Vec::new();
+        for variant in variants {
+            match variant {
+                Variant::Bare(name) => names.push(name),
+                _ => panic!("a built-in carries something"),
+            }
+        }
+        names
     }
 }
 
@@ -992,10 +1037,51 @@ mod signature;
 #[cfg(test)]
 mod behavior {
     use super::{
-        Actualizing, Canonicalizable, Error, File, Generating, Identity, Library, Name, Potential,
-        Problem, Reference, TypeDeclaration,
+        Actualizing, Canonicalizable, Error, File, Generating, Identifiable, Identity, Intrinsic,
+        Library, Name, Named, Potential, Problem, Reference, TypeDeclaration, Variant,
     };
     use protos::{Extent, ExtentAccess, PositionAccess, Protosizable, Textualizable};
+
+    #[test]
+    fn builtins_file_declares_the_builtins() {
+        let file = match Potential::<File>::from(include_str!("../builtins.ethos")).actualize() {
+            Ok(file) => file,
+            Err(_) => panic!("builtins.ethos reads"),
+        };
+        let File::Library(library) = file else {
+            panic!("builtins.ethos is a Library");
+        };
+        assert!(library.imports.is_empty());
+        assert!(library.traits.is_empty());
+        assert!(library.associations.is_empty());
+        assert_eq!(library.types.len(), 1);
+        let TypeDeclaration::Enum(identity, variants) = &library.types[0] else {
+            panic!("builtins.ethos declares an enum");
+        };
+        assert_eq!(identity.name.as_ref(), "Builtin");
+        assert!(identity.constraints.is_empty());
+        let mut declared = Vec::new();
+        for variant in variants {
+            let Variant::Bare(name) = variant else {
+                panic!("every built-in is a unit variant");
+            };
+            declared.push(name.clone());
+        }
+        assert_eq!(declared, *super::BUILTIN_NAMES);
+        assert_eq!(declared.len(), 9);
+    }
+
+    #[test]
+    fn every_declared_builtin_has_its_intrinsic_and_vector_is_not_one() {
+        for name in super::BUILTIN_NAMES.iter() {
+            let Some(intrinsic) = Intrinsic::identify(name.as_ref()) else {
+                panic!("{} has no intrinsic", name.as_ref());
+            };
+            assert_eq!(intrinsic.name(), name.as_ref());
+        }
+        assert_eq!(Intrinsic::identify("Self"), Some(Intrinsic::Itself));
+        assert_eq!(Intrinsic::identify("Vector"), None);
+    }
 
     #[test]
     fn library_record_generates_named_datom_fields() {
@@ -1300,27 +1386,22 @@ mod behavior {
     fn actualization_retains_legacy_shape_but_validation_refuses_it() {
         use crate::Validating;
 
-        for source in [
-            "Library [] [ Alias.Vector<Vector<String>> ] [] []",
-            "Library [] [ Alias.:protos:Vector<:protos:Vector<String>> ] [] []",
-            "Library [ :protos:Vector ] [ Alias.Vector<Vector<String>> ] [] []",
-        ] {
-            let file = Potential::<File>::from(source).actualize().unwrap();
-            let File::Library(library) = &file else {
-                panic!("library expected");
-            };
-            assert!(matches!(
-                library.types[0],
-                TypeDeclaration::Alias(_, Reference::Named(_))
-            ));
-            let error = file.validate().unwrap_err();
-            assert_eq!(file.generate().unwrap_err(), error);
-            let Error::Conceptual(error) = error else {
-                panic!("legacy vector refused during validation: {source}");
-            };
-            assert_eq!(error.integer_vector, [1, 1, 0, 1]);
-            assert_eq!(error.problem, Problem::Renamed("⟦ T ⟧".to_owned()));
-        }
+        let source = "Library [] [ Alias.Vector<Vector<String>> ] [] []";
+        let file = Potential::<File>::from(source).actualize().unwrap();
+        let File::Library(library) = &file else {
+            panic!("library expected");
+        };
+        assert!(matches!(
+            library.types[0],
+            TypeDeclaration::Alias(_, Reference::Named(_))
+        ));
+        let error = file.validate().unwrap_err();
+        assert_eq!(file.generate().unwrap_err(), error);
+        let Error::Conceptual(error) = error else {
+            panic!("undeclared vector refused during validation: {source}");
+        };
+        assert_eq!(error.integer_vector, [1, 1, 0, 1]);
+        assert_eq!(error.problem, Problem::Undeclared("Vector".to_owned()));
 
         let file = Potential::<File>::from("Library [] [ Alias.⟦ ⟦ String ⟧ ⟧ ] [] []")
             .actualize()

@@ -343,12 +343,12 @@ fn check_locates_an_undeclared_name_below_a_comment() {
 }
 
 #[test]
-fn check_and_generate_refuse_the_same_legacy_builtin_vector_at_its_name() {
-    let directory = "legacy-vector".scratch();
+fn check_and_generate_refuse_the_same_undeclared_vector_at_its_name() {
+    let directory = "undeclared-vector".scratch();
     let source = directory.write_source("legacy", "Library [] [ Alias.Vector<String> ] [] []");
     let outputs = format!("{directory}/unwritten");
     let expected = format!(
-        "Rejected.{{ {source} {{ 1 20 }} Conceptual.{{ [ 1 1 0 1 ] Renamed.«⟦ T ⟧» }} }}\n"
+        "Rejected.{{ {source} {{ 1 20 }} Conceptual.{{ [ 1 1 0 1 ] Undeclared.Vector }} }}\n"
     );
     for request in [check(&source), generate(&source, &outputs)] {
         assert_eq!([request.as_str()].invoke(), (false, expected.clone()));

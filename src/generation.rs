@@ -326,9 +326,6 @@ impl Reaching for Reference {
                 return true;
             }
             match file.resolve(&reference.name) {
-                Resolution::Intrinsic(Intrinsic::Vector) if passage == Passage::ByValue => {
-                    return false;
-                }
                 Resolution::Type(name) if !visited.contains(&name) => {
                     visited.push(name.clone());
                     if let Some(declaration) = file.declaration(&name)
@@ -492,9 +489,8 @@ impl Closing for Reference {
         if &reference.name == owner || reference.name.0 == "Self" {
             return true;
         }
-        match file.resolve(&reference.name) {
-            Resolution::Intrinsic(Intrinsic::Vector) => return false,
-            Resolution::Type(name) => match file.declaration(&name) {
+        if let Resolution::Type(name) = file.resolve(&reference.name) {
+            match file.declaration(&name) {
                 Some(TypeDeclaration::Alias(_, aliased)) => {
                     if aliased.closes(owner, file) {
                         return true;
@@ -512,8 +508,7 @@ impl Closing for Reference {
                     }
                 }
                 None => {}
-            },
-            _ => {}
+            }
         }
         for argument in &reference.arguments {
             if argument.closes(owner, file) {

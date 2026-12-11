@@ -1192,12 +1192,6 @@ fn a_declared_intrinsic_name_is_refused_by_name() {
         (vec![1, 2, 0, 0], Problem::Intrinsic("Option".to_owned()))
     );
     assert_eq!(
-        "Library [] [] [ Listing.{ [] [ Vector ] [] [] } ] []"
-            .refusal()
-            .1,
-        Problem::Intrinsic("Vector".to_owned())
-    );
-    assert_eq!(
         "Signal [] [] [] [ Integer.{ String } ]".refusal(),
         (vec![1, 3, 0, 0], Problem::Intrinsic("Integer".to_owned()))
     );
@@ -1719,7 +1713,7 @@ fn the_retired_stream_block_is_refused() {
 #[test]
 fn white_vectors_generate_nested_rust_vectors_and_legacy_spelling_is_refused() {
     let legacy = "Library [] [ FilePath.String SyntaxError.Vector<FilePath> Table.{ Vector<Vector<Option<String>>> } Tree.{ Vector<Self> } Reply.[ Many.Vector<FilePath> Empty ] ] [ Listing.[ list![ Vector<FilePath> ] ] ] []";
-    assert_eq!(legacy.refusal().1, Problem::Renamed("⟦ T ⟧".to_owned()));
+    assert_eq!(legacy.refusal().1, Problem::Undeclared("Vector".to_owned()));
 
     let white = "Library [] [ FilePath.String SyntaxError.⟦ FilePath ⟧ Table.{ ⟦ ⟦ Option<String> ⟧ ⟧ } Tree.{ ⟦ Self ⟧ } Reply.[ Many.⟦ FilePath ⟧ Empty ] ] [ Listing.[ list![ ⟦ FilePath ⟧ ] ] ] []";
     let rust = white.compact();
@@ -1737,17 +1731,20 @@ fn white_vectors_generate_nested_rust_vectors_and_legacy_spelling_is_refused() {
 }
 
 #[test]
-fn the_protos_builtin_vector_with_angles_is_refused() {
-    for source in [
-        "Library [] [ Alias.:protos:Vector<String> ] [] []",
-        "Library [ :protos:Vector ] [ Alias.Vector<String> ] [] []",
-    ] {
-        assert_eq!(
-            source.refusal().1,
-            Problem::Renamed("⟦ T ⟧".to_owned()),
-            "{source}",
-        );
-    }
+fn vector_is_not_a_builtin_name_and_a_type_named_vector_is_declared() {
+    assert_eq!(
+        "Library [] [ Alias.Vector<String> ] [] []".refusal().1,
+        Problem::Undeclared("Vector".to_owned()),
+    );
+    let rust = "Library [] [ Vector.{ String } Holder.{ Vector ⟦ Vector ⟧ } ] [] []".compact();
+    assert!(
+        rust.contains("pubstructVector{pubstring:alloc::string::String,}"),
+        "{rust}"
+    );
+    assert!(
+        rust.contains("pubvector:Vector,pubvector_vector:alloc::vec::Vec<Vector>,"),
+        "{rust}"
+    );
 }
 
 #[test]
@@ -1774,14 +1771,11 @@ fn equal_nested_white_vectors_carry_the_same_emission_type() {
 }
 
 #[test]
-fn malformed_angle_and_white_vectors_keep_their_arity_diagnostics() {
+fn malformed_white_vectors_keep_their_arity_and_a_written_vector_is_undeclared() {
     for (source, problem) in [
         (
             "Library [] [ Alias.Vector<String Integer> ] [] []",
-            Problem::Arity(ethos_zero::Arity_Data {
-                first_integer: 1,
-                second_integer: 2,
-            }),
+            Problem::Undeclared("Vector".to_owned()),
         ),
         (
             "Library [] [ Alias.⟦ String Integer ⟧ ] [] []",
@@ -1792,10 +1786,7 @@ fn malformed_angle_and_white_vectors_keep_their_arity_diagnostics() {
         ),
         (
             "Library [] [ Alias.Vector ] [] []",
-            Problem::Arity(ethos_zero::Arity_Data {
-                first_integer: 1,
-                second_integer: 0,
-            }),
+            Problem::Undeclared("Vector".to_owned()),
         ),
     ] {
         let Err(Error::Conceptual(error)) = Potential::<File>::from(source)
@@ -1864,7 +1855,7 @@ fn white_vector_errors_point_to_the_authored_element() {
 fn a_legacy_emission_is_refused_before_looking_for_duplicate_types() {
     let (_, problem) =
         "Emission [] [ First.Vector<String> Second.⟦ String ⟧ ] [ Done Gone ] []".refusal();
-    assert_eq!(problem, Problem::Renamed("⟦ T ⟧".to_owned()));
+    assert_eq!(problem, Problem::Undeclared("Vector".to_owned()));
 }
 
 #[test]

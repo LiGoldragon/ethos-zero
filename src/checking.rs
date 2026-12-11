@@ -1657,14 +1657,6 @@ impl ReferringParts for Reference {
                     Problem::Undeclared(reference.name.0.clone()),
                 ));
             }
-            Resolution::Intrinsic(Intrinsic::Vector)
-                if reference.arguments.len() == Intrinsic::Vector.arity() =>
-            {
-                return Err(Error::conceptual(
-                    vec![],
-                    Problem::Renamed("⟦ T ⟧".to_owned()),
-                ));
-            }
             Resolution::Intrinsic(intrinsic) => intrinsic.into(),
             Resolution::Parameter(_) | Resolution::Associated(_) => ReferenceRequirement {
                 role: Role::Type,

@@ -37,6 +37,22 @@ The crate eats its own food: `error.ethos` generates `src/error.rs`
 and `ethos-zero.ethos` generates `src/ethos-zero.rs`; the freshness test
 regenerates both and every fixture under `tests/generated/`.
 
+## The built-ins
+
+The names known in every file without import are the variants of the
+declaration `Builtin` in `builtins.ethos`, the vision's file: `String`,
+`Integer`, `Decimal`, `Boolean`, `Option`, `Result`, `Stream`, `Self` and
+`Sized`. The crate embeds the file with `include_str!` and reads it once,
+through its own reader, into a `File`; in that one file the built-ins are
+not in scope, so it is conceived and not checked, its names only variants
+carrying nothing. `Intrinsic::identify` answers an intrinsic for a name the
+file declares, and the enum keeps each built-in's Rust path, arity and
+role (`Itself` answers to the file's `Self`). `Vector` is an `Intrinsic`
+for the `⟦ T ⟧` sugar's Rust (`alloc::vec::Vec`) and arity alone; the file
+does not declare it, so `Vector` is not a name in scope: a written
+`Vector<T>` is an undeclared name, and a type, trait or unit may be named
+`Vector`.
+
 ## File variants
 
 Five roots: Library, Signal, Matrix, Emission, Process. Signal declares
@@ -454,8 +470,8 @@ and `second_error`. Where a field so named still meets another,
 later position is refused as `DuplicateField.first_string` at its path; a
 head naming the position, `Brief.String`, tells the two apart.
 
-A type or trait declaration is refused when its name is an intrinsic's
-(`Intrinsic.Result`: the declaration would shadow the intrinsic for every
+A type or trait declaration is refused when its name is a built-in's, one
+`builtins.ethos` declares (`Intrinsic.Result`: the declaration would shadow the intrinsic for every
 later reference), or does not begin with a capital (`Case.a`). A declared
 type with no finite value, one that reaches itself with no `Vector`,
 `Option` or other variant to stop at, such as `S.{ Self }`, is refused as
@@ -498,7 +514,7 @@ when one would capture an authored type reference.
 
 ## Stream
 
-`Stream` is an intrinsic, known without import as `Vector` is, and takes
+`Stream` is a built-in, declared in `builtins.ethos` and known without import, and takes
 exactly two types: the state a stream opens with and the change it then
 carries, `Stream<⟦ Pane ⟧ Changed>`. It is answered as a stream: one
 subscription, then frames. The signal library holds its two Rust types,
@@ -598,10 +614,10 @@ bounds and are not counted against it.
 
 ## Print
 
-Write a built-in vector as `⟦ T ⟧`. Checking and generation refuse legacy
-`Vector<T>` when name resolution finds the built-in, including qualified
-or imported Protos references. An external type of the same name keeps
-its name and angled arguments. Other angled arguments stay tight against
+Write a vector as `⟦ T ⟧`. `Vector` is not a built-in name, so a written
+`Vector<T>` is refused as `Undeclared.Vector` like any undeclared name,
+unless the file declares or imports a `Vector` of its own, which keeps its
+name and angled arguments. Other angled arguments stay tight against
 the name they qualify, as in `Option<Event>`. Actualization reads the
 authored structure without checking; unchecked printing is not a syntax
 migration.
