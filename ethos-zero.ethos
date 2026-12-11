@@ -10,6 +10,11 @@
 ;   Matrix     [ imports ] [ records ] [ changes ] [ answers ] [ types ]
 ;   Emission   [ imports ] [ emissions ] [ outcomes ] [ types ]
 ;   Process    [ imports ] [ processes ] [ types ]
+; Every run first reads the operator's limits, one InputLimits datom, from
+; <XDG_CONFIG_HOME, else $HOME/.config>/nexus/ethos-zero.datom: the nodes the
+; request may hold, the nodes the reader may visit, and the deepest nesting.
+; The file is read within its own length. A negative limit is OutOfRange.
+; The CLI holds no default: a ConfigurationRefusal is written to stderr, exit 2.
 ; Files headed Memory or Sema are refused as Renamed.Matrix. Operation is not a root.
 Library
 [ :datom_codec:[ Error ]
@@ -26,6 +31,15 @@ Library
              Unwritable.{ String String }
              Verified.⟦ String ⟧ ]
   Generation.{ ⟦ String ⟧ String }
+  InputLimits.{ RequestNodes ReaderNodes MaximumDepth }
+  RequestNodes.Integer
+  ReaderNodes.Integer
+  MaximumDepth.Integer
+  ConfigurationRefusal.[ Unlocated.String
+                         Missing.String
+                         Unopened.{ String String }
+                         Invalid.{ String Error }
+                         OutOfRange.{ String InputLimits } ]
   Generation_Error.[ Structural.:protos:Error
                      Conceptual.{ ⟦ Integer ⟧
                                   :ethos_zero:Problem } ] ]

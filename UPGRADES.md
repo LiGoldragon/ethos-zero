@@ -2,6 +2,30 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 35.0.0: the CLI reads its limits from a configuration file
+
+Breaking. The CLI no longer holds its input limits (4_096 nodes, 4_096 reader
+nodes, depth 4_096). Every run, the zero-argument one too, first reads one
+`InputLimits` datom from `<XDG_CONFIG_HOME, else $HOME/.config>/nexus/ethos-zero.datom`,
+`{ 4096 4096 4096 }` for today's values (request nodes, reader nodes, maximum
+depth). A missing file is refused as `Missing.<path>` on standard error with
+exit code 2, and nothing is written to standard output; so are an unreadable
+file (`Unopened`), one that does not read (`Invalid`), a negative limit
+(`OutOfRange`), and neither `XDG_CONFIG_HOME` nor `HOME` set (`Unlocated`). The contract gains
+`InputLimits`, its three newtypes and `ConfigurationRefusal`.
+
+A consumer's Nix check that runs the CLI has `HOME=/homeless-shelter` and no
+`XDG_CONFIG_HOME`, so it writes the file and sets the variable first:
+
+```sh
+mkdir -p "$TMPDIR/configuration/nexus"
+printf '{ 4096 4096 4096 }\n' > "$TMPDIR/configuration/nexus/ethos-zero.datom"
+export XDG_CONFIG_HOME="$TMPDIR/configuration"
+```
+
+A `build.rs` that uses the library is unaffected. On a machine, Home seeds the
+file.
+
 ## 34.3.0: the CLI's `Verify`
 
 Not breaking. The CLI answers a new request, `Verify.⟦ String ⟧`, the absolute

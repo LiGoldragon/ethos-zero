@@ -3,6 +3,8 @@
 # given, as src/lib.rs, which reaches them as ../generated/<stem>.rs. A
 # refusal is printed before the build fails.
 set -eu
+# The built tool reads its limits from $XDG_CONFIG_HOME/nexus/ethos-zero.datom.
+export XDG_CONFIG_HOME="$configuration"
 mkdir -p "$out/generated" "$out/src"
 # A Nexus's roots are generated together, whatever order they are listed in.
 if [ -n "${nexus:-}" ]; then

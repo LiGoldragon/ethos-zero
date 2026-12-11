@@ -4,20 +4,77 @@ use std::process::Command;
 
 use ethos_zero::{Actualizing, File, Potential, Printable};
 
+/// The limits the tests configure: what the operator's file holds.
+const LIMITS: &str = "{ 4096 4096 4096 }\n";
+
+/// The trait whose capability writes the configuration file of the CLI
+/// under a configuration home, and names where it is.
+trait Configuring {
+    fn configure(&self, text: &str) -> String;
+}
+
+impl Configuring for str {
+    fn configure(&self, text: &str) -> String {
+        let directory = format!("{self}/nexus");
+        std::fs::create_dir_all(&directory).unwrap();
+        let file = format!("{directory}/ethos-zero.datom");
+        std::fs::write(&file, text).unwrap();
+        file
+    }
+}
+
+/// The configuration home the tests share, written once with `LIMITS`.
+fn configuration_home() -> &'static str {
+    static HOME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    HOME.get_or_init(|| {
+        let home = format!(
+            "{}/cli-configuration-{}",
+            env!("CARGO_TARGET_TMPDIR"),
+            std::process::id()
+        );
+        let _ = std::fs::remove_dir_all(&home);
+        home.configure(LIMITS);
+        home
+    })
+}
+
+/// What a run of the binary leaves: its code, standard output and standard error.
+struct Ran {
+    code: Option<i32>,
+    stdout: String,
+    stderr: String,
+}
+
 trait Invoking {
+    /// The run under the shared configuration.
     fn invoke(&self) -> (bool, String);
+    /// The run with `XDG_CONFIG_HOME` and `HOME` as given: `None` removes the variable.
+    fn invoke_under(&self, configuration_home: Option<&str>, home: Option<&str>) -> Ran;
 }
 
 impl Invoking for [&str] {
     fn invoke(&self) -> (bool, String) {
-        let output = Command::new(env!("CARGO_BIN_EXE_ethos-zero"))
-            .args(self)
-            .output()
-            .expect("the binary runs");
-        (
-            output.status.success(),
-            String::from_utf8(output.stdout).expect("utf-8 output"),
-        )
+        let ran = self.invoke_under(Some(configuration_home()), None);
+        (ran.code == Some(0), ran.stdout)
+    }
+
+    fn invoke_under(&self, configuration_home: Option<&str>, home: Option<&str>) -> Ran {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ethos-zero"));
+        command.args(self);
+        match configuration_home {
+            Some(directory) => command.env("XDG_CONFIG_HOME", directory),
+            None => command.env_remove("XDG_CONFIG_HOME"),
+        };
+        match home {
+            Some(directory) => command.env("HOME", directory),
+            None => command.env_remove("HOME"),
+        };
+        let output = command.output().expect("the binary runs");
+        Ran {
+            code: output.status.code(),
+            stdout: String::from_utf8(output.stdout).expect("utf-8 output"),
+            stderr: String::from_utf8(output.stderr).expect("utf-8 error output"),
+        }
     }
 }
 
@@ -607,4 +664,161 @@ fn the_flow_nexus_fixtures_check() {
         assert!(success, "{output}");
         assert_eq!(output, format!("Checked.[ {source} ]\n"));
     }
+}
+
+const QUERY: &str = "Check.«/nowhere/missing.ethos»";
+
+#[test]
+fn an_absent_configuration_is_refused_naming_its_path_before_the_request_is_read() {
+    let home = "absent".scratch();
+    std::fs::create_dir_all(&home).unwrap();
+    let path = format!("{home}/nexus/ethos-zero.datom");
+    for arguments in [vec![QUERY], vec!["--help"], vec![]] {
+        let ran = arguments.invoke_under(Some(&home), None);
+        assert_eq!(ran.code, Some(2), "{}", ran.stderr);
+        assert_eq!(ran.stdout, "");
+        assert_eq!(ran.stderr, format!("Missing.{path}\n"));
+    }
+}
+
+#[test]
+fn a_malformed_configuration_is_refused_naming_its_path_and_the_reading_error() {
+    for text in ["{ 4096 }\n", "{ 4096 4096 four }\n", "not a datom {\n", ""] {
+        let home = "malformed".scratch();
+        let path = home.configure(text);
+        let ran = [QUERY].invoke_under(Some(&home), None);
+        assert_eq!(ran.code, Some(2), "{text:?}: {}", ran.stderr);
+        assert_eq!(ran.stdout, "");
+        assert!(
+            ran.stderr.starts_with(&format!("Invalid.{{ {path} ")),
+            "{text:?}: {}",
+            ran.stderr
+        );
+    }
+}
+
+#[test]
+fn a_configuration_that_cannot_be_opened_is_refused_naming_its_path() {
+    let home = "unopened".scratch();
+    let path = format!("{home}/nexus/ethos-zero.datom");
+    std::fs::create_dir_all(&path).unwrap();
+    let ran = [QUERY].invoke_under(Some(&home), None);
+    assert_eq!(ran.code, Some(2), "{}", ran.stderr);
+    assert!(
+        ran.stderr.starts_with(&format!("Unopened.{{ {path} ")),
+        "{}",
+        ran.stderr
+    );
+}
+
+#[test]
+fn neither_variable_set_is_refused_as_unlocated() {
+    let ran = [QUERY].invoke_under(None, None);
+    assert_eq!(ran.code, Some(2), "{}", ran.stderr);
+    assert_eq!(ran.stdout, "");
+    assert!(ran.stderr.starts_with("Unlocated."), "{}", ran.stderr);
+    assert!(
+        ran.stderr
+            .contains("neither XDG_CONFIG_HOME nor HOME is set"),
+        "{}",
+        ran.stderr
+    );
+}
+
+#[test]
+fn a_relative_configuration_home_is_refused_as_unlocated() {
+    let ran = [QUERY].invoke_under(Some("relative"), None);
+    assert_eq!(ran.code, Some(2), "{}", ran.stderr);
+    assert!(ran.stderr.starts_with("Unlocated."), "{}", ran.stderr);
+    assert!(ran.stderr.contains("is not absolute"), "{}", ran.stderr);
+}
+
+#[test]
+fn the_configuration_is_sought_under_home_when_the_configuration_home_is_unset_or_empty() {
+    let home = "home".scratch();
+    format!("{home}/.config").configure(LIMITS);
+    for configuration_home in [None, Some("")] {
+        let ran = [QUERY].invoke_under(configuration_home, Some(&home));
+        assert_eq!(ran.code, Some(1), "{}", ran.stderr);
+        assert!(
+            ran.stdout
+                .starts_with("Unreadable.{ /nowhere/missing.ethos "),
+            "{}",
+            ran.stdout
+        );
+        assert_eq!(ran.stderr, "");
+    }
+    let ran = [QUERY].invoke_under(Some(""), Some(&"empty".scratch()));
+    assert_eq!(ran.code, Some(2));
+    assert!(ran.stderr.starts_with("Missing."), "{}", ran.stderr);
+}
+
+#[test]
+fn a_small_limit_in_the_file_is_honoured_as_the_reader_refuses_today() {
+    let request = "Generate.{ [ «/a» ] «/b» }";
+    for (limits, expected) in [
+        (
+            "{ 4096 4096 4096 }",
+            "Unreadable.{ /a «No such file or directory (os error 2)» }",
+        ),
+        (
+            "{ 2 4096 4096 }",
+            "Malformed.{ Composition [ 1 0 ] Budget }",
+        ),
+        (
+            "{ 4096 2 4096 }",
+            "Malformed.{ Protos [] Structural.{ { 11 11 } Budget } }",
+        ),
+        ("{ 4096 4096 1 }", "Malformed.{ Composition [ 1 ] Budget }"),
+        ("{ 4096 4096 0 }", "Malformed.{ Composition [] Budget }"),
+    ] {
+        let home = "limits".scratch();
+        home.configure(&format!("{limits}\n"));
+        let ran = [request].invoke_under(Some(&home), None);
+        assert_eq!(ran.code, Some(1), "{limits}");
+        assert_eq!(ran.stderr, "", "{limits}");
+        assert_eq!(ran.stdout, format!("{expected}\n"), "{limits}");
+    }
+}
+
+#[test]
+fn a_negative_limit_is_refused_as_out_of_range_naming_the_file_and_the_limits_as_read() {
+    for limits in ["{ -1 4096 4096 }", "{ 4096 -1 4096 }", "{ 4096 4096 -1 }"] {
+        let home = "negative".scratch();
+        let path = home.configure(&format!("{limits}\n"));
+        for arguments in [vec![QUERY], vec![]] {
+            let ran = arguments.invoke_under(Some(&home), None);
+            assert_eq!(ran.code, Some(2), "{limits}: {}", ran.stderr);
+            assert_eq!(ran.stdout, "", "{limits}");
+            assert_eq!(
+                ran.stderr,
+                format!("OutOfRange.{{ {path} {limits} }}\n"),
+                "{limits}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_configuration_home_has_priority_over_home_even_when_home_holds_a_bad_file() {
+    let home = "priority-home".scratch();
+    format!("{home}/.config").configure("not a datom {\n");
+    let ran = [].invoke_under(Some(configuration_home()), Some(&home));
+    assert_eq!(ran.code, Some(0), "{}", ran.stderr);
+    assert_eq!(ran.stderr, "");
+    assert!(ran.stdout.contains("Generate.Generation"), "{}", ran.stdout);
+}
+
+#[test]
+fn a_zero_budget_reads_and_prints_the_ethos_but_limits_every_request() {
+    let home = "zero".scratch();
+    home.configure("{ 0 0 0 }\n");
+    let ran = [].invoke_under(Some(&home), None);
+    assert_eq!(ran.code, Some(0), "{}", ran.stderr);
+    assert_eq!(ran.stderr, "");
+    assert!(ran.stdout.contains("Generate.Generation"), "{}", ran.stdout);
+    let ran = ["Check./nothing"].invoke_under(Some(&home), None);
+    assert_eq!(ran.code, Some(1), "{}", ran.stderr);
+    assert_eq!(ran.stderr, "");
+    assert!(ran.stdout.starts_with("Malformed."), "{}", ran.stdout);
 }

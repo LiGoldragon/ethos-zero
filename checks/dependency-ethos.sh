@@ -2,6 +2,8 @@
 # A refusal is printed before the check fails, whether the tool exits non-zero
 # or answers with anything but Generated.
 set -eu
+# The built tool reads its limits from $XDG_CONFIG_HOME/nexus/ethos-zero.datom.
+export XDG_CONFIG_HOME="$configuration"
 out_dir="$TMPDIR/generated"
 for declaration in $declarations; do
   status=0

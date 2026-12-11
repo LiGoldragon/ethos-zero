@@ -3,7 +3,7 @@
 use std::path::Path as FilePath;
 use std::process::ExitCode;
 
-use datom_codec::{Actualizing as _, Budget, Datomizable as _, Path, Potential};
+use datom_codec::{Actualizing as _, Budget, Datomizable, Path, Potential};
 use ethos_zero::{
     Actualizing as _, Assembling as _, File, Locating as _, Module, Nexus,
     Potential as EthosPotential, Printable as _, Problem, Refusal, Verifying as _,
@@ -14,15 +14,22 @@ use protos::{Compactable, Protosizable};
 #[path = "ethos-zero.rs"]
 mod contract;
 
+mod configuration;
+
+use configuration::Configured as _;
 use contract::{
-    Conceptual_Data as Generation_Conceptual_Data, Generation, Generation_Error, Query,
-    Rejected_Data, Response, Unreadable_Data, Unwritable_Data,
+    Conceptual_Data as Generation_Conceptual_Data, ConfigurationRefusal, Generation,
+    Generation_Error, Query, Rejected_Data, Response, Unreadable_Data, Unwritable_Data,
 };
 
 const ETHOS: &str = include_str!("../ethos-zero.ethos");
 
 trait Serving {
     fn serve(&mut self) -> Response;
+}
+/// The trait whose capability answers a request read within the operator's limits.
+trait Answering {
+    fn answer(&mut self, budget: &mut Budget) -> Response;
 }
 trait Exiting {
     fn exit(&self) -> ExitCode;
@@ -67,10 +74,18 @@ trait Besiding {
     ) -> Result<(), Response>;
 }
 
-impl Texting for Response {
-    /// A reply is one line, so a caller matching it line by line still can.
+impl<Datom: Datomizable> Texting for Datom {
+    /// A reply, or a refusal, is one line, so a caller matching it line by
+    /// line still can.
     fn text(&self) -> String {
         self.datomize(Path::new()).protosize().compact()
+    }
+}
+
+impl Exiting for ConfigurationRefusal {
+    /// The code the Nexus clients exit with when their configuration is refused.
+    fn exit(&self) -> ExitCode {
+        ExitCode::from(2)
     }
 }
 
@@ -257,15 +272,9 @@ impl Serving for Query {
     }
 }
 
-impl Serving for Potential<Query> {
-    fn serve(&mut self) -> Response {
-        let mut budget = Budget {
-            remaining: 4_096,
-            reader: protos::ReaderBudget::try_from(4_096).unwrap(),
-            depth: 0,
-            maximum_depth: 4_096,
-        };
-        match self.actualize(&mut budget) {
+impl Answering for Potential<Query> {
+    fn answer(&mut self, budget: &mut Budget) -> Response {
+        match self.actualize(budget) {
             Ok(mut request) => request.serve(),
             Err(error) => Response::Malformed(error),
         }
@@ -287,6 +296,14 @@ impl Exiting for Response {
 
 impl Invoking for [String] {
     fn invoke(&self) -> ExitCode {
+        // The operator's limits are read first, before the request is.
+        let mut budget = match Budget::configured() {
+            Ok(budget) => budget,
+            Err(refusal) => {
+                eprintln!("{}", refusal.text());
+                return refusal.exit();
+            }
+        };
         let response = match self {
             [] => {
                 // The crate's own ethos, in the canonical print.
@@ -300,7 +317,7 @@ impl Invoking for [String] {
             }
             [argument] => {
                 let mut potential = Potential::<Query>::from(argument.as_str());
-                potential.serve()
+                potential.answer(&mut budget)
             }
             many => Response::Arguments(many.len() as datom_codec::Integer),
         };

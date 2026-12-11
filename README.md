@@ -697,10 +697,60 @@ One inline datom value, no flags; every reply is a value of the
 contract's `Response`, written on one line. With no argument, `ethos-zero` prints its own
 ethos in the canonical print.
 
+### The configuration
+
+The operator's limits are not the caller's to choose, and the CLI holds no
+default. Every run, the zero-argument one too, first reads one `InputLimits`
+datom, before it reads the request, from
+
+```
+<XDG_CONFIG_HOME, else $HOME/.config>/nexus/ethos-zero.datom
+```
+
+found as the Nexus clients find theirs: an empty `XDG_CONFIG_HOME` is an unset
+one, and the configuration home must be absolute. The file is one datom of
+three integers, in this order, the contract's `InputLimits`:
+
+```
+{ 4096 4096 4096 }
+; request nodes, reader nodes, maximum depth
+```
+
+The request may hold that many nodes (`datom_codec::Budget.remaining`), the
+reader may visit that many structural nodes (`protos::ReaderBudget`), and the
+request may nest that deep (`Budget.maximum_depth`); a request over a limit is
+answered `Malformed`, as before. A limit is a count, so a negative one is
+refused. These limits
+bind the request argument alone; the files `Generate`, `Check` and `Verify`
+read are bounded by Protos and Datom Codec. The file itself is read within its
+own length, since a datom has no more nodes, and nests no deeper, than it has
+bytes, so no bound is chosen for it. CriomOS-home seeds the file with
+`{ 4096 4096 4096 }`.
+
+A configuration that cannot be used is refused as a `ConfigurationRefusal`,
+written on one line to standard error with exit code 2, as the Nexus clients
+write theirs; nothing is written to standard output, and the request is not
+read:
+
+| refusal | when |
+|---|---|
+| `Missing.<path>` | the file is absent |
+| `Invalid.{ <path> <datom_codec::Error> }` | the file does not read as `{ Integer Integer Integer }` |
+| `OutOfRange.{ <path> <InputLimits> }` | a limit in the file is negative, or more than this machine can count |
+| `Unopened.{ <path> «<io error>» }` | the file is there and cannot be read (a directory, a permission) |
+| `Unlocated.«<reason>»` | neither `XDG_CONFIG_HOME` nor `HOME` is set, or the configuration home is not absolute |
+
+The replies of a request stay on standard output, with exit code 1 on a
+failure. The library, and a `build.rs` that uses it, read no configuration.
+
 ## Gates
 
 `cargo test` locally; `nix flake check` is the durable gate (build,
 test, fmt, clippy, doc, the no-free-functions and no-inherent-methods
-guards, and the dependency ethos declarations read by the built tool).
+guards, and the dependency ethos declarations read by the built tool). A
+derivation has `HOME=/homeless-shelter` and no `XDG_CONFIG_HOME`, so each check
+that runs the CLI sets `XDG_CONFIG_HOME` to `checks/configuration`, which holds
+the committed `nexus/ethos-zero.datom`; the CLI tests write their own file into
+a temporary directory.
 Each Nix derivation applies an 8 GiB virtual-memory limit inside its
 builder.

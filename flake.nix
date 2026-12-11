@@ -54,6 +54,11 @@
             features = [ "default" ];
             runTests = false;
           };
+          # The operator's configuration directory the built tool reads: the
+          # file nexus/ethos-zero.datom, which holds the limits. A build has
+          # HOME=/homeless-shelter and no XDG_CONFIG_HOME, so each check that
+          # runs the tool sets XDG_CONFIG_HOME to this directory.
+          configuration = ./checks/configuration;
           # These limits run inside each derivation, so test children inherit them.
           resourcePolicy = ''
             ulimit -v 8388608
@@ -89,7 +94,14 @@
               version = "0.1.0";
               edition = manifest.package.edition;
               src = pkgs.runCommand "${name}-source" {
-                inherit package fixtures root declarations nexus;
+                inherit
+                  package
+                  fixtures
+                  root
+                  declarations
+                  nexus
+                  configuration
+                  ;
               } (builtins.readFile ./checks/generated-source.sh);
               inherit
                 libPath
@@ -182,7 +194,7 @@
           '';
           dependency-ethos = pkgs.runCommand "ethos-zero-dependency-ethos"
             {
-              inherit package;
+              inherit package configuration;
               declarations = [
                 "${protos}/protos.ethos"
                 "${protos}/protos-kinds.ethos"

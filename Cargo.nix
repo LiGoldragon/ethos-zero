@@ -277,7 +277,7 @@ rec {
       };
       "ethos-zero" = rec {
         crateName = "ethos-zero";
-        version = "34.3.0";
+        version = "35.0.0";
         edition = "2024";
         crateBin = [
           {
