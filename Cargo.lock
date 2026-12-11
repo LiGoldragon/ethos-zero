@@ -45,8 +45,8 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
 
 [[package]]
 name = "datom-codec"
-version = "0.39.1"
-source = "git+https://github.com/LiGoldragon/datom-codec?rev=a2614c3bc6c6c6d8a1628447b0e4de2db69caba9#a2614c3bc6c6c6d8a1628447b0e4de2db69caba9"
+version = "0.40.0"
+source = "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#740e59ca7f30ab6faa675537d896fb9a38f46d1c"
 dependencies = [
  "datom-codec-derive",
  "protos",
@@ -56,7 +56,7 @@ dependencies = [
 [[package]]
 name = "datom-codec-derive"
 version = "0.35.0"
-source = "git+https://github.com/LiGoldragon/datom-codec?rev=a2614c3bc6c6c6d8a1628447b0e4de2db69caba9#a2614c3bc6c6c6d8a1628447b0e4de2db69caba9"
+source = "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#740e59ca7f30ab6faa675537d896fb9a38f46d1c"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -71,7 +71,7 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
 name = "ethos-zero"
-version = "35.0.0"
+version = "36.0.0"
 dependencies = [
  "datom-codec",
  "prettyplease",
@@ -187,8 +187,8 @@ dependencies = [
 
 [[package]]
 name = "protos"
-version = "0.36.0"
-source = "git+https://github.com/LiGoldragon/protos?rev=c5127227922ed4cb827491f3125ca9e7fd93ed8d#c5127227922ed4cb827491f3125ca9e7fd93ed8d"
+version = "0.37.0"
+source = "git+https://github.com/LiGoldragon/protos?rev=e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3#e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3"
 dependencies = [
  "rkyv",
 ]

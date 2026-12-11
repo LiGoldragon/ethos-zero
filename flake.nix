@@ -5,11 +5,11 @@
     base.url = "git+https://github.com/LiGoldragon/build-base?ref=refs/heads/main&rev=a019d3d7daedec5f799fbd11ec85b432a36eb15a";
     # The dependencies' own ethos declarations, read by the built tool as a check.
     protos = {
-      url = "github:LiGoldragon/protos";
+      url = "github:LiGoldragon/protos/e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3";
       flake = false;
     };
     datom-codec = {
-      url = "github:LiGoldragon/datom-codec";
+      url = "github:LiGoldragon/datom-codec/740e59ca7f30ab6faa675537d896fb9a38f46d1c";
       flake = false;
     };
   };

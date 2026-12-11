@@ -2,6 +2,28 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 36.0.0: Protos 0.37.0, Datom Codec 0.40.0, and the print of a headed structure
+
+Breaking. Ethos Zero takes Protos 0.37.0 (`e1d7e966`) and Datom Codec 0.40.0
+(`740e59ca`, which itself pins that Protos); a consumer takes both with it, so
+one Protos stays in the graph. The canonical print of an Ethos file, which goes
+through Protos's `textualize`, changes: a headed structure with a next layer
+keeps its opener on the head's line, the elements follow on the lines beneath,
+two spaces in from the column where the head starts, and the closer ends the
+last element's line: `[ Flow.{ FlowId\n           Voice\n           State.[ Ended ] } ]`
+is now `[ Flow.{\n    FlowId\n    Voice\n    State.[ Ended ] } ]`, the head `Flow`
+starting at column 2. A structure with no head, and a structure of leaves,
+print as before. Reading is unchanged: every print reads back to the same
+structure, and the generated Rust is identical. The README now writes a vector
+tight, `⟦T⟧`, as the print does.
+
+To deploy: repin protos to `e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3` and
+datom-codec to `740e59ca7f30ab6faa675537d896fb9a38f46d1c`, refresh the lock and
+the `protos` and `datom-codec` flake inputs to the same revisions, and reprint
+every committed text that holds the canonical print of a headed structure (the
+expected strings of tests, a committed Ethos file a check asserts is in the
+canonical print, README examples).
+
 ## 35.0.0: the CLI reads its limits from a configuration file
 
 Breaking. The CLI no longer holds its input limits (4_096 nodes, 4_096 reader

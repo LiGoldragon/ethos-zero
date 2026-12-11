@@ -1,9 +1,11 @@
 Matrix
-[ :flow:[ FlowId Voice Event ] ]
-[ Flow.{ FlowId
-         Voice
-         State.[ Running Ended ]
-         ⟦ Event ⟧ } ]
+[ :flow:
+  [ FlowId Voice Event ] ]
+[ Flow.{
+    FlowId
+    Voice
+    State.[ Running Ended ]
+    ⟦Event⟧ } ]
 []
 []
 []

@@ -48,7 +48,7 @@ not in scope, so it is conceived and not checked, its names only variants
 carrying nothing. `Intrinsic::identify` answers an intrinsic for a name the
 file declares, and the enum keeps each built-in's Rust path, arity and
 role (`Itself` answers to the file's `Self`). `Vector` is an `Intrinsic`
-for the `⟦ T ⟧` sugar's Rust (`alloc::vec::Vec`) and arity alone; the file
+for the `⟦T⟧` sugar's Rust (`alloc::vec::Vec`) and arity alone; the file
 does not declare it, so `Vector` is not a name in scope: a written
 `Vector<T>` is an undeclared name, and a type, trait or unit may be named
 `Vector`.
@@ -248,10 +248,10 @@ Matrix
   :flow:[ FlowId ] ]
 [ Watch.{ FlowId FilePath }
   Observed ]
-[ Observe.{ FlowId ⟦ Event ⟧ }
+[ Observe.{ FlowId ⟦Event⟧ }
   Recall.{} ]
-[ Observation.⟦ Changed ⟧
-  Recollection.⟦ Observed ⟧ ]
+[ Observation.⟦Changed⟧
+  Recollection.⟦Observed⟧ ]
 []
 ```
 
@@ -273,12 +273,14 @@ Process
   memory:[ Watch Observe ]
   library:[ RowCount ]
   emission:[ Follow ] ]
-[ Report.{ []
-           [ Reported Watch Observe Changed ]
-           Reporting }
-  Watch.{ [ RowCount ]
-          [ Follow Observe Changed ]
-          Watching } ]
+[ Report.{
+    []
+    [ Reported Watch Observe Changed ]
+    Reporting }
+  Watch.{
+    [ RowCount ]
+    [ Follow Observe Changed ]
+    Watching } ]
 [ Reporting.[ Observed Unremembered ]
   Watching.[ Forgotten Unfollowed ] ]
 ```
@@ -388,7 +390,7 @@ a separate package, with and without `datom`, and sends a value of each root
 through rkyv.
 
 A struct position may declare its type in place: `Brief.String`,
-`State.[ Running Ended ]`, `Capsule.{ Home.String Login.⟦ String ⟧ }`.
+`State.[ Running Ended ]`, `Capsule.{ Home.String Login.⟦String⟧ }`.
 The type is named by its own name, shares the file's namespace (a second
 `Brief` anywhere in the file is a `Duplicate`), and the position holds it
 by name, so its field is `brief: Brief`. It is declared outside any
@@ -461,7 +463,7 @@ A field is named for its type alone, in snake case, and never for the
 namespace the type comes from: `:protos:Error` gives `error`,
 `:nexus:ConfigurationState<OrchestrateNexusConfiguration>` gives
 `orchestrate_nexus_configuration_configuration_state`. A constructed type
-is named type-first, `⟦ String ⟧` as `string_vector`, `Option<Lock>` as
+is named type-first, `⟦String⟧` as `string_vector`, `Option<Lock>` as
 `lock_option`. Positions whose names are the same are told apart as first
 and second, `Generation.{ String String }` giving `first_string` and
 `second_string`, and `Errors.{ :a:Error :b:Error }` giving `first_error`
@@ -516,7 +518,7 @@ when one would capture an authored type reference.
 
 `Stream` is a built-in, declared in `builtins.ethos` and known without import, and takes
 exactly two types: the state a stream opens with and the change it then
-carries, `Stream<⟦ Pane ⟧ Changed>`. It is answered as a stream: one
+carries, `Stream<⟦Pane⟧ Changed>`. It is answered as a stream: one
 subscription, then frames. The signal library holds its two Rust types,
 `signal::Frame<State, Change>`, an archived and datomizable enum
 `Opened(State) | Changed(Change) | Lagged(State) | Ended(Ending)`, and
@@ -525,7 +527,7 @@ A crate holding a Signal with a stream output depends on that library under
 the name `signal`.
 
 A `Stream` stands in two places. One is the whole payload of a Signal's
-output: `Signal [] [ Subscribe ] [ Subscribed.Stream<⟦ Pane ⟧ Changed> ] [ … ]`.
+output: `Signal [] [ Subscribe ] [ Subscribed.Stream<⟦Pane⟧ Changed> ] [ … ]`.
 The `Output` holds one frame of it,
 `Subscribed(signal::Frame<alloc::vec::Vec<Pane>, Changed>)`, with the derives
 every `Output` bears, so each frame on the wire is one `Output`. The other is a trait capability's yield, where its
@@ -535,7 +537,7 @@ gives `fn open(&self, input: Self::State) -> signal::Stream<Self::State, Self::C
 (`fixtures/publishing-trait.ethos`). A `Stream` anywhere else is refused as
 `Placement.Stream` at its path: in a field, an alias, a variant's payload in
 any root's types or in an Emission's sections, a Signal's
-input, and inside another type's arguments, `⟦ Stream<…> ⟧`,
+input, and inside another type's arguments, `⟦Stream<…>⟧`,
 `Option<Stream<…>>` and a `Stream` among a `Stream`'s own arguments among
 them; an output's payload declared in place, `Watched.{ Stream<…> }`, holds
 it as a field and is refused too. `Stream<String>` is refused as
@@ -601,7 +603,7 @@ Where an associated type of the trait is already bounded by that trait
 (`Streamable.{ [] [ Item<Textualizable> ] [] [ push!{ [ Textualizable ] [ Self ] } ] }`),
 the input is that associated type, `Self::Item`. `Self`, a parameter of the
 trait's head, and an associated type named directly stay as they are. A
-concrete type in an input (`String`, `⟦ Self ⟧`, a declared type) is
+concrete type in an input (`String`, `⟦Self⟧`, a declared type) is
 written as that type (`resolve.{ [ Rec ] [ Self ] }` gives
 `fn resolve(&self, input: Rec) -> Self`). An imported name says nothing of
 its role, so in an input it is taken as a trait. A yield may name a concrete type; a
@@ -614,7 +616,7 @@ bounds and are not counted against it.
 
 ## Print
 
-Write a vector as `⟦ T ⟧`. `Vector` is not a built-in name, so a written
+Write a vector as `⟦T⟧`. `Vector` is not a built-in name, so a written
 `Vector<T>` is refused as `Undeclared.Vector` like any undeclared name,
 unless the file declares or imports a `Vector` of its own, which keeps its
 name and angled arguments. Other angled arguments stay tight against
@@ -630,8 +632,10 @@ form does. The emitted Rust types, Datom and archive layout agree.
 
 Braces and ordinary or white square brackets expand vertically when they
 have multiple elements and at least one element is headed or is itself a
-non-empty enclosure of those three shapes. The elements align under the
-first; the closer ends the last element's line. Leaves stay on one line,
+non-empty enclosure of those three shapes. Under a head, the opener stays on
+the head's line and the elements follow on the lines beneath, two spaces in
+from the column where the head starts; without a head they align under the
+first. The closer ends the last element's line. Leaves stay on one line,
 one space apart. Empty enclosures are tight. A file prints in the sweet
 form, its root's head on the first line and each section on its own line.
 Comments are not printed.
@@ -639,10 +643,11 @@ Comments are not printed.
 ```
 Matrix
 [ flow:[ FlowId Voice Event ] ]
-[ Flow.{ FlowId
-         Voice
-         State.[ Running Ended ]
-         ⟦ Event ⟧ } ]
+[ Flow.{
+    FlowId
+    Voice
+    State.[ Running Ended ]
+    ⟦Event⟧ } ]
 []
 []
 []

@@ -1,10 +1,13 @@
 Signal
-[ :flow:[ FlowId Voice Event ] ]
-[ Launch.{ Voice
-           Brief.String }
+[ :flow:
+  [ FlowId Voice Event ] ]
+[ Launch.{
+    Voice
+    Brief.String }
   Report.{ FlowId Event } ]
 [ Launched.FlowId
   Reported
-  Refused.[ NoCapsule
-            VoiceBusy.Voice ] ]
+  Refused.[
+    NoCapsule
+    VoiceBusy.Voice ] ]
 []

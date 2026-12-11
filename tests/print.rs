@@ -1,8 +1,10 @@
 //! The canonical print expands vertically: a structure with more than one
-//! element, one of which has a next layer, opens on its line and its
-//! elements hang beneath the first, aligned; the closing delimiter ends the
-//! last element's line; a space inside every non-empty bracket. The text is
-//! the product here, so the text is what is asserted.
+//! element, one of which has a next layer, opens on its line; under a head
+//! its elements sit on the lines beneath, two spaces in from the column where
+//! the head starts, and without a head they hang beneath the first, aligned;
+//! the closing delimiter ends the last element's line; a space inside every
+//! non-empty bracket. The text is the product here, so the text is what is
+//! asserted.
 
 use ethos_zero::{Actualizing, File, Generating, Potential, Printable};
 
@@ -40,6 +42,7 @@ fn the_flow_nexus_fixtures_round_trip_with_tight_vectors() {
             .actualize()
             .unwrap_or_else(|error| panic!("{name}: {error:?}"));
         let printed = file.print();
+        assert_eq!(printed, source, "{name} is not in the canonical print");
         let reread = Potential::<File>::from(printed.as_str())
             .actualize()
             .unwrap_or_else(|error| panic!("{name}: {error:?}"));
@@ -74,7 +77,7 @@ fn a_one_line_layout_expands_to_the_canonical_print() {
         "Library [] [ Flow.{ FlowId Voice State.[ Running Ended ] Vector<Event> } ] [] []";
     assert_eq!(
         written.reprint(),
-        "Library\n[]\n[ Flow.{ FlowId\n         Voice\n         State.[ Running Ended ]\n         Vector<Event> } ]\n[]\n[]\n"
+        "Library\n[]\n[ Flow.{\n    FlowId\n    Voice\n    State.[ Running Ended ]\n    Vector<Event> } ]\n[]\n[]\n"
     );
 }
 
@@ -88,10 +91,10 @@ fn leaves_stay_on_one_line_and_angles_stay_tight() {
 }
 
 #[test]
-fn a_capability_hangs_its_inputs_and_yield() {
+fn a_capability_puts_its_inputs_and_yield_beneath_their_heads() {
     assert_eq!(
         "Library [] [] [ Fillable.[ push!{ [ Summarizable ] [ Result<Integer SinkError> ] } create:[ Self ] ] ] []".reprint(),
-        "Library\n[]\n[]\n[ Fillable.[ push!{ [ Summarizable ]\n                    [ Result<Integer SinkError> ] }\n             create:[ Self ] ] ]\n[]\n"
+        "Library\n[]\n[]\n[ Fillable.[\n    push!{\n      [ Summarizable ]\n      [ Result<Integer SinkError> ] }\n    create:[ Self ] ] ]\n[]\n"
     );
 }
 
@@ -100,7 +103,7 @@ fn a_badly_hung_layout_is_realigned() {
     let written = "Library\n[]\n[ E.[ A.String\n          B.String ] ]\n[]\n[]\n";
     assert_eq!(
         written.reprint(),
-        "Library\n[]\n[ E.[ A.String\n      B.String ] ]\n[]\n[]\n"
+        "Library\n[]\n[ E.[\n    A.String\n    B.String ] ]\n[]\n[]\n"
     );
 }
 

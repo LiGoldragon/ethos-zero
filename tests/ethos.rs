@@ -1947,10 +1947,13 @@ fn a_parenthesis_declares_an_open_enum_that_prints_back_as_written() {
         "{compact}"
     );
     // The vertical print lays the parenthesis out as a bracket, its
-    // variants hanging beneath the first.
+    // variants beneath the head, two spaces in from where it starts.
     let printed = file.protosize().textualize();
     assert!(printed.contains("Domain.( System )"), "{printed}");
-    assert!(printed.contains("Role.( Direction.Domain\n"), "{printed}");
+    assert!(
+        printed.contains("Role.(\n      Direction.Domain\n      Design.Domain )"),
+        "{printed}"
+    );
     assert_eq!(read(&printed), file);
     assert_eq!(read(&compact), file);
     let rust = file.generate().unwrap_or_else(|_| panic!("generates"));
