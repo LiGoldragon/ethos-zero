@@ -15,17 +15,19 @@ peer!(baseline);
 peer!(revision);
 peer!(rewrite);
 
-mod baseline_cycle {
-    pub mod alpha;
-    pub mod beta;
-    pub mod downstream;
+// These modules, like the peers above, exist only in the generated check crate.
+macro_rules! cycle_peer {
+    ($peer:ident) => {
+        mod $peer {
+            pub mod alpha;
+            pub mod beta;
+            pub mod downstream;
+        }
+    };
 }
 
-mod revision_cycle {
-    pub mod alpha;
-    pub mod beta;
-    pub mod downstream;
-}
+cycle_peer!(baseline_cycle);
+cycle_peer!(revision_cycle);
 
 // Both generated peers name the declarations by the authored `:crate:cycle`
 // namespace. One representative surface is enough to prove their Rust compiles;
