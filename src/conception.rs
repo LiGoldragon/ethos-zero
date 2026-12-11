@@ -1,10 +1,7 @@
 //! Conception: structural Protos to Ethos concepts.
 
 use datom_codec::Integer;
-use protos::{
-    Boundary, Enclosure, Extent, ExtentAccess, PositionAccess, Protos, Protosizable, Separator,
-    Symbol,
-};
+use protos::{Enclosure, Protos, Separator, Symbol};
 
 use crate::checking::{CheckingArity, Spanning, Taking};
 
@@ -109,7 +106,7 @@ trait Sections {
 }
 impl Sections for Protos {
     fn sections(&self, count: usize) -> Result<&[Protos], Error> {
-        let Some(parts) = self.children(Enclosure::Braced) else {
+        let Some(parts) = self.children(Enclosure::Articulated) else {
             return Err(Error::conceptual(vec![], Problem::Expected(Form::File)));
         };
         if parts.len() != count {
@@ -131,7 +128,7 @@ impl Brackets for Protos {
     where
         Protos: Conceiving<C>,
     {
-        let Some(children) = self.children(Enclosure::Bracketed) else {
+        let Some(children) = self.children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![], Problem::Expected(Form::Section)));
         };
         Protos::list(children)
@@ -166,7 +163,7 @@ impl Constraining for [Protos] {
         while index < self.len() {
             let arguments = match self.get(index + 1) {
                 Some(Protos::Enclosed {
-                    enclosure: Enclosure::Angled,
+                    enclosure: Enclosure::Directional,
                     children,
                     ..
                 }) => Some(children),
@@ -371,7 +368,7 @@ impl AssociatedTypes for [Protos] {
 impl Conceiving<Library> for Protos {
     fn conceive(&self) -> Result<Library, Error> {
         let s = self.sections(4)?;
-        let Some(declarations) = s[1].children(Enclosure::Bracketed) else {
+        let Some(declarations) = s[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
         };
         Ok(Library {
@@ -385,13 +382,13 @@ impl Conceiving<Library> for Protos {
 impl Conceiving<Signal> for Protos {
     fn conceive(&self) -> Result<Signal, Error> {
         let s = self.sections(4)?;
-        let Some(inputs) = s[1].children(Enclosure::Bracketed) else {
+        let Some(inputs) = s[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
         };
-        let Some(outputs) = s[2].children(Enclosure::Bracketed) else {
+        let Some(outputs) = s[2].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
         };
-        let Some(declarations) = s[3].children(Enclosure::Bracketed) else {
+        let Some(declarations) = s[3].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![3], Problem::Expected(Form::Section)));
         };
         Ok(Signal {
@@ -405,13 +402,13 @@ impl Conceiving<Signal> for Protos {
 impl Conceiving<Emission> for Protos {
     fn conceive(&self) -> Result<Emission, Error> {
         let s = self.sections(4)?;
-        let Some(emissions) = s[1].children(Enclosure::Bracketed) else {
+        let Some(emissions) = s[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
         };
-        let Some(outcomes) = s[2].children(Enclosure::Bracketed) else {
+        let Some(outcomes) = s[2].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
         };
-        let Some(declarations) = s[3].children(Enclosure::Bracketed) else {
+        let Some(declarations) = s[3].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![3], Problem::Expected(Form::Section)));
         };
         Ok(Emission {
@@ -425,10 +422,10 @@ impl Conceiving<Emission> for Protos {
 impl Conceiving<Process> for Protos {
     fn conceive(&self) -> Result<Process, Error> {
         let s = self.sections(3)?;
-        let Some(processes) = s[1].children(Enclosure::Bracketed) else {
+        let Some(processes) = s[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
         };
-        let Some(declarations) = s[2].children(Enclosure::Bracketed) else {
+        let Some(declarations) = s[2].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
         };
         Ok(Process {
@@ -453,7 +450,7 @@ impl Conceiving<ProcessDeclaration> for Protos {
             return Err(Error::conceptual(vec![], Problem::Expected(Form::Process)));
         };
         let name = head.name().place(0)?;
-        let Some(parts) = body.children(Enclosure::Braced) else {
+        let Some(parts) = body.children(Enclosure::Articulated) else {
             return Err(Error::conceptual(vec![1], Problem::Expected(Form::Process)));
         };
         if parts.len() < 2 {
@@ -462,13 +459,13 @@ impl Conceiving<ProcessDeclaration> for Protos {
                 Problem::arity(3, parts.len() as Integer),
             ));
         }
-        let Some(configured) = parts[0].children(Enclosure::Bracketed) else {
+        let Some(configured) = parts[0].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(
                 vec![1, 0],
                 Problem::Expected(Form::Section),
             ));
         };
-        let Some(gifts) = parts[1].children(Enclosure::Bracketed) else {
+        let Some(gifts) = parts[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(
                 vec![1, 1],
                 Problem::Expected(Form::Section),
@@ -498,16 +495,16 @@ impl Conceiving<ProcessDeclaration> for Protos {
 impl Conceiving<Matrix> for Protos {
     fn conceive(&self) -> Result<Matrix, Error> {
         let s = self.sections(5)?;
-        let Some(records) = s[1].children(Enclosure::Bracketed) else {
+        let Some(records) = s[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
         };
-        let Some(changes) = s[2].children(Enclosure::Bracketed) else {
+        let Some(changes) = s[2].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
         };
-        let Some(answers) = s[3].children(Enclosure::Bracketed) else {
+        let Some(answers) = s[3].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![3], Problem::Expected(Form::Section)));
         };
-        let Some(types) = s[4].children(Enclosure::Bracketed) else {
+        let Some(types) = s[4].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![4], Problem::Expected(Form::Section)));
         };
         Ok(Matrix {
@@ -551,7 +548,7 @@ trait Imports {
 }
 impl Imports for Protos {
     fn imports(&self) -> Result<Vec<Import>, Error> {
-        let Some(children) = self.children(Enclosure::Bracketed) else {
+        let Some(children) = self.children(Enclosure::Orderly) else {
             return Err(Error::conceptual(vec![], Problem::Expected(Form::Section)));
         };
         children.imports()
@@ -573,7 +570,7 @@ impl Imports for [Protos] {
                     .map_err(|text| Error::conceptual(vec![at], Problem::Name(text)))?;
                 let Some(children) = self
                     .get(index + 1)
-                    .and_then(|beside| beside.children(Enclosure::Bracketed))
+                    .and_then(|beside| beside.children(Enclosure::Orderly))
                 else {
                     return Err(Error::conceptual(vec![at], Problem::Expected(Form::Import)));
                 };
@@ -663,7 +660,7 @@ impl Conceiving<Import> for Protos {
                 }
             };
         }
-        if let Some(children) = body.children(Enclosure::Bracketed) {
+        if let Some(children) = body.children(Enclosure::Orderly) {
             Ok(Import::Many(source, Protos::list(children).place(1)?))
         } else {
             Ok(Import::One(source, body.conceive().place(1)?))
@@ -717,7 +714,7 @@ impl Referencing for Protos {
                 })),
             },
             Protos::Enclosed {
-                enclosure: Enclosure::WhiteBracketed,
+                enclosure: Enclosure::Formal,
                 children,
                 ..
             } => {
@@ -870,17 +867,12 @@ impl Conceiving<TypeDeclaration> for Protos {
             name: head.name().place(0)?,
             constraints: vec![],
         };
-        if let Some(p) = body.children(Enclosure::Braced) {
+        if let Some(p) = body.children(Enclosure::Articulated) {
             Ok(TypeDeclaration::Struct(identity, p.positions().place(1)?))
-        } else if let Some(v) = body.children(Enclosure::Bracketed) {
+        } else if let Some(v) = body.children(Enclosure::Orderly) {
             Ok(TypeDeclaration::Enum(identity, v.variants().place(1)?))
-        } else if let Some(read) = body.parenthesized() {
-            let list = read?;
-            let variants = list
-                .children(Enclosure::Bracketed)
-                .unwrap_or_default()
-                .variants()
-                .place(1)?;
+        } else if let Some(children) = body.children(Enclosure::Yielding) {
+            let variants = children.variants().place(1)?;
             Ok(TypeDeclaration::OpenEnum(
                 identity,
                 variants.open_enumeration().place(1)?,
@@ -890,94 +882,6 @@ impl Conceiving<TypeDeclaration> for Protos {
                 identity,
                 body.reference(ReferencePlace::Data).place(1)?,
             ))
-        }
-    }
-}
-/// The trait whose capability reads what a parenthesis holds as the list a
-/// bracket would: Protos reads `( … )` as opaque text, which an open enum's
-/// declaration holds its variants in. The list's extents are those
-/// of the source, so an error inside the parenthesis is found where it lies.
-pub(crate) trait Parenthesizing {
-    fn parenthesized(&self) -> Option<Result<Protos, protos::Error>>;
-}
-impl Parenthesizing for Protos {
-    fn parenthesized(&self) -> Option<Result<Protos, protos::Error>> {
-        let Protos::Opaque {
-            extent,
-            boundary: Boundary::Parentheses,
-            content,
-        } = self
-        else {
-            return None;
-        };
-        // The bracket stands where the opening parenthesis stood, so an
-        // offset in the bracketed text is the content's offset in the source.
-        let offset = extent.start().get();
-        let text = format!("[{content}]");
-        Some(match <str as Protosizable>::protosize(&text) {
-            Ok(list) => Ok((&list).displaced(offset)),
-            Err(error) => Err(protos::Error {
-                extent: error.extent.displaced(offset),
-                problem: error.problem,
-            }),
-        })
-    }
-}
-/// The trait whose capability moves a read tree's extents by an offset.
-trait Displacing {
-    type Displaced;
-    fn displaced(self, offset: usize) -> Self::Displaced;
-}
-impl Displacing for Extent {
-    type Displaced = Extent;
-    fn displaced(self, offset: usize) -> Extent {
-        Extent::from_offsets(self.start().get() + offset, self.end().get() + offset)
-    }
-}
-impl Displacing for &Protos {
-    type Displaced = Protos;
-    fn displaced(self, offset: usize) -> Protos {
-        match self {
-            Protos::Headed {
-                extent,
-                head,
-                constraints,
-                separator,
-                body,
-            } => Protos::Headed {
-                extent: extent.displaced(offset),
-                head: head.clone(),
-                constraints: constraints
-                    .as_ref()
-                    .map(|node| Box::new(node.as_ref().displaced(offset))),
-                separator: *separator,
-                body: Box::new(body.as_ref().displaced(offset)),
-            },
-            Protos::Enclosed {
-                extent,
-                enclosure,
-                children,
-            } => Protos::Enclosed {
-                extent: extent.displaced(offset),
-                enclosure: *enclosure,
-                children: children
-                    .iter()
-                    .map(|child| child.displaced(offset))
-                    .collect(),
-            },
-            Protos::Opaque {
-                extent,
-                boundary,
-                content,
-            } => Protos::Opaque {
-                extent: extent.displaced(offset),
-                boundary: *boundary,
-                content: content.clone(),
-            },
-            Protos::Bare { extent, text } => Protos::Bare {
-                extent: extent.displaced(offset),
-                text: text.clone(),
-            },
         }
     }
 }
@@ -1033,9 +937,9 @@ impl Conceiving<Variant> for Protos {
                 ..
             } => {
                 let n = head.name().place(0)?;
-                if let Some(p) = body.children(Enclosure::Braced) {
+                if let Some(p) = body.children(Enclosure::Articulated) {
                     Ok(Variant::Struct(n, p.positions().place(1)?))
-                } else if let Some(v) = body.children(Enclosure::Bracketed) {
+                } else if let Some(v) = body.children(Enclosure::Orderly) {
                     Ok(Variant::Enum(n, v.variants().place(1)?))
                 } else {
                     Ok(Variant::Typed(
@@ -1051,7 +955,7 @@ impl Conceiving<Variant> for Protos {
 
 impl Conceiving<Constraint> for Protos {
     fn conceive(&self) -> Result<Constraint, Error> {
-        if let Some(c) = self.children(Enclosure::Bracketed) {
+        if let Some(c) = self.children(Enclosure::Orderly) {
             Ok(Constraint::Many(Protos::list(c)?))
         } else {
             Ok(Constraint::One(self.conceive()?))
@@ -1120,7 +1024,7 @@ impl Conceiving<Capability> for Protos {
         };
         let name = head.name().place(0)?;
         let receiver = separator.conceive()?;
-        if let Some(y) = body.children(Enclosure::Bracketed) {
+        if let Some(y) = body.children(Enclosure::Orderly) {
             let yields = y.references(ReferencePlace::Reference).place(1)?;
             if yields.len() > 1 {
                 return Err(Error::conceptual(vec![1], Problem::Yield));
@@ -1132,7 +1036,7 @@ impl Conceiving<Capability> for Protos {
             });
         };
         let sections = body.sections(2).place(1)?;
-        let Some(input_nodes) = sections[0].children(Enclosure::Bracketed) else {
+        let Some(input_nodes) = sections[0].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(
                 vec![1, 0],
                 Problem::Expected(Form::Capability),
@@ -1142,7 +1046,7 @@ impl Conceiving<Capability> for Protos {
             .references(ReferencePlace::Reference)
             .place(0)
             .place(1)?;
-        let Some(y) = sections[1].children(Enclosure::Bracketed) else {
+        let Some(y) = sections[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(
                 vec![1, 1],
                 Problem::Expected(Form::Capability),
@@ -1178,14 +1082,14 @@ impl Conceiving<TraitDeclaration> for Protos {
                 _ => vec![],
             },
         };
-        if let Some(c) = body.children(Enclosure::Bracketed) {
+        if let Some(c) = body.children(Enclosure::Orderly) {
             return Ok(TraitDeclaration {
                 identity,
                 body: TraitBody::Simple(Protos::list(c).place(1)?),
             });
         };
         let s = body.sections(4).place(1)?;
-        let Some(types) = s[1].children(Enclosure::Bracketed) else {
+        let Some(types) = s[1].children(Enclosure::Orderly) else {
             return Err(Error::conceptual(
                 vec![1, 1],
                 Problem::Expected(Form::Trait),

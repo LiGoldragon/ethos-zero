@@ -1,8 +1,7 @@
 //! Protosization: the infallible structural ascent of a checked Ethos file.
 
 use protos::{
-    Boundary, Canonicalizable, Compactable, Enclosure, Extent, ExtentAccess, Protos, Protosizable,
-    Separator, Symbol,
+    Canonicalizable, Enclosure, Extent, ExtentAccess, Protos, Protosizable, Separator, Symbol,
 };
 
 use crate::{
@@ -121,7 +120,7 @@ impl ImportsProtosizing for [Import] {
             match import {
                 Import::Many(source, imported) if source.rooted() => {
                     nodes.push(source.rooted_text("").as_str().bare());
-                    nodes.push("".enclosed(Enclosure::Bracketed, imported.protos_list()));
+                    nodes.push("".enclosed(Enclosure::Orderly, imported.protos_list()));
                 }
                 _ => nodes.push(import.protos()),
             }
@@ -154,7 +153,10 @@ impl ReferencesProtosizing for [Reference] {
                     None => reference.name.as_ref().bare(),
                 };
                 nodes.push(base);
-                nodes.push("".enclosed(Enclosure::Angled, reference.arguments.reference_nodes()));
+                nodes.push("".enclosed(
+                    Enclosure::Directional,
+                    reference.arguments.reference_nodes(),
+                ));
             } else if let Reference::Inline(inline) = reference {
                 nodes.extend(std::slice::from_ref(&inline.declaration).declaration_nodes());
             } else {
@@ -183,7 +185,8 @@ impl AssociatedTypesProtosizing for [AssociatedType] {
         for associated in self {
             nodes.push(associated.name.as_ref().bare());
             if !associated.bounds.is_empty() {
-                nodes.push("".enclosed(Enclosure::Angled, associated.bounds.reference_nodes()));
+                nodes
+                    .push("".enclosed(Enclosure::Directional, associated.bounds.reference_nodes()));
             }
         }
         nodes
@@ -207,9 +210,10 @@ impl VariantsProtosizing for [Variant] {
                         None => reference.name.as_ref().bare(),
                     };
                     nodes.push(name.as_ref().headed(None, Separator::Period, body));
-                    nodes.push(
-                        "".enclosed(Enclosure::Angled, reference.arguments.reference_nodes()),
-                    );
+                    nodes.push("".enclosed(
+                        Enclosure::Directional,
+                        reference.arguments.reference_nodes(),
+                    ));
                 }
                 _ => nodes.push(variant.protos()),
             }
@@ -226,7 +230,9 @@ impl DeclarationsProtosizing for [TypeDeclaration] {
                     if !named.arguments.is_empty() =>
                 {
                     nodes.push(identity.alias(reference));
-                    nodes.push("".enclosed(Enclosure::Angled, named.arguments.reference_nodes()));
+                    nodes.push(
+                        "".enclosed(Enclosure::Directional, named.arguments.reference_nodes()),
+                    );
                 }
                 _ => nodes.push(declaration.protos()),
             }
@@ -262,7 +268,7 @@ impl Protosizing for Reference {
         let reference = match self {
             Self::Vector(element) => {
                 let children = std::slice::from_ref(element.as_ref()).reference_nodes();
-                return "".enclosed(Enclosure::WhiteBracketed, children);
+                return "".enclosed(Enclosure::Formal, children);
             }
             Self::Named(reference) => reference,
             Self::Inline(inline) => return inline.declaration.protos(),
@@ -271,8 +277,8 @@ impl Protosizing for Reference {
         let applied = if reference.arguments.is_empty() {
             base
         } else {
-            let arguments = "".enclosed(Enclosure::Angled, reference.arguments.protos_list());
-            "".enclosed(Enclosure::Braced, vec![base, arguments])
+            let arguments = "".enclosed(Enclosure::Directional, reference.arguments.protos_list());
+            "".enclosed(Enclosure::Articulated, vec![base, arguments])
         };
         match &reference.source {
             Some(source) if source.rooted() => {
@@ -281,8 +287,8 @@ impl Protosizing for Reference {
                     base
                 } else {
                     let arguments =
-                        "".enclosed(Enclosure::Angled, reference.arguments.protos_list());
-                    "".enclosed(Enclosure::Braced, vec![base, arguments])
+                        "".enclosed(Enclosure::Directional, reference.arguments.protos_list());
+                    "".enclosed(Enclosure::Articulated, vec![base, arguments])
                 }
             }
             Some(source) => source.chain(applied),
@@ -295,9 +301,7 @@ impl Protosizing for Constraint {
     fn protos(&self) -> Protos {
         match self {
             Self::One(reference) => reference.protos(),
-            Self::Many(references) => {
-                "".enclosed(Enclosure::Bracketed, references.reference_nodes())
-            }
+            Self::Many(references) => "".enclosed(Enclosure::Orderly, references.reference_nodes()),
         }
     }
 }
@@ -305,7 +309,7 @@ impl Protosizing for Constraint {
 impl Protosizing for Identity {
     fn protos(&self) -> Protos {
         let constraints = (!self.constraints.is_empty())
-            .then(|| "".enclosed(Enclosure::Angled, self.constraints.protos_list()));
+            .then(|| "".enclosed(Enclosure::Directional, self.constraints.protos_list()));
         self.name
             .as_ref()
             .headed(constraints, Separator::Period, "".bare())
@@ -318,7 +322,7 @@ trait Heading {
 impl Heading for Identity {
     fn heading(&self, separator: Separator, body: Protos) -> Protos {
         let constraints = (!self.constraints.is_empty())
-            .then(|| "".enclosed(Enclosure::Angled, self.constraints.protos_list()));
+            .then(|| "".enclosed(Enclosure::Directional, self.constraints.protos_list()));
         self.name.as_ref().headed(constraints, separator, body)
     }
 }
@@ -347,7 +351,7 @@ impl Protosizing for Import {
             }
             Self::One(source, imported) => source.chain(imported.protos()),
             Self::Many(source, imported) => {
-                source.chain("".enclosed(Enclosure::Bracketed, imported.protos_list()))
+                source.chain("".enclosed(Enclosure::Orderly, imported.protos_list()))
             }
         }
     }
@@ -357,33 +361,16 @@ impl Protosizing for TypeDeclaration {
         match self {
             Self::Struct(identity, positions) => identity.heading(
                 Separator::Period,
-                "".enclosed(Enclosure::Braced, positions.position_nodes()),
+                "".enclosed(Enclosure::Articulated, positions.position_nodes()),
             ),
             Self::Enum(identity, variants) => identity.heading(
                 Separator::Period,
-                "".enclosed(Enclosure::Bracketed, variants.variant_nodes()),
+                "".enclosed(Enclosure::Orderly, variants.variant_nodes()),
             ),
-            // Protos holds a parenthesis as opaque text: the variants are
-            // written as a bracket would hold them, and the text between the
-            // bracket's ends is the parenthesis's.
-            Self::OpenEnum(identity, open_enum) => {
-                let list = ""
-                    .enclosed(Enclosure::Bracketed, open_enum.variants().variant_nodes())
-                    .compact();
-                let content = list
-                    .strip_prefix('[')
-                    .and_then(|inner| inner.strip_suffix(']'))
-                    .unwrap_or(&list)
-                    .to_owned();
-                identity.heading(
-                    Separator::Period,
-                    Protos::Opaque {
-                        extent: Extent::from_offsets(0, 0),
-                        boundary: Boundary::Parentheses,
-                        content,
-                    },
-                )
-            }
+            Self::OpenEnum(identity, open_enum) => identity.heading(
+                Separator::Period,
+                "".enclosed(Enclosure::Yielding, open_enum.variants().variant_nodes()),
+            ),
             Self::Alias(identity, reference) => match reference.named() {
                 Some(named) if named.source.is_some() && named.arguments.is_empty() => {
                     identity.alias(reference)
@@ -404,12 +391,12 @@ impl Protosizing for Variant {
             Self::Struct(name, positions) => name.as_ref().headed(
                 None,
                 Separator::Period,
-                "".enclosed(Enclosure::Braced, positions.position_nodes()),
+                "".enclosed(Enclosure::Articulated, positions.position_nodes()),
             ),
             Self::Enum(name, variants) => name.as_ref().headed(
                 None,
                 Separator::Period,
-                "".enclosed(Enclosure::Bracketed, variants.variant_nodes()),
+                "".enclosed(Enclosure::Orderly, variants.variant_nodes()),
             ),
         }
     }
@@ -430,13 +417,13 @@ impl Protosizing for Capability {
         };
         let body = match &self.signature {
             Signature::Yielding(yielding) => {
-                "".enclosed(Enclosure::Bracketed, yielding.as_slice().reference_nodes())
+                "".enclosed(Enclosure::Orderly, yielding.as_slice().reference_nodes())
             }
             Signature::Taking(inputs, yielding) => "".enclosed(
-                Enclosure::Braced,
+                Enclosure::Articulated,
                 vec![
-                    "".enclosed(Enclosure::Bracketed, inputs.reference_nodes()),
-                    "".enclosed(Enclosure::Bracketed, yielding.as_slice().reference_nodes()),
+                    "".enclosed(Enclosure::Orderly, inputs.reference_nodes()),
+                    "".enclosed(Enclosure::Orderly, yielding.as_slice().reference_nodes()),
                 ],
             ),
         };
@@ -447,7 +434,7 @@ impl Protosizing for TraitDeclaration {
     fn protos(&self) -> Protos {
         let body = match &self.body {
             TraitBody::Simple(capabilities) => {
-                "".enclosed(Enclosure::Bracketed, capabilities.protos_list())
+                "".enclosed(Enclosure::Orderly, capabilities.protos_list())
             }
             TraitBody::Complex {
                 supertraits,
@@ -455,12 +442,12 @@ impl Protosizing for TraitDeclaration {
                 constants,
                 capabilities,
             } => "".enclosed(
-                Enclosure::Braced,
+                Enclosure::Articulated,
                 vec![
-                    "".enclosed(Enclosure::Bracketed, supertraits.reference_nodes()),
-                    "".enclosed(Enclosure::Bracketed, types.associated_type_nodes()),
-                    "".enclosed(Enclosure::Bracketed, constants.protos_list()),
-                    "".enclosed(Enclosure::Bracketed, capabilities.protos_list()),
+                    "".enclosed(Enclosure::Orderly, supertraits.reference_nodes()),
+                    "".enclosed(Enclosure::Orderly, types.associated_type_nodes()),
+                    "".enclosed(Enclosure::Orderly, constants.protos_list()),
+                    "".enclosed(Enclosure::Orderly, capabilities.protos_list()),
                 ],
             ),
         };
@@ -471,19 +458,19 @@ impl Protosizing for Association {
     fn protos(&self) -> Protos {
         self.identity.heading(
             Separator::Period,
-            "".enclosed(Enclosure::Bracketed, self.traits.reference_nodes()),
+            "".enclosed(Enclosure::Orderly, self.traits.reference_nodes()),
         )
     }
 }
 impl Protosizing for Library {
     fn protos(&self) -> Protos {
         "".enclosed(
-            Enclosure::Braced,
+            Enclosure::Articulated,
             vec![
-                "".enclosed(Enclosure::Bracketed, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.types.declaration_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.traits.protos_list()),
-                "".enclosed(Enclosure::Bracketed, self.associations.protos_list()),
+                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
+                "".enclosed(Enclosure::Orderly, self.traits.protos_list()),
+                "".enclosed(Enclosure::Orderly, self.associations.protos_list()),
             ],
         )
     }
@@ -491,12 +478,12 @@ impl Protosizing for Library {
 impl Protosizing for Signal {
     fn protos(&self) -> Protos {
         "".enclosed(
-            Enclosure::Braced,
+            Enclosure::Articulated,
             vec![
-                "".enclosed(Enclosure::Bracketed, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.inputs.variant_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.outputs.variant_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.types.declaration_nodes()),
+                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+                "".enclosed(Enclosure::Orderly, self.inputs.variant_nodes()),
+                "".enclosed(Enclosure::Orderly, self.outputs.variant_nodes()),
+                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
             ],
         )
     }
@@ -504,12 +491,12 @@ impl Protosizing for Signal {
 impl Protosizing for Emission {
     fn protos(&self) -> Protos {
         "".enclosed(
-            Enclosure::Braced,
+            Enclosure::Articulated,
             vec![
-                "".enclosed(Enclosure::Bracketed, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.emissions.variant_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.outcomes.variant_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.types.declaration_nodes()),
+                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+                "".enclosed(Enclosure::Orderly, self.emissions.variant_nodes()),
+                "".enclosed(Enclosure::Orderly, self.outcomes.variant_nodes()),
+                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
             ],
         )
     }
@@ -517,25 +504,25 @@ impl Protosizing for Emission {
 impl Protosizing for ProcessDeclaration {
     fn protos(&self) -> Protos {
         let mut parts = vec![
-            "".enclosed(Enclosure::Bracketed, self.configured.reference_nodes()),
-            "".enclosed(Enclosure::Bracketed, self.gifts.reference_nodes()),
+            "".enclosed(Enclosure::Orderly, self.configured.reference_nodes()),
+            "".enclosed(Enclosure::Orderly, self.gifts.reference_nodes()),
         ];
         parts.extend(self.outcome.as_slice().reference_nodes());
         self.name.as_ref().headed(
             None,
             Separator::Period,
-            "".enclosed(Enclosure::Braced, parts),
+            "".enclosed(Enclosure::Articulated, parts),
         )
     }
 }
 impl Protosizing for Process {
     fn protos(&self) -> Protos {
         "".enclosed(
-            Enclosure::Braced,
+            Enclosure::Articulated,
             vec![
-                "".enclosed(Enclosure::Bracketed, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.processes.protos_list()),
-                "".enclosed(Enclosure::Bracketed, self.types.declaration_nodes()),
+                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+                "".enclosed(Enclosure::Orderly, self.processes.protos_list()),
+                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
             ],
         )
     }
@@ -543,13 +530,13 @@ impl Protosizing for Process {
 impl Protosizing for Matrix {
     fn protos(&self) -> Protos {
         "".enclosed(
-            Enclosure::Braced,
+            Enclosure::Articulated,
             vec![
-                "".enclosed(Enclosure::Bracketed, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.records.entry_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.changes.entry_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.answers.entry_nodes()),
-                "".enclosed(Enclosure::Bracketed, self.types.declaration_nodes()),
+                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+                "".enclosed(Enclosure::Orderly, self.records.entry_nodes()),
+                "".enclosed(Enclosure::Orderly, self.changes.entry_nodes()),
+                "".enclosed(Enclosure::Orderly, self.answers.entry_nodes()),
+                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
             ],
         )
     }

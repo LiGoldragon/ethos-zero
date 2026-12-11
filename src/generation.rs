@@ -858,7 +858,7 @@ impl DatomDeriving for Identity {
         quote! {
             #[rustfmt::skip]
             #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-            #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+            #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
         }
     }
 
@@ -869,12 +869,12 @@ impl DatomDeriving for Identity {
             Scalar::Copyable => quote! {
                 #[rustfmt::skip]
                 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-                #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+                #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
             },
             Scalar::Ordered => quote! {
                 #[rustfmt::skip]
                 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-                #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+                #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
             },
         }
     }
@@ -1088,7 +1088,7 @@ impl OpenEnumerating for OpenEnumeration {
             #declared
             #[rustfmt::skip]
             #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash, datom_codec::OpenEnum)]
-            #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+            #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
             #bounds
             pub enum #name { #definitions #added(#archival datom_codec::OpenEnumAdded<#name, #carried>) }
         }

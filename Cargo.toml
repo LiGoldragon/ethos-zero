@@ -1,6 +1,6 @@
 [package]
 name         = "ethos-zero"
-version      = "33.0.0"
+version      = "34.0.0"
 edition      = "2024"
 rust-version = "1.89"
 license      = "MIT OR Apache-2.0"
@@ -24,8 +24,8 @@ default = ["datom"]
 datom = []
 
 [dependencies]
-protos      = { git = "https://github.com/LiGoldragon/protos",  rev = "88d3cdb6a59ac7399c81a672e2c469a85e4743cb", features = ["rkyv"] }
-datom-codec = { git = "https://github.com/LiGoldragon/datom-codec", rev = "8c83c8ec4072a5d5ade1faca752d5b1c3a277f2f", features = ["rkyv"] }
+protos      = { git = "https://github.com/LiGoldragon/protos",  rev = "c5127227922ed4cb827491f3125ca9e7fd93ed8d", features = ["rkyv"] }
+datom-codec = { git = "https://github.com/LiGoldragon/datom-codec", rev = "a2614c3bc6c6c6d8a1628447b0e4de2db69caba9", features = ["rkyv"] }
 quote       = "1"
 proc-macro2 = "1"
 syn         = { version = "3", features = ["full"] }

@@ -104,18 +104,12 @@ fn quoted_inputs_canonicalize_paths_as_bare_strings() {
 fn malformed_query_and_wrong_shape_are_reported_as_typed_errors() {
     let (success, output) = ["--help"].invoke();
     assert!(!success);
-    assert!(
-        output.starts_with("Malformed.Error.{ Composition"),
-        "{output}"
-    );
+    assert!(output.starts_with("Malformed.{ Composition"), "{output}");
     assert!(output.contains("Query --help"), "{output}");
 
     let (success, output) = ["Generate.{ /only }"].invoke();
     assert!(!success);
-    assert!(
-        output.starts_with("Malformed.Error.{ Composition"),
-        "{output}"
-    );
+    assert!(output.starts_with("Malformed.{ Composition"), "{output}");
     assert!(output.contains("Arity.{ 2 1 }"), "{output}");
 }
 
@@ -322,10 +316,7 @@ fn check_refuses_vectors_and_structs_as_malformed_paths() {
     ] {
         let (success, output) = [argument].invoke();
         assert!(!success, "{output}");
-        assert!(
-            output.starts_with("Malformed.Error.{ Composition"),
-            "{output}"
-        );
+        assert!(output.starts_with("Malformed.{ Composition"), "{output}");
         assert!(
             output.contains(&format!("Form.{{ String {form} }}")),
             "{output}"

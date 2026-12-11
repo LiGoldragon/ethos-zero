@@ -1013,7 +1013,7 @@ mod behavior {
         // so the assertion is on the set it names, not on where it breaks.
         let derives: String = rust.chars().filter(|c| !c.is_whitespace()).collect();
         assert!(derives.contains(
-            "#[derive(rkyv::Archive,rkyv::Serialize,rkyv::Deserialize,Clone,Debug,PartialEq,Eq,Hash)]#[cfg_attr(feature=\"datom\",derive(datom_codec::Datomizable,datom_codec::Composing))]"
+            "#[derive(rkyv::Archive,rkyv::Serialize,rkyv::Deserialize,Clone,Debug,PartialEq,Eq,Hash)]#[cfg_attr(feature=\"datom\",derive(datom_codec::Datomizable,datom_codec::Compositional))]"
         ));
         assert!(rust.contains("pub string: alloc::string::String"));
         assert!(rust.contains("pub integer: i64"));
@@ -1024,7 +1024,7 @@ mod behavior {
     /// Nexus compiles its whole contract without datom-codec.
     #[test]
     fn every_root_archives_and_gates_its_datom_derives() {
-        let carried = "#[derive(rkyv::Archive,rkyv::Serialize,rkyv::Deserialize,Clone,Debug,PartialEq,Eq,Hash)]#[cfg_attr(feature=\"datom\",derive(datom_codec::Datomizable,datom_codec::Composing))]";
+        let carried = "#[derive(rkyv::Archive,rkyv::Serialize,rkyv::Deserialize,Clone,Debug,PartialEq,Eq,Hash)]#[cfg_attr(feature=\"datom\",derive(datom_codec::Datomizable,datom_codec::Compositional))]";
         for source in [
             "Library [] [ Record.{ String Integer } ] [] []",
             "Signal [] [ Ask.{ String Integer } ] [ Told ] []",

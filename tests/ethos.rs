@@ -6,7 +6,7 @@ use ethos_zero::{
     Actualizing, ArityProblem, Error, File, Form, Generating, Potential, Printable, Problem,
     Wrapping_Data,
 };
-use protos::{Protosizable, Textualizable};
+use protos::{Compactable, Protosizable, Textualizable};
 
 fn read(source: &str) -> File {
     match Potential::<File>::from(source).actualize() {
@@ -43,7 +43,7 @@ fn signal_generates_input_output_and_optional_datom_derives() {
     assert!(rust.contains("pub enum Input"));
     assert!(rust.contains("pub enum Output"));
     assert!(rust.contains("feature = \"datom\""));
-    assert!(rust.contains("datom_codec::Datomizable, datom_codec::Composing"));
+    assert!(rust.contains("datom_codec::Datomizable, datom_codec::Compositional"));
     assert!(rust.contains("pub struct LockId(pub i64)"));
 }
 
@@ -1949,13 +1949,19 @@ const OPEN_ENUM: &str =
 #[test]
 fn a_parenthesis_declares_an_open_enum_that_prints_back_as_written() {
     let file = read(OPEN_ENUM);
+    let compact = file.protosize().compact();
+    assert!(compact.contains("Domain.( System )"), "{compact}");
+    assert!(
+        compact.contains("Role.( Direction.Domain Design.Domain )"),
+        "{compact}"
+    );
+    // The vertical print lays the parenthesis out as a bracket, its
+    // variants hanging beneath the first.
     let printed = file.protosize().textualize();
     assert!(printed.contains("Domain.( System )"), "{printed}");
-    assert!(
-        printed.contains("Role.( Direction.Domain Design.Domain )"),
-        "{printed}"
-    );
+    assert!(printed.contains("Role.( Direction.Domain\n"), "{printed}");
     assert_eq!(read(&printed), file);
+    assert_eq!(read(&compact), file);
     let rust = file.generate().unwrap_or_else(|_| panic!("generates"));
     assert!(rust.contains("pub enum Role"));
     assert!(rust.contains("Direction(Domain)"));
@@ -2013,6 +2019,30 @@ fn every_variant_of_an_open_enum_carries_one_type_or_none() {
         "Library [] [ Role.( Direction.{ String } ) ] [] []".unread(),
         (vec![1, 1, 0, 1, 0, 1], Problem::Expected(Form::Reference))
     );
+}
+
+#[test]
+fn an_enclosure_ethos_gives_no_meaning_is_refused_at_its_path() {
+    // Protos reads six more glyph pairs as enclosures; Ethos gives none of
+    // them a meaning, so each is refused where it stands, as any structure
+    // Ethos does not know is.
+    for (opener, closer) in [
+        ("⟨", "⟩"),
+        ("⟬", "⟭"),
+        ("⟪", "⟫"),
+        ("‹", "›"),
+        ("⦃", "⦄"),
+        ("⦅", "⦆"),
+    ] {
+        let alias = format!("Library [] [ Alias.{opener} String {closer} ] [] []");
+        assert_eq!(
+            alias.unread(),
+            (vec![1, 1, 0, 1], Problem::Expected(Form::Reference)),
+            "{alias}"
+        );
+        let section = format!("Library {opener} {closer} [] [] []");
+        assert_eq!(section.unread().0, vec![1, 0], "{section}");
+    }
 }
 
 #[test]

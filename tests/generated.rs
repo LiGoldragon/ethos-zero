@@ -17,7 +17,7 @@ extern crate self as signal;
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Composing)
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum Frame<State, Change> {
     Opened(State),
@@ -30,7 +30,7 @@ pub enum Frame<State, Change> {
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Composing)
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum Ending {
     Closed,
@@ -948,31 +948,35 @@ fn split_and_inline_vectors_share_datom_and_archive_values() {
 
 #[test]
 fn an_open_enum_names_fixed_words_as_fixed_variants_and_others_as_added() {
-    use datom_codec::{OpenEnum, OpenEnumRefusal};
+    use datom_codec::{OpenEnum, OpenEnumMinting, OpenEnumRefusal};
     use role_domain::{Domain, Role};
     let system = Domain::named("System", ()).unwrap();
     assert_eq!(system, Domain::System);
-    let heartbeat = Domain::named("Heartbeat", ()).unwrap();
+    let heartbeat = Domain::named("heartbeat", ()).unwrap();
     assert!(matches!(heartbeat, Domain::Added(_)));
-    assert_eq!(heartbeat.variant_name(), "Heartbeat");
+    assert_eq!(heartbeat.variant_name(), "heartbeat");
     let role = Role::named("Design", Domain::System).unwrap();
     assert_eq!(role, Role::Design(Domain::System));
     assert_eq!(role.carried(), &Domain::System);
-    let gather = Role::named("Gather", heartbeat.clone()).unwrap();
-    assert_eq!(gather.variant_name(), "Gather");
-    assert_eq!(gather.carried(), &heartbeat);
     assert_eq!(
         Role::FIXED,
         ["Direction", "Design", "Code", "Audit", "Operation"]
     );
+    assert_eq!(Domain::MINTING, OpenEnumMinting::Bare);
+    assert_eq!(Role::MINTING, OpenEnumMinting::Unformed);
+    // An open enum that carries a type mints no word.
+    assert_eq!(
+        Role::named("gather", heartbeat),
+        Err(OpenEnumRefusal::CarriedMintHasNoForm("gather".to_owned()))
+    );
     assert_eq!(Domain::named("", ()), Err(OpenEnumRefusal::Empty));
     assert_eq!(
-        Domain::named("system", ()),
-        Err(OpenEnumRefusal::InitialNotCapital("system".to_owned()))
+        Domain::named("Heartbeat", ()),
+        Err(OpenEnumRefusal::InitialNotLowercase("Heartbeat".to_owned()))
     );
     assert_eq!(
-        Domain::named("Flow-Zero", ()),
-        Err(OpenEnumRefusal::NotLetterOrDigit("Flow-Zero".to_owned()))
+        Domain::named("flow-zero", ()),
+        Err(OpenEnumRefusal::NotLetterOrDigit("flow-zero".to_owned()))
     );
 }
 
@@ -982,37 +986,37 @@ fn an_open_enum_admits_fixed_and_added_words_alone() {
     use role_domain::{Domain, Role};
     let mut domains = OpenEnumVariants::<Domain>::default();
     let mut roles = OpenEnumVariants::<Role>::default();
-    let heartbeat = Domain::named("Heartbeat", ()).unwrap();
+    let heartbeat = Domain::named("heartbeat", ()).unwrap();
     assert_eq!(domains.admits(&Domain::System), Ok(()));
     assert_eq!(
         domains.admits(&heartbeat),
-        Err(OpenEnumRefusal::NeverAdded("Heartbeat".to_owned()))
+        Err(OpenEnumRefusal::NeverAdded("heartbeat".to_owned()))
     );
-    domains.add("Heartbeat").unwrap();
+    domains.add("heartbeat").unwrap();
     assert_eq!(domains.admits(&heartbeat), Ok(()));
     assert_eq!(
         domains.add("System"),
-        Err(OpenEnumRefusal::Fixed("System".to_owned()))
+        Err(OpenEnumRefusal::InitialNotLowercase("System".to_owned()))
     );
     assert_eq!(
-        domains.add("Heartbeat"),
-        Err(OpenEnumRefusal::AlreadyAdded("Heartbeat".to_owned()))
+        domains.add("heartbeat"),
+        Err(OpenEnumRefusal::AlreadyAdded("heartbeat".to_owned()))
     );
     assert_eq!(
-        domains.add("heart"),
-        Err(OpenEnumRefusal::InitialNotCapital("heart".to_owned()))
+        domains.add("Heart"),
+        Err(OpenEnumRefusal::InitialNotLowercase("Heart".to_owned()))
     );
-    let research = Role::named("Research", Domain::System).unwrap();
+    // A role carries a domain, so no word is minted into the roles.
     assert_eq!(
-        roles.admits(&research),
-        Err(OpenEnumRefusal::NeverAdded("Research".to_owned()))
+        roles.add("research"),
+        Err(OpenEnumRefusal::CarriedMintHasNoForm("research".to_owned()))
     );
-    roles.add("Research").unwrap();
-    assert_eq!(roles.admits(&research), Ok(()));
-    let added: Vec<&str> = roles.added().iter().map(AsRef::as_ref).collect();
-    assert_eq!(added, ["Research"]);
+    let design = Role::named("Design", Domain::System).unwrap();
+    assert_eq!(roles.admits(&design), Ok(()));
+    let added: Vec<&str> = domains.added().iter().map(AsRef::as_ref).collect();
+    assert_eq!(added, ["heartbeat"]);
     // A role's word is checked against the roles alone; its domain against the domains.
-    assert_eq!(domains.admits(research.carried()), Ok(()));
+    assert_eq!(domains.admits(design.carried()), Ok(()));
 }
 
 #[test]
@@ -1020,7 +1024,7 @@ fn an_open_enum_round_trips_through_its_archive() {
     use datom_codec::{OpenEnum, OpenEnumRegistering, OpenEnumVariants};
     use role_domain::{Domain, Faculty, Model, Role};
     let faculty = Faculty {
-        role: Role::named("Gather", Domain::named("Loom", ()).unwrap()).unwrap(),
+        role: Role::named("Design", Domain::named("loom", ()).unwrap()).unwrap(),
         model: Model::Sol,
         domain_option: Some(Domain::System),
     };
@@ -1029,12 +1033,12 @@ fn an_open_enum_round_trips_through_its_archive() {
         rkyv::from_bytes::<Faculty, rkyv::rancor::Error>(&archive).unwrap(),
         faculty
     );
-    let mut roles = OpenEnumVariants::<Role>::default();
-    roles.add("Gather").unwrap();
-    let archive = rkyv::to_bytes::<rkyv::rancor::Error>(&roles).unwrap();
+    let mut domains = OpenEnumVariants::<Domain>::default();
+    domains.add("loom").unwrap();
+    let archive = rkyv::to_bytes::<rkyv::rancor::Error>(&domains).unwrap();
     assert_eq!(
-        rkyv::from_bytes::<OpenEnumVariants<Role>, rkyv::rancor::Error>(&archive).unwrap(),
-        roles
+        rkyv::from_bytes::<OpenEnumVariants<Domain>, rkyv::rancor::Error>(&archive).unwrap(),
+        domains
     );
 }
 
@@ -1053,8 +1057,8 @@ fn an_open_enum_is_read_and_written_as_a_variant() {
     }
     for text in [
         "{ Direction.System Opus None }",
-        "{ Design.EthosOne Sol Some.CriomOS }",
-        "{ Gather.System Sol Some.System }",
+        "{ Design.ethosOne Sol Some.criomOS2 }",
+        "{ Direction.weaving Sol None }",
     ] {
         let faculty = Potential::<Faculty>::from(text)
             .actualize(&mut budget())
@@ -1068,13 +1072,51 @@ fn an_open_enum_is_read_and_written_as_a_variant() {
     assert_eq!(faculty.model, Model::Opus);
     for text in [
         "{ direction.System Opus None }",
-        "{ Direction.system Opus None }",
+        "{ Direction.Unknown Opus None }",
         "{ Direction Opus None }",
+        "{ gather.System Sol Some.System }",
+        "{ Gather.System Sol Some.System }",
         "{ Direction.System.Extra Opus None }",
         "{ Direction.System Opus Some.Flow_Zero }",
     ] {
         assert!(
             Potential::<Faculty>::from(text)
+                .actualize(&mut budget())
+                .is_err(),
+            "{text} was read"
+        );
+    }
+}
+
+#[test]
+fn a_minted_word_of_an_open_enum_that_carries_nothing_round_trips_bare() {
+    use datom_codec::{Actualizing, Budget, Datomizable, OpenEnum, Potential};
+    use protos::{Compactable, Protosizable, ReaderBudget};
+    use role_domain::Domain;
+    fn budget() -> Budget {
+        Budget {
+            remaining: 1024,
+            reader: ReaderBudget::try_from(1024).unwrap(),
+            depth: 0,
+            maximum_depth: 64,
+        }
+    }
+    for text in ["weaving", "ethosOne", "criomOS2"] {
+        let domain = Potential::<Domain>::from(text)
+            .actualize(&mut budget())
+            .unwrap();
+        assert!(matches!(domain, Domain::Added(_)), "{text}");
+        assert_eq!(domain.variant_name(), text);
+        assert_eq!(domain.datomize(vec![]).protosize().compact(), text);
+    }
+    let fixed = Potential::<Domain>::from("System")
+        .actualize(&mut budget())
+        .unwrap();
+    assert_eq!(fixed, Domain::System);
+    assert_eq!(fixed.datomize(vec![]).protosize().compact(), "System");
+    for text in ["Weaving", "weaving.System", "wea_ving"] {
+        assert!(
+            Potential::<Domain>::from(text)
                 .actualize(&mut budget())
                 .is_err(),
             "{text} was read"

@@ -2,6 +2,48 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 34.0.0: Protos 0.36.0, Datom Codec 0.39.1, and the `Compositional` derive
+
+Breaking. Ethos Zero takes Protos 0.36.0 (`c5127227`) and Datom Codec 0.39.1
+(`a2614c3b`, which itself pins that Protos); a consumer takes both with it, so
+one Protos stands in its graph.
+
+- Every generated item now writes
+  `derive(datom_codec::Datomizable, datom_codec::Compositional)`: Datom Codec
+  0.37.0 names the derive `Compositional`, and the one named `Composing` is
+  gone. Regenerate every Rust file Ethos Zero wrote, and rename the derive in
+  any hand-written `derive(…)` to `Compositional`.
+- A fixed variant of an open enum is still an ASCII capital, then ASCII letters
+  and digits, and is refused as `Case` otherwise. A word added while the system
+  runs is a Datom Codec `CamelId` (was `VariantName`), an uncapitalized word
+  (`weaving`, `ethosOne`), written bare in a datom. Code that names
+  `VariantName` or `OpenEnumRefusal::InitialNotCapital` names `CamelId` and
+  `InitialNotLowercase`; `OpenEnumRefusal::Fixed` is gone. A capitalized word
+  that is not a fixed variant no longer mints: it is refused when read. An open
+  enum whose variants carry a type mints no word (`CarriedMintHasNoForm`): only
+  its fixed variants are made, written and read, so a word spelled
+  capitalized, or minted into such an enum, is respelled uncapitalized or
+  dropped. An open enum that carries nothing, `Domain.( System )`, mints and
+  reads bare words.
+- Protos reads `( )` as the `Yielding` enclosure of structures, no longer as
+  opaque text. An open enum's variants are read from its children, as a
+  bracket's are, and an error inside is located by its path like any other.
+  Ethos source is unchanged: `Domain.( System )` reads and prints as before,
+  and the vertical print hangs a parenthesis with more than one variant as a
+  bracket, `Role.( Direction.Domain` and the next variant beneath it.
+- The six new Protos enclosure pairs, `⟨ ⟩`, `⟬ ⟭`, `⟪ ⟫`, `‹ ›`, `⦃ ⦄`, `⦅ ⦆`,
+  have no meaning in Ethos and are refused at their path, as any structure
+  Ethos does not know is. An Ethos file holding one inside a bare run reads
+  differently now, and is rewritten or placed between guillemets.
+- `datom_codec::Error`, `protos::Extent` and `protos::Error` are bare structs:
+  the CLI's reply to a malformed query is `Malformed.{ Composition [ 1 ] … }`,
+  not `Malformed.Error.{ Composition [ 1 ] … }`.
+
+To deploy: repin protos to `c5127227922ed4cb827491f3125ca9e7fd93ed8d` and
+datom-codec to `a2614c3bc6c6c6d8a1628447b0e4de2db69caba9`, regenerate the
+Rust with this release, and rename `VariantName` to `CamelId` where it is
+named.
+
 ## 33.0.0: an import opening with a word is a sibling file
 
 Breaking. An import opening with a colon is a crate, as before:

@@ -2074,18 +2074,22 @@ impl Checkable for TypeDeclaration {
 }
 
 /// The trait whose capability refuses a name an open enum cannot hold
-/// as a variant. A variant added while the system runs is a Datom Codec
-/// `VariantName`, an ASCII capital then ASCII letters and digits, and a fixed
-/// one is the same, or it is refused as `Case` of the name; `Added` names the
-/// generated arm every added variant is held in, so a fixed `Added` is its
-/// `Duplicate`.
+/// as a variant. A fixed variant is an ASCII capital then ASCII letters and
+/// digits, or it is refused as `Case` of the name; a word added while the
+/// system runs is a Datom Codec `CamelId`, uncapitalized, so it never equals a
+/// fixed one. `Added` names the generated arm every added variant is held in,
+/// so a fixed `Added` is its `Duplicate`.
 trait OpenEnumNaming {
     fn open_variant(&self) -> Result<(), Error>;
 }
 
 impl OpenEnumNaming for Name {
     fn open_variant(&self) -> Result<(), Error> {
-        if self.0.parse::<datom_codec::VariantName>().is_err() {
+        let mut glyphs = self.0.chars();
+        let capitalized = glyphs
+            .next()
+            .is_some_and(|glyph| glyph.is_ascii_uppercase());
+        if !capitalized || !glyphs.all(|glyph| glyph.is_ascii_alphanumeric()) {
             return Err(Error::conceptual(vec![], Problem::Case(self.0.clone())));
         }
         if self.0 == ADDED {

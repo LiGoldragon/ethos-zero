@@ -15,7 +15,7 @@ types. Each pass is a module named for it.
 | conception | `Ethosizable<File>` | `protos::Protos` | `File`, checked whole |
 | checking | `Resolving`, `Checkable` | `File` | names resolved, duplicates and undeclared names refused |
 | generation | `Generating` | `File` | Rust text, or a whole-file error |
-| datomization | | each declared type | its `datom_codec::Datomizable` and `datom_codec::Composing` derives |
+| datomization | | each declared type | its `datom_codec::Datomizable` and `datom_codec::Compositional` derives |
 | nexus | `Verifying`, `Assembling`, `Neighbouring` | the `File`s of one directory, each named for its file | each module's Rust, a Process root's with the enums over its processes, or a refusal naming the file |
 | ascent | `Protosizable`, `Textualizable` | `File` | canonical text on one line (cannot err) |
 | printing | `Printable` | `File` or `protos::Protos` | the sweet form, each section in protos' vertical print (cannot err) |
@@ -165,11 +165,17 @@ written rooted.
 ## Open enums
 
 A parenthesis in place of an enum's bracket declares an open enum: an enum
-that takes a variant added while the system runs. The variants in the
+that takes a variant added while the system runs. Protos reads `( )` as the
+`Yielding` enclosure of structures, and its children are the variants, read as
+a bracket's are; an error inside is located by its path. (The six other
+enclosure pairs Protos reads, `⟨ ⟩`, `⟬ ⟭`, `⟪ ⟫`, `‹ ›`, `⦃ ⦄` and `⦅ ⦆`, have
+no meaning in Ethos and are refused at their path.) The variants in the
 parenthesis are held from the start; every variant, a fixed one or an added
-one, carries the same one type or nothing; and each is a Datom Codec
-`VariantName`: an ASCII capital, then ASCII letters and digits. `Added` names
-the arm every added variant is held in, so it is never a fixed one.
+one, carries the same one type or nothing; and each fixed variant is an ASCII
+capital, then ASCII letters and digits. A word added while the system runs is
+a Datom Codec `CamelId`, an uncapitalized word (`weaving`, `ethosOne`), so it
+never equals a fixed one. `Added` names the arm every added variant is held in,
+so it is never a fixed one.
 
 ```
 Library
@@ -186,7 +192,10 @@ Codec's `OpenEnum` derive gives it its behaviour:
 
 ```rust
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash, datom_codec::OpenEnum)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
 pub enum Role { Direction(Domain), Design(Domain), Code(Domain), Audit(Domain), Operation(Domain), Added(datom_codec::OpenEnumAdded<Role, Domain>) }
 ```
 
@@ -195,9 +204,14 @@ generated file: the `OpenEnum` trait, `OpenEnumRefusal`, and
 `OpenEnumVariants<E>`, the words a Nexus added to one enum, bearing
 `OpenEnumRegistering<E>`. `Role::named("Design", Domain::System)` is
 `Role::Design(Domain::System)`, a fixed word always its fixed variant, and any
-other word an added one; an enum that carries nothing carries `()`. A value is
-written as a variant of a closed enum is, `Design.System`, and reading it
-checks the word's form alone. A crate that declares an open enum depends on
+other word an added one; an enum that carries nothing carries `()`. A fixed
+value is written as a variant of a closed enum is, `Design.System`. An enum
+that carries nothing writes and reads an added word bare, `weaving`, and a
+capitalized word that is not a fixed variant is refused. An enum whose
+variants carry a type mints no word, since a minted word has no written form
+yet: making or reading its added arm is refused
+(`OpenEnumRefusal::CarriedMintHasNoForm`). Reading checks the word's form
+alone. A crate that declares an open enum depends on
 datom-codec with its `rkyv` feature, whether or not its `datom` feature is on.
 Ordinary enums are unchanged.
 

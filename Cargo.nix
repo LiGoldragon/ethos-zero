@@ -207,13 +207,13 @@ rec {
       };
       "datom-codec" = rec {
         crateName = "datom-codec";
-        version = "0.35.0";
+        version = "0.39.1";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "8c83c8ec4072a5d5ade1faca752d5b1c3a277f2f";
-          sha256 = "0cszqvhc6vs0n0ryqapnzlgga6fsj9nkbk0yil6mvd8vi9y2w33k";
+          rev = "a2614c3bc6c6c6d8a1628447b0e4de2db69caba9";
+          sha256 = "1xq8g2cfmz1yx60yavvamb4cnsy089di8kcr6kpljy4y4pshsc05";
         };
         libName = "datom_codec";
         dependencies = [
@@ -241,13 +241,13 @@ rec {
       };
       "datom-codec-derive" = rec {
         crateName = "datom-codec-derive";
-        version = "0.33.0";
+        version = "0.35.0";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "8c83c8ec4072a5d5ade1faca752d5b1c3a277f2f";
-          sha256 = "0cszqvhc6vs0n0ryqapnzlgga6fsj9nkbk0yil6mvd8vi9y2w33k";
+          rev = "a2614c3bc6c6c6d8a1628447b0e4de2db69caba9";
+          sha256 = "1xq8g2cfmz1yx60yavvamb4cnsy089di8kcr6kpljy4y4pshsc05";
         };
         procMacro = true;
         libName = "datom_codec_derive";
@@ -277,7 +277,7 @@ rec {
       };
       "ethos-zero" = rec {
         crateName = "ethos-zero";
-        version = "33.0.0";
+        version = "34.0.0";
         edition = "2024";
         crateBin = [
           {
@@ -630,13 +630,13 @@ rec {
       };
       "protos" = rec {
         crateName = "protos";
-        version = "0.34.2";
+        version = "0.36.0";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/protos";
-          rev = "88d3cdb6a59ac7399c81a672e2c469a85e4743cb";
-          sha256 = "00m91l33ajdlrbrrz8m1wm4v2jj943rdfk9122kha32dyzzpk4v2";
+          rev = "c5127227922ed4cb827491f3125ca9e7fd93ed8d";
+          sha256 = "1c370bwhl1qrxgqblv6izvi90k9phv7283jfay5jil2xbzlp3cj5";
         };
         dependencies = [
           {

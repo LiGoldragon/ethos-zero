@@ -9,7 +9,6 @@
 use datom_codec::Integer;
 use protos::{Extent, ExtentAccess, PositionAccess, Protos, Protosizable};
 
-use crate::conception::Parenthesizing;
 use crate::{Canonicalizable, Error, File, Locating, Location, Potential, Resituating};
 
 /// The trait whose capability finds the extent of the node a path names.
@@ -47,13 +46,7 @@ impl Finding for Protos {
                 Some(child) => child.find(rest),
                 None => *extent,
             },
-            // An open enum's variants, read as the list a bracket
-            // would hold.
-            Protos::Opaque { extent, .. } => match self.parenthesized() {
-                Some(Ok(list)) => list.find(path),
-                _ => *extent,
-            },
-            Protos::Bare { extent, .. } => *extent,
+            Protos::Opaque { extent, .. } | Protos::Bare { extent, .. } => *extent,
         }
     }
 }

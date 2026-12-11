@@ -18,7 +18,7 @@ impl Printable for Protos {
                 ..
             } => match body.as_ref() {
                 Protos::Enclosed {
-                    enclosure: Enclosure::Braced,
+                    enclosure: Enclosure::Articulated,
                     children,
                     ..
                 } => {
@@ -39,9 +39,8 @@ impl Printable for Protos {
 }
 
 /// The trait whose capability removes only canonical padding immediately
-/// inside typed white-bracket vector delimiters. Opaque text and
-/// parenthesized retained text are left untouched because they are not
-/// syntax nodes.
+/// inside typed white-bracket vector delimiters. Opaque text is left
+/// untouched because it is not a syntax node.
 trait Tightening {
     fn tighten_vectors(&self) -> String;
 }
@@ -67,10 +66,6 @@ impl Tightening for str {
             match character {
                 '«' => {
                     opaque = Some('»');
-                    output.push(character);
-                }
-                '(' => {
-                    opaque = Some(')');
                     output.push(character);
                 }
                 '⟦' => {
@@ -105,8 +100,8 @@ mod tests {
     #[test]
     fn opaque_text_is_not_rewritten_while_vectors_are_tightened() {
         assert_eq!(
-            "«keep ⟦ spaces ⟧» ⟦ X ⟧ (keep ⟦ spaces ⟧)".tighten_vectors(),
-            "«keep ⟦ spaces ⟧» ⟦X⟧ (keep ⟦ spaces ⟧)"
+            "«keep ⟦ spaces ⟧» ⟦ X ⟧ «(keep ⟦ spaces ⟧)»".tighten_vectors(),
+            "«keep ⟦ spaces ⟧» ⟦X⟧ «(keep ⟦ spaces ⟧)»"
         );
     }
 }
