@@ -270,6 +270,9 @@ impl Protosizing for Reference {
                 let children = std::slice::from_ref(element.as_ref()).reference_nodes();
                 return "".enclosed(Enclosure::Formal, children);
             }
+            Self::Map(entry) => {
+                return "".enclosed(Enclosure::Ceremonial, entry.as_slice().reference_nodes());
+            }
             Self::Named(reference) => reference,
             Self::Inline(inline) => return inline.declaration.protos(),
         };

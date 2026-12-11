@@ -1,0 +1,5 @@
+Library
+[]
+[ LockName.String ] ; a word newtype with no map of its own: a map in another crate keys by it
+[]
+[]

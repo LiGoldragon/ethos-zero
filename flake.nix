@@ -9,7 +9,7 @@
       flake = false;
     };
     datom-codec = {
-      url = "github:LiGoldragon/datom-codec/740e59ca7f30ab6faa675537d896fb9a38f46d1c";
+      url = "github:LiGoldragon/datom-codec/f95dddeecaddf1a2ce9314e653c68862cc575e4d";
       flake = false;
     };
   };
@@ -78,6 +78,7 @@
               library.dependencies;
           rkyv = linked "rkyv";
           datomCodec = linked "datom-codec";
+          protosCrate = linked "protos";
           generatedCrate =
             {
               name,
@@ -168,6 +169,17 @@
               inherit features dependencies;
               buildTests = true;
             };
+          # Two Libraries generated together, one declaring a word newtype and
+          # the other a map keyed by it, under a feature set, their test build.
+          keyedContract =
+            features: dependencies:
+            generatedCrate {
+              name = "keyed-contract";
+              nexus = "nexus/keyed-locks";
+              root = ./tests/keyed-contract/lib.rs;
+              inherit features dependencies;
+              buildTests = true;
+            };
         in
         {
           nexus-contract = runTests "nexus-contract" (nexusContract [ ] [ rkyv ]);
@@ -179,6 +191,15 @@
           );
           signal-without-datom = withoutDatom "signal-without-datom" "orchestrate.ethos";
           operation-free-signal-without-datom = withoutDatom "operation-free-signal-without-datom" "empty-signal.ethos";
+          map-without-datom = withoutDatom "map-without-datom" "map-locks.ethos";
+          keyed-contract = runTests "keyed-contract" (keyedContract [ ] [ rkyv ]);
+          keyed-contract-datom = runTests "keyed-contract-datom" (
+            keyedContract [ "datom" ] [
+              rkyv
+              datomCodec
+              protosCrate
+            ]
+          );
           flow-contract = runTests "flow-contract" (flowContract [ ] [ rkyv ]);
           flow-contract-datom = runTests "flow-contract-datom" (
             flowContract [ "datom" ] [

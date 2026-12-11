@@ -1,0 +1,5 @@
+Library
+[ keys:[ LockName ] ]
+[ Tag.LockName ] ; a local newtype over the imported word: only a trait's map shows it to be a key
+[ Lookup.[ list.[ ⦃ Tag Integer ⦄ ] ] ]
+[]

@@ -2017,17 +2017,11 @@ fn every_variant_of_an_open_enum_carries_one_type_or_none() {
 
 #[test]
 fn an_enclosure_ethos_gives_no_meaning_is_refused_at_its_path() {
-    // Protos reads six more glyph pairs as enclosures; Ethos gives none of
+    // Protos reads five more glyph pairs as enclosures; Ethos gives none of
     // them a meaning, so each is refused where it stands, as any structure
     // Ethos does not know is.
-    for (opener, closer) in [
-        ("⟨", "⟩"),
-        ("⟬", "⟭"),
-        ("⟪", "⟫"),
-        ("‹", "›"),
-        ("⦃", "⦄"),
-        ("⦅", "⦆"),
-    ] {
+    for (opener, closer) in [("⟨", "⟩"), ("⟬", "⟭"), ("⟪", "⟫"), ("‹", "›"), ("⦅", "⦆")]
+    {
         let alias = format!("Library [] [ Alias.{opener} String {closer} ] [] []");
         assert_eq!(
             alias.unread(),
@@ -2093,4 +2087,199 @@ fn an_error_inside_a_parenthesis_is_located_where_it_lies() {
     };
     let location = potential.locate(&error);
     assert_eq!((location.line.0, location.column.0), (5, 10));
+}
+
+#[test]
+fn a_map_is_a_btree_map_and_a_named_map_is_a_newtype_over_it() {
+    let rust = generates("Library [] [ Locks.⦃ LockName.String LockId.Integer ⦄ ] [] []");
+    let rust: String = rust
+        .chars()
+        .filter(|glyph| !glyph.is_whitespace())
+        .collect();
+    assert!(
+        rust.contains("pubstructLocks(puballoc::collections::BTreeMap<LockName,LockId>);"),
+        "{rust}"
+    );
+    // The key newtype is ordered, and so is its archive; it bears the codec's
+    // `Keying` under the datom feature, delegating to what it is a newtype over.
+    assert!(rust.contains("#[rkyv(derive(PartialEq,Eq,PartialOrd,Ord))]pubstructLockName(puballoc::string::String);"), "{rust}");
+    assert!(
+        rust.contains(
+            "#[cfg(feature=\"datom\")]#[rustfmt::skip]impldatom_codec::KeyingforLockName{"
+        ),
+        "{rust}"
+    );
+    assert!(rust.contains("fnas_word(&self)->&str{datom_codec::Keying::as_word(&self.0)}"));
+    assert!(
+        rust.contains("fnfrom_word(word:&str)->Self{Self(datom_codec::Keying::from_word(word))}")
+    );
+    // The value is no key: its newtype has neither.
+    assert!(!rust.contains("KeyingforLockId"));
+    assert_eq!(rust.matches("#[rkyv(derive").count(), 1, "{rust}");
+}
+
+#[test]
+fn a_map_held_by_a_field_is_named_type_first() {
+    let rust =
+        "Library [] [ Port.Integer Record.{ ⦃ String Port ⦄ Option<⦃ String Port ⦄> } ] [] []"
+            .compact();
+    assert!(
+        rust.contains(
+            "pubstring_port_map:alloc::collections::BTreeMap<alloc::string::String,Port>,"
+        ),
+        "{rust}"
+    );
+    assert!(
+        rust.contains("pubstring_port_map_option:core::option::Option<alloc::collections::BTreeMap<alloc::string::String,Port>"),
+        "{rust}"
+    );
+    // A key that is `String` itself is no newtype: nothing bears `Keying`.
+    assert!(!rust.contains("datom_codec::Keying"), "{rust}");
+}
+
+#[test]
+fn every_newtype_a_key_is_a_newtype_over_bears_keying() {
+    let rust = "Library [] [ Host.String Site.Host Services.{ ⦃ Site Integer ⦄ } ] [] []".compact();
+    for keyed in ["Host", "Site"] {
+        assert!(
+            rust.contains(&format!("impldatom_codec::Keyingfor{keyed}{{")),
+            "{keyed} in {rust}"
+        );
+    }
+    // Declared apart from the map, the key is still found.
+    let rust = "Library [] [ Services.{ ⦃ Site Integer ⦄ } Site.Host Host.String ] [] []".compact();
+    assert!(rust.contains("impldatom_codec::KeyingforHost{"), "{rust}");
+    assert!(rust.contains("impldatom_codec::KeyingforSite{"), "{rust}");
+}
+
+#[test]
+fn a_map_key_the_file_cannot_see_through_is_left_to_the_rust_bound() {
+    // An import is no declaration of this file: no refusal, and a newtype
+    // over it delegates its word to it.
+    let rust = "Library [ :external:[ Word ] ] [ Table.⦃ Word Integer ⦄ Kept.Word Other.⦃ Kept Integer ⦄ ] [] []"
+        .compact();
+    assert!(
+        rust.contains("pubstructTable(puballoc::collections::BTreeMap<external::Word,i64>)"),
+        "{rust}"
+    );
+    assert!(rust.contains("impldatom_codec::KeyingforKept{"), "{rust}");
+    assert!(!rust.contains("KeyingforTable"), "{rust}");
+}
+
+#[test]
+fn a_map_holds_exactly_a_key_and_a_value() {
+    for (contents, count) in [
+        ("", 0),
+        ("String", 1),
+        ("String Integer String", 3),
+        ("Option<String> Integer String", 3),
+    ] {
+        let source = format!("Library [] [ Alias.⦃ {contents} ⦄ ] [] []");
+        let Err(Error::Conceptual(error)) = Potential::<File>::from(source.as_str()).actualize()
+        else {
+            panic!("invalid map arity must be refused: {source}");
+        };
+        assert_eq!(error.integer_vector, vec![1, 1, 0, 1], "{source}");
+        assert_eq!(
+            error.problem,
+            Problem::Arity(ethos_zero::Arity_Data {
+                first_integer: 2,
+                second_integer: count,
+            }),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn a_key_that_is_no_string_or_newtype_over_one_is_refused_at_the_key() {
+    for (source, key) in [
+        ("Library [] [ Alias.⦃ Integer String ⦄ ] [] []", "Integer"),
+        (
+            "Library [] [ Count.Integer Alias.⦃ Count String ⦄ ] [] []",
+            "Count",
+        ),
+        (
+            "Library [] [ Alias.⦃ LockName.Integer String ⦄ ] [] []",
+            "LockName",
+        ),
+        ("Library [] [ Alias.⦃ ⟦ String ⟧ String ⦄ ] [] []", "Vector"),
+        (
+            "Library [] [ Alias.⦃ ⦃ String String ⦄ String ⦄ ] [] []",
+            "Map",
+        ),
+        (
+            "Library [] [ Alias.⦃ Option<String> String ⦄ ] [] []",
+            "Option",
+        ),
+        (
+            "Library [] [ Record.{ String } Alias.⦃ Record String ⦄ ] [] []",
+            "Record",
+        ),
+        (
+            "Library [] [ Choice.[ First Second ] Alias.⦃ Choice String ⦄ ] [] []",
+            "Choice",
+        ),
+        (
+            "Library [] [ Names.⟦ String ⟧ Alias.⦃ Names String ⦄ ] [] []",
+            "Names",
+        ),
+        (
+            "Library [] [ Open.( First ) Alias.⦃ Open String ⦄ ] [] []",
+            "Open",
+        ),
+    ] {
+        let (path, problem) = source.refusal();
+        assert_eq!(problem, Problem::MapKey(key.to_owned()), "{source}");
+        assert_eq!(path.last(), Some(&0), "{source}: {path:?}");
+    }
+}
+
+#[test]
+fn a_map_key_refusal_lies_at_the_key_and_a_value_error_at_the_value() {
+    use ethos_zero::Locating;
+    let (path, problem) = "Library [] [ Alias.⦃ Integer String ⦄ ] [] []".refusal();
+    assert_eq!(path, vec![1, 1, 0, 1, 0]);
+    assert_eq!(problem, Problem::MapKey("Integer".to_owned()));
+    let (path, problem) = "Library [] [ Alias.⦃ String Missing ⦄ ] [] []".refusal();
+    assert_eq!(path, vec![1, 1, 0, 1, 1]);
+    assert_eq!(problem, Problem::Undeclared("Missing".to_owned()));
+    // A key with arguments stands two nodes wide, so its value follows at two.
+    let (path, problem) = "Library [] [ Alias.⦃ Option<String> Missing ⦄ ] [] []".refusal();
+    assert_eq!(path, vec![1, 1, 0, 1, 0]);
+    assert_eq!(problem, Problem::MapKey("Option".to_owned()));
+    let source = "Library\n[]\n[ Alias.⦃ Integer\n         String ⦄ ]\n[]\n[]\n";
+    let potential = Potential::<File>::from(source);
+    let Err(error) = potential
+        .actualize()
+        .and_then(|file| file.generate().map(|_| ()))
+    else {
+        panic!("refused");
+    };
+    let location = potential.locate(&error);
+    assert_eq!((location.line.0, location.column.0), (3, 11));
+}
+
+#[test]
+fn a_map_in_place_of_a_trait_or_a_declaration_is_refused() {
+    for source in [
+        "Library [] [] [ Bad<⦃ String Integer ⦄>.[] ] []",
+        "Library ⦃ String Integer ⦄ [] [] []",
+        "Library [] [ Reply.[ ⦃ String Integer ⦄ Empty ] ] [] []",
+    ] {
+        assert!(
+            Potential::<File>::from(source)
+                .actualize()
+                .and_then(|file| file.generate())
+                .is_err(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn a_map_reaching_its_owner_is_inhabited_and_the_inline_declarations_of_a_map_are_one_namespace() {
+    generates("Library [] [ Tree.{ ⦃ String Tree ⦄ } ] [] []");
+    let (_, problem) = "Library [] [ Locks.⦃ LockName.String LockName.Integer ⦄ ] [] []".refusal();
+    assert_eq!(problem, Problem::Collision("LockName".to_owned()));
 }

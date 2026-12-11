@@ -408,7 +408,7 @@ fn two_roots_of_one_name_are_refused() {
 #[test]
 fn the_committed_modules_are_what_the_nexus_generates() {
     let root = env!("CARGO_MANIFEST_DIR");
-    for name in ["tally", "claude-harness"] {
+    for name in ["tally", "claude-harness", "keyed-locks"] {
         let nexus = fixture(name);
         for module in nexus.assemble().expect("the fixture Nexus generates") {
             let committed = std::fs::read_to_string(format!(
@@ -485,6 +485,97 @@ fn a_nexus_holds_several_libraries_one_importing_a_name_of_another_as_a_sibling(
         squeezed(&generated(&several, "measures"))
             .contains("pubstructFrame{pubwidth:super::shapes::Width,}")
     );
+}
+
+#[test]
+fn a_string_newtype_bears_keying_where_its_own_library_declares_no_map() {
+    let keyed = fixture("keyed-locks");
+    let keys = squeezed(&generated(&keyed, "keys"));
+    // The producer declares no map; its word newtype is a complete key for a
+    // map another crate declares.
+    assert!(keys.contains("#[rkyv(derive(PartialEq,Eq,PartialOrd,Ord))]"));
+    assert!(keys.contains("impldatom_codec::KeyingforLockName"));
+    assert!(
+        squeezed(&generated(&keyed, "locks")).contains(
+            "pubstructLocks(puballoc::collections::BTreeMap<super::keys::LockName,i64>);"
+        )
+    );
+}
+
+#[test]
+fn a_word_newtype_chain_bears_keying_whether_or_not_a_map_keys_by_it() {
+    let rust = squeezed(&generated(
+        &nexus(&[(
+            "words",
+            "Library [] [ Word.String Alias.Word Count.Integer ] [] []",
+        )]),
+        "words",
+    ));
+    for expected in [
+        "impldatom_codec::KeyingforWord",
+        "impldatom_codec::KeyingforAlias",
+    ] {
+        assert!(rust.contains(expected), "{expected} in {rust}");
+    }
+    assert!(!rust.contains("KeyingforCount"), "{rust}");
+}
+
+#[test]
+fn an_opaque_import_newtype_bears_keying_only_where_a_map_keys_by_it() {
+    let unused = squeezed(&generated(
+        &nexus(&[("opaque", "Library [ :external:Key ] [ Local.Key ] [] []")]),
+        "opaque",
+    ));
+    assert!(!unused.contains("Keying"), "{unused}");
+    let keyed = squeezed(&generated(
+        &nexus(&[(
+            "opaque",
+            "Library [ :external:Key ] [ Local.Key Held.⦃ Local Integer ⦄ ] [] []",
+        )]),
+        "opaque",
+    ));
+    assert!(keyed.contains("impldatom_codec::KeyingforLocal"), "{keyed}");
+    // `Keying` is `Ord`: the wrapper derives the native orderings with it, and
+    // nothing more of the scalar kind (no `Copy`).
+    assert!(
+        keyed.contains("#[derive(rkyv::Archive,rkyv::Serialize,rkyv::Deserialize,Clone,Debug,PartialEq,Eq,PartialOrd,Ord,Hash)]"),
+        "{keyed}"
+    );
+    assert!(!keyed.contains("Copy"), "{keyed}");
+    assert!(!unused.contains("Ord"), "{unused}");
+}
+
+#[test]
+fn an_opaque_import_newtype_bears_keying_where_only_a_trait_capability_keys_by_it() {
+    let keyed = fixture("keyed-locks");
+    let lookup = squeezed(&generated(&keyed, "lookup"));
+    assert!(lookup.contains("impldatom_codec::KeyingforTag"), "{lookup}");
+    assert!(
+        lookup.contains("PartialEq,Eq,PartialOrd,Ord,Hash)]"),
+        "{lookup}"
+    );
+    assert!(
+        lookup.contains("fnlist(&self)->alloc::collections::BTreeMap<Tag,i64>;"),
+        "{lookup}"
+    );
+    // The input of a capability and the type of an associated constant count the
+    // same; a map nowhere in the file leaves the wrapper unkeyed.
+    for (source, wrapper) in [
+        (
+            "Library [ :external:Key ] [ Local.Key ] [ Fill.[ put!{ [ ⦃ Local Integer ⦄ ] [] } ] ] []",
+            "Local",
+        ),
+        (
+            "Library [ :external:Key ] [ Local.Key ] [ Fill.{ [] [] [ HELD.⦃ Local Integer ⦄ ] [] } ] []",
+            "Local",
+        ),
+    ] {
+        let rust = squeezed(&generated(&nexus(&[("opaque", source)]), "opaque"));
+        assert!(
+            rust.contains(&format!("impldatom_codec::Keyingfor{wrapper}")),
+            "{rust}"
+        );
+    }
 }
 
 #[test]

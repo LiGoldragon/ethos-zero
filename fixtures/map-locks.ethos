@@ -1,0 +1,10 @@
+Library
+[]
+[ Locks.⦃ LockName.String LockId.Integer ⦄ ; the vision's declaration: a named map, its key and value declared where they are used
+  Host.String
+  Site.Host ; a newtype over a newtype
+  Port.Integer
+  Services.{ ⦃ Site Port ⦄ ⦃ String Locks ⦄ Option<⦃ Host Port ⦄> } ; maps held by fields: a key through two newtypes, String itself
+  Branches.{ ⦃ Host Branches ⦄ } ] ; a map reaching its owner
+[]
+[]

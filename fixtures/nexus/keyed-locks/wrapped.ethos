@@ -1,0 +1,6 @@
+Library
+[ keys:[ LockName ] ]
+[ Handle.LockName ; a local newtype over the imported word, which only its map's use shows to be a key
+  Held.⦃ Handle Integer ⦄ ]
+[]
+[]

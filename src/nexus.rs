@@ -408,6 +408,13 @@ impl Relocating for Reference {
     fn relocated(&self, file: &File, home: &Source) -> Reference {
         let reference = match self {
             Self::Vector(element) => return Self::Vector(Box::new(element.relocated(file, home))),
+            Self::Map(entry) => {
+                let [key, value] = &**entry;
+                return Self::Map(Box::new([
+                    key.relocated(file, home),
+                    value.relocated(file, home),
+                ]));
+            }
             Self::Named(reference) => reference,
             Self::Inline(inline) => &inline.reference,
         };

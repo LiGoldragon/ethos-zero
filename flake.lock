@@ -24,17 +24,17 @@
     "datom-codec": {
       "flake": false,
       "locked": {
-        "lastModified": 1796958583,
-        "narHash": "sha256-6jmmr+/FYniatGx6nkGShg0yzxNnFRLUuEcEAjAN6PY=",
+        "lastModified": 1796959559,
+        "narHash": "sha256-nvAs7V4Rr6B67i7IYAt0Qpu6FFBjTt03pfbcC1YGfvY=",
         "owner": "LiGoldragon",
         "repo": "datom-codec",
-        "rev": "740e59ca7f30ab6faa675537d896fb9a38f46d1c",
+        "rev": "f95dddeecaddf1a2ce9314e653c68862cc575e4d",
         "type": "github"
       },
       "original": {
         "owner": "LiGoldragon",
         "repo": "datom-codec",
-        "rev": "740e59ca7f30ab6faa675537d896fb9a38f46d1c",
+        "rev": "f95dddeecaddf1a2ce9314e653c68862cc575e4d",
         "type": "github"
       }
     },

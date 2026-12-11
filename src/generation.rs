@@ -22,7 +22,9 @@ use datom_codec::Integer;
 use proc_macro2::{Ident, Span, TokenStream};
 use quote::quote;
 
-use crate::checking::{ADDED, Carrying, Declaring, Inlining, Spanning, Streaming, Titled, Uniting};
+use crate::checking::{
+    ADDED, Carrying, Chaining, Declaring, Inlining, Spanning, Streaming, Titled, Uniting,
+};
 use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
 use crate::{
@@ -71,6 +73,7 @@ impl Tokening for Intrinsic {
             Intrinsic::Decimal => quote! { datom_codec::Decimal },
             Intrinsic::Boolean => quote! { bool },
             Intrinsic::Vector => quote! { alloc::vec::Vec },
+            Intrinsic::Map => quote! { alloc::collections::BTreeMap },
             Intrinsic::Option => quote! { core::option::Option },
             Intrinsic::Result => quote! { core::result::Result },
             Intrinsic::Stream => quote! { signal::Stream },
@@ -99,6 +102,7 @@ impl Holding for Intrinsic {
             | Intrinsic::Decimal
             | Intrinsic::Boolean
             | Intrinsic::Vector
+            | Intrinsic::Map
             | Intrinsic::Option
             | Intrinsic::Result
             | Intrinsic::Itself
@@ -163,6 +167,13 @@ impl Emitting for Reference {
                 let vector = Intrinsic::Vector.tokens();
                 let element = element.emit(scope);
                 return quote! { #vector <#element> };
+            }
+            Self::Map(entry) => {
+                let map = Intrinsic::Map.tokens();
+                let [key, value] = &**entry;
+                let key = key.emit(scope);
+                let value = value.emit(scope);
+                return quote! { #map <#key, #value> };
             }
             Self::Named(reference) => reference,
             Self::Inline(inline) => &inline.reference,
@@ -317,6 +328,10 @@ impl Reaching for Reference {
         let reference = match self {
             Self::Vector(element) => {
                 return passage == Passage::Any && element.reaches(target, passage, file, visited);
+            }
+            Self::Map(entry) => {
+                return passage == Passage::Any
+                    && entry.as_slice().reaches(target, passage, file, visited);
             }
             Self::Named(reference) => reference,
             Self::Inline(inline) => &inline.reference,
@@ -930,7 +945,202 @@ impl Scalaring for Reference {
     }
 }
 
-/// Emits a vector's declared element before the type that uses it, in file scope.
+/// The trait whose capability lists the map keys a value holds: every map
+/// reference below it, outermost first, each key before its value.
+trait KeyScanning<'a> {
+    fn scan_keys(&'a self, keys: &mut Vec<&'a Reference>);
+}
+
+impl<'a> KeyScanning<'a> for Reference {
+    fn scan_keys(&'a self, keys: &mut Vec<&'a Reference>) {
+        match self {
+            Self::Named(reference) => {
+                for argument in &reference.arguments {
+                    argument.scan_keys(keys);
+                }
+            }
+            Self::Vector(element) => element.scan_keys(keys),
+            Self::Map(entry) => {
+                keys.push(&entry[0]);
+                for part in entry.iter() {
+                    part.scan_keys(keys);
+                }
+            }
+            // The declaration in place is one of the file's own, scanned as it is.
+            Self::Inline(_) => {}
+        }
+    }
+}
+
+impl<'a> KeyScanning<'a> for Variant {
+    fn scan_keys(&'a self, keys: &mut Vec<&'a Reference>) {
+        match self {
+            Variant::Bare(_) => {}
+            Variant::Typed(_, reference) => reference.scan_keys(keys),
+            Variant::Struct(_, positions) => {
+                for position in positions {
+                    position.scan_keys(keys);
+                }
+            }
+            Variant::Enum(_, variants) => {
+                for variant in variants {
+                    variant.scan_keys(keys);
+                }
+            }
+        }
+    }
+}
+
+impl<'a> KeyScanning<'a> for Position {
+    fn scan_keys(&'a self, keys: &mut Vec<&'a Reference>) {
+        match self {
+            Position::Referenced(reference) => reference.scan_keys(keys),
+            // The declaration in place is one of the file's own, scanned as it is.
+            Position::Declared(_) => {}
+        }
+    }
+}
+
+impl<'a> KeyScanning<'a> for TypeDeclaration {
+    fn scan_keys(&'a self, keys: &mut Vec<&'a Reference>) {
+        match self {
+            TypeDeclaration::Struct(_, positions) => {
+                for position in positions {
+                    position.scan_keys(keys);
+                }
+            }
+            TypeDeclaration::Enum(_, variants) => {
+                for variant in variants {
+                    variant.scan_keys(keys);
+                }
+            }
+            TypeDeclaration::Alias(_, aliased) => aliased.scan_keys(keys),
+            TypeDeclaration::OpenEnum(_, open_enum) => {
+                if let Some(carried) = &open_enum.carried {
+                    carried.scan_keys(keys);
+                }
+            }
+        }
+    }
+}
+
+impl<'a> KeyScanning<'a> for Capability {
+    fn scan_keys(&'a self, keys: &mut Vec<&'a Reference>) {
+        match &self.signature {
+            Signature::Yielding(yielded) => {
+                if let Some(yielded) = yielded {
+                    yielded.scan_keys(keys);
+                }
+            }
+            Signature::Taking(inputs, yielded) => {
+                for input in inputs {
+                    input.scan_keys(keys);
+                }
+                if let Some(yielded) = yielded {
+                    yielded.scan_keys(keys);
+                }
+            }
+        }
+    }
+}
+
+impl<'a> KeyScanning<'a> for TraitDeclaration {
+    fn scan_keys(&'a self, keys: &mut Vec<&'a Reference>) {
+        match &self.body {
+            TraitBody::Simple(capabilities) => {
+                for capability in capabilities {
+                    capability.scan_keys(keys);
+                }
+            }
+            TraitBody::Complex {
+                constants,
+                capabilities,
+                ..
+            } => {
+                for constant in constants {
+                    constant.ty.scan_keys(keys);
+                }
+                for capability in capabilities {
+                    capability.scan_keys(keys);
+                }
+            }
+        }
+    }
+}
+
+/// The trait whose capability lists the newtypes a file declares that its
+/// maps are keyed by, each key's own and every one it is a newtype over
+/// down to what it ends in. A newtype over `String` bears `Keying` and the
+/// archived orderings without this list; the list is the evidence for a
+/// newtype over an opaque imported type, which bears them only where a map
+/// in the file keys by it, in a declaration or in a trait's capability
+/// inputs and yields or associated constants.
+trait KeyNewtyping {
+    fn key_newtypes(&self) -> Vec<Name>;
+}
+
+impl KeyNewtyping for Scope<'_> {
+    fn key_newtypes(&self) -> Vec<Name> {
+        let mut keys = Vec::new();
+        for placed in self.file.declarations() {
+            placed.declaration.scan_keys(&mut keys);
+        }
+        for implied in self.file.implied_enums() {
+            for variant in implied.variants {
+                variant.scan_keys(&mut keys);
+            }
+        }
+        if let File::Library(library) = self.file {
+            for declaration in &library.traits {
+                declaration.scan_keys(&mut keys);
+            }
+        }
+        let outer = Scope {
+            file: self.file,
+            identity: None,
+            associated: &[],
+            siblings: self.siblings,
+        };
+        let mut newtypes = Vec::new();
+        for key in keys {
+            for newtype in key.chain(&outer).newtypes {
+                if !newtypes.contains(&newtype) {
+                    newtypes.push(newtype);
+                }
+            }
+        }
+        newtypes
+    }
+}
+
+/// The trait whose capabilities yield what a newtype that keys a map adds:
+/// the archived key's orderings, which the archived map asks of it, and its
+/// `Keying`, the word it is written as and read from, delegated to the type
+/// it is a newtype over.
+trait KeyBearing {
+    fn key_archive(&self) -> TokenStream;
+    fn keying(&self) -> TokenStream;
+}
+
+impl KeyBearing for Identity {
+    fn key_archive(&self) -> TokenStream {
+        quote! { #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))] }
+    }
+
+    fn keying(&self) -> TokenStream {
+        let name = self.name.tokens();
+        quote! {
+            #[cfg(feature = "datom")]
+            #[rustfmt::skip]
+            impl datom_codec::Keying for #name {
+                fn as_word(&self) -> &str { datom_codec::Keying::as_word(&self.0) }
+                fn from_word(word: &str) -> Self { Self(datom_codec::Keying::from_word(word)) }
+            }
+        }
+    }
+}
+
+/// Emits a vector's declared element, or a map's declared key or value, before the type that uses it, in file scope.
 trait EmittingInline {
     fn emit_inline(&self, scope: &Scope) -> TokenStream;
 }
@@ -944,6 +1154,7 @@ impl EmittingInline for Reference {
                 .map(|arg| arg.emit_inline(scope))
                 .collect(),
             Self::Vector(element) => element.emit_inline(scope),
+            Self::Map(entry) => entry.iter().map(|part| part.emit_inline(scope)).collect(),
             Self::Inline(inline) => inline.declaration.emit(&Scope {
                 file: scope.file,
                 identity: None,
@@ -1132,10 +1343,34 @@ impl Emitting for TypeDeclaration {
                 let aliased_reference = aliased;
                 let declared = aliased.emit_inline(scope);
                 let aliased = aliased.emit(&inner);
-                let derive = match aliased_reference.scalar(&inner) {
+                let scalar = aliased_reference.scalar(&inner);
+                // A newtype over an opaque import that keys a map bears
+                // `Keying`, which is `Ord`, so it derives the native orderings
+                // too and no more: not `Copy`, which the import's type may lack.
+                let keyed = match scalar {
+                    Some(Scalar::Ordered) => identity.constraints.is_empty(),
+                    Some(Scalar::Copyable) => false,
+                    None => scope.key_newtypes().contains(&identity.name),
+                };
+                let derive = match scalar {
                     Some(scalar) => identity.scalar_datom_derives(scalar),
+                    None if keyed => identity.scalar_datom_derives(Scalar::Ordered),
                     None => identity.datom_derives(),
                 };
+                // A newtype over `String`, directly or through newtypes, bears
+                // `Keying` and the archived orderings always, so a map in
+                // another crate can be keyed by it. A newtype over an opaque
+                // import bears them where a map in this file keys by it, in a
+                // declaration or a trait: that use is the only evidence its
+                // type can be a key.
+                if keyed {
+                    let archive = identity.key_archive();
+                    let keying = identity.keying();
+                    return quote! {
+                        #declared #derive #archive pub struct #name #parameters (pub #aliased);
+                        #keying
+                    };
+                }
                 quote! { #declared #derive pub struct #name #parameters (pub #aliased); }
             }
         }
@@ -1598,6 +1833,10 @@ impl Owning for Reference {
     fn owned(&self, owner: &Name) -> Reference {
         let reference = match self {
             Self::Vector(element) => return Self::Vector(Box::new(element.owned(owner))),
+            Self::Map(entry) => {
+                let [key, value] = &**entry;
+                return Self::Map(Box::new([key.owned(owner), value.owned(owner)]));
+            }
             Self::Named(reference) => reference,
             Self::Inline(inline) => &inline.reference,
         };

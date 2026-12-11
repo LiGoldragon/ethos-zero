@@ -175,7 +175,7 @@ impl Constraining for [Protos] {
         pairs
     }
 }
-/// Declarations can be introduced by vectors in data definitions. Reference-only
+/// Declarations can be introduced by vectors and maps in data definitions. Reference-only
 /// positions (such as a Process's gifts or a trait's bounds) just name types.
 #[derive(Clone, Copy)]
 enum ReferencePlace {
@@ -203,6 +203,43 @@ impl Applying for Reference {
         };
         reference.arguments = children.references(place)?;
         Ok(())
+    }
+}
+
+/// The trait whose capability reads the elements an enclosure of a vector or
+/// a map holds: where data is defined each may be declared in place, as
+/// `LockName.String`, and is then held by its name.
+trait Elementing {
+    fn elements(&self, place: ReferencePlace) -> Result<Vec<Reference>, Error>;
+}
+
+impl Elementing for [Protos] {
+    fn elements(&self, place: ReferencePlace) -> Result<Vec<Reference>, Error> {
+        match place {
+            ReferencePlace::Data => {
+                let mut elements = Vec::new();
+                for position in self.positions()? {
+                    elements.push(match position {
+                        Position::Referenced(reference) => reference,
+                        Position::Declared(declaration) => {
+                            let name = crate::checking::Identified::identity(&declaration)
+                                .name
+                                .clone();
+                            Reference::Inline(Box::new(InlineDeclaration {
+                                reference: NamedReference {
+                                    name,
+                                    source: None,
+                                    arguments: vec![],
+                                },
+                                declaration,
+                            }))
+                        }
+                    });
+                }
+                Ok(elements)
+            }
+            ReferencePlace::Reference => self.references(place),
+        }
     }
 }
 
@@ -248,7 +285,7 @@ impl DeclaringInPlace for Protos {
     }
 }
 
-/// The positions of a struct or the single element of a vector.
+/// The positions of a struct, the single element of a vector or the key and value of a map.
 trait Positions {
     fn positions(&self) -> Result<Vec<Position>, Error>;
 }
@@ -718,34 +755,24 @@ impl Referencing for Protos {
                 children,
                 ..
             } => {
-                let element = match place {
-                    ReferencePlace::Data => {
-                        let mut elements = children.positions()?;
-                        Intrinsic::Vector.arity().check_arity(elements.len())?;
-                        match elements.remove(0) {
-                            Position::Referenced(reference) => reference,
-                            Position::Declared(declaration) => {
-                                let name = crate::checking::Identified::identity(&declaration)
-                                    .name
-                                    .clone();
-                                Reference::Inline(Box::new(InlineDeclaration {
-                                    reference: NamedReference {
-                                        name,
-                                        source: None,
-                                        arguments: vec![],
-                                    },
-                                    declaration,
-                                }))
-                            }
-                        }
-                    }
-                    ReferencePlace::Reference => {
-                        let mut elements = children.references(place)?;
-                        Intrinsic::Vector.arity().check_arity(elements.len())?;
-                        elements.remove(0)
-                    }
-                };
-                Ok(Reference::Vector(Box::new(element)))
+                let mut elements = children.elements(place)?;
+                Intrinsic::Vector.arity().check_arity(elements.len())?;
+                Ok(Reference::Vector(Box::new(elements.remove(0))))
+            }
+            Protos::Enclosed {
+                enclosure: Enclosure::Ceremonial,
+                children,
+                ..
+            } => {
+                let elements = children.elements(place)?;
+                let count = elements.len();
+                match <[Reference; 2]>::try_from(elements) {
+                    Ok(entry) => Ok(Reference::Map(Box::new(entry))),
+                    Err(_) => Err(Error::conceptual(
+                        vec![],
+                        Problem::arity(Intrinsic::Map.arity() as Integer, count as Integer),
+                    )),
+                }
             }
             Protos::Headed {
                 head,

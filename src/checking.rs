@@ -292,7 +292,7 @@ impl Taking for Intrinsic {
     fn arity(&self) -> usize {
         match self {
             Intrinsic::Vector | Intrinsic::Option => 1,
-            Intrinsic::Result | Intrinsic::Stream => 2,
+            Intrinsic::Map | Intrinsic::Result | Intrinsic::Stream => 2,
             Intrinsic::String
             | Intrinsic::Integer
             | Intrinsic::Decimal
@@ -1471,10 +1471,102 @@ impl Roled for Intrinsic {
             | Intrinsic::Decimal
             | Intrinsic::Boolean
             | Intrinsic::Vector
+            | Intrinsic::Map
             | Intrinsic::Option
             | Intrinsic::Result
             | Intrinsic::Stream
             | Intrinsic::Itself => Role::Type,
+        }
+    }
+}
+
+/// What a map key ends in, followed through the newtypes the file declares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum KeyEnd {
+    /// The intrinsic `String`: the key's datom form is one bare word.
+    Word,
+    /// A name this file cannot see through, an import or a parameter: left
+    /// to the Rust bound on the key.
+    Unseen,
+    /// Anything else the file can see: it is no word.
+    Refused,
+}
+
+/// A map key followed down to what it ends in: the newtypes the file declares
+/// on the way, the key's own first, and the end.
+pub(crate) struct KeyChain {
+    pub(crate) newtypes: Vec<Name>,
+    pub(crate) end: KeyEnd,
+}
+
+/// The trait whose capability follows a map's key through the newtypes of the
+/// file, `LockName.String`, `Alias.LockName`.
+pub(crate) trait Chaining {
+    fn chain(&self, scope: &Scope) -> KeyChain;
+}
+
+impl Chaining for Reference {
+    fn chain(&self, scope: &Scope) -> KeyChain {
+        let mut chain = KeyChain {
+            newtypes: vec![],
+            end: KeyEnd::Refused,
+        };
+        let mut reference = self;
+        // The chain ends at the file's declarations, so it is bounded by
+        // their count.
+        for _ in 0..=scope.file.declarations().len() {
+            let Some(named) = reference.named() else {
+                return chain;
+            };
+            if !named.arguments.is_empty() {
+                return chain;
+            }
+            match named.resolve_reference(scope) {
+                Resolution::Intrinsic(Intrinsic::String) => {
+                    chain.end = KeyEnd::Word;
+                    return chain;
+                }
+                Resolution::Imported(_, _)
+                | Resolution::Parameter(_)
+                | Resolution::Associated(_) => {
+                    chain.end = KeyEnd::Unseen;
+                    return chain;
+                }
+                Resolution::Type(name) => match scope.file.declaration(&name) {
+                    Some(TypeDeclaration::Alias(identity, aliased))
+                        if identity.constraints.is_empty() =>
+                    {
+                        chain.newtypes.push(name);
+                        reference = aliased;
+                    }
+                    _ => return chain,
+                },
+                Resolution::Intrinsic(_)
+                | Resolution::Trait(_)
+                | Resolution::Ambiguous(_)
+                | Resolution::Undeclared => return chain,
+            }
+        }
+        chain
+    }
+}
+
+/// The trait whose capability refuses a map key that the file can see is no
+/// word, as `MapKey.<type>` at the key: a key is a type whose datom form is
+/// one bare word, `String` or a newtype over it. A key the file cannot see
+/// through is left to the Rust bound.
+trait Keyed {
+    fn keyed(&self, scope: &Scope) -> Result<(), Error>;
+}
+
+impl Keyed for Reference {
+    fn keyed(&self, scope: &Scope) -> Result<(), Error> {
+        match self.chain(scope).end {
+            KeyEnd::Word | KeyEnd::Unseen => Ok(()),
+            KeyEnd::Refused => Err(Error::conceptual(
+                vec![],
+                Problem::MapKey(self.title().to_owned()),
+            )),
         }
     }
 }
@@ -1696,10 +1788,17 @@ impl ReferringParts for Reference {
     }
 
     fn refer_arguments(&self, scope: &Scope) -> Result<(), Error> {
-        // A vector's element is inside the enclosure itself. Named arguments
-        // stand in an angled enclosure beside their reference.
+        // A vector's element, and a map's key and value, are inside the
+        // enclosure itself. Named arguments stand in an angled enclosure
+        // beside their reference.
         let reference = match self {
             Self::Vector(element) => return element.refer(scope, Role::Type).beside(0),
+            Self::Map(entry) => {
+                let [key, value] = &**entry;
+                key.refer(scope, Role::Type).beside(0)?;
+                key.keyed(scope).beside(0)?;
+                return value.refer(scope, Role::Type).beside(key.span());
+            }
             Self::Named(reference) => reference,
             Self::Inline(inline) => &inline.reference,
         };
@@ -1825,6 +1924,14 @@ impl Cycling for Reference {
     fn cycles(&self, target: &Name, file: &File, visited: &mut Vec<Name>) -> bool {
         let reference = match self {
             Self::Vector(element) => return element.cycles(target, file, visited),
+            Self::Map(entry) => {
+                for part in entry.iter() {
+                    if part.cycles(target, file, visited) {
+                        return true;
+                    }
+                }
+                return false;
+            }
             Self::Named(reference) => reference,
             Self::Inline(inline) => &inline.reference,
         };
@@ -1882,6 +1989,14 @@ impl Cycling for Reference {
         let reference = match self {
             Self::Vector(element) => {
                 return element.cycles_substituting(target, file, visited, application);
+            }
+            Self::Map(entry) => {
+                for part in entry.iter() {
+                    if part.cycles_substituting(target, file, visited, application) {
+                        return true;
+                    }
+                }
+                return false;
             }
             Self::Named(reference) => reference,
             Self::Inline(inline) => &inline.reference,

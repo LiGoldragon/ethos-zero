@@ -98,6 +98,8 @@ mod inline_collision;
 mod launch_newtypes;
 #[path = "generated/lock-signal.rs"]
 mod lock_signal;
+#[path = "generated/map-locks.rs"]
+mod map_locks;
 #[path = "generated/multi-types.rs"]
 mod multi_types;
 #[path = "generated/nested-collision.rs"]
@@ -943,6 +945,89 @@ fn split_and_inline_vectors_share_datom_and_archive_values() {
     assert_eq!(
         rkyv::from_bytes::<vector_split::Topics, ArchiveError>(&inline_bytes).unwrap(),
         split,
+    );
+}
+
+#[test]
+fn the_visions_map_round_trips_through_the_generated_crate_and_archives() {
+    use datom_codec::{Actualizing, Budget, Datomizable, Potential};
+    use protos::{Compactable, Protosizable, ReaderBudget, Textualizable};
+    use std::collections::BTreeMap;
+    let budget = || Budget {
+        remaining: 1024,
+        reader: ReaderBudget::try_from(1024).unwrap(),
+        depth: 0,
+        maximum_depth: 1024,
+    };
+    let text = "⦃ build.42 deploy.43 ⦄";
+    let locks = Potential::<map_locks::Locks>::from(text)
+        .actualize(&mut budget())
+        .expect("the vision's map reads");
+    assert_eq!(
+        locks.0,
+        BTreeMap::from([
+            (
+                map_locks::LockName("deploy".to_owned()),
+                map_locks::LockId(43)
+            ),
+            (
+                map_locks::LockName("build".to_owned()),
+                map_locks::LockId(42)
+            ),
+        ])
+    );
+    let protos = locks.clone().datomize(vec![]).protosize();
+    assert_eq!(protos.compact(), text);
+    let printed = protos.textualize();
+    assert_eq!(printed, "⦃ build.42\n  deploy.43 ⦄");
+    assert_eq!(
+        Potential::<map_locks::Locks>::from(printed)
+            .actualize(&mut budget())
+            .expect("the canonical print reads back"),
+        locks
+    );
+
+    type ArchiveError = rkyv::rancor::Error;
+    let bytes = rkyv::to_bytes::<ArchiveError>(&locks).expect("a map archives");
+    assert_eq!(
+        rkyv::from_bytes::<map_locks::Locks, ArchiveError>(&bytes).expect("a map restores"),
+        locks
+    );
+}
+
+#[test]
+fn maps_held_by_fields_are_keyed_by_a_string_or_a_chain_of_newtypes() {
+    use datom_codec::{Actualizing, Budget, Datomizable, Potential};
+    use protos::{Compactable, Protosizable, ReaderBudget};
+    let budget = || Budget {
+        remaining: 1024,
+        reader: ReaderBudget::try_from(1024).unwrap(),
+        depth: 0,
+        maximum_depth: 1024,
+    };
+    let text = "{ ⦃ a.1 b.2 ⦄ ⦃ ci.⦃ build.42 ⦄ ⦄ Some.⦃ x.3 ⦄ }";
+    let services = Potential::<map_locks::Services>::from(text)
+        .actualize(&mut budget())
+        .expect("maps held by fields read");
+    let site = map_locks::Site(map_locks::Host("a".to_owned()));
+    assert_eq!(services.site_port_map[&site], map_locks::Port(1));
+    assert_eq!(services.string_locks_map["ci"].0.len(), 1);
+    assert_eq!(services.datomize(vec![]).protosize().compact(), text);
+
+    let nested = "{ ⦃ trunk.{ ⦃ leaf.{ ⦃⦄ } ⦄ } ⦄ }";
+    let branches = Potential::<map_locks::Branches>::from(nested)
+        .actualize(&mut budget())
+        .expect("a map holding its owner reads");
+    assert_eq!(branches.host_branches_map.len(), 1);
+    assert_eq!(
+        branches.clone().datomize(vec![]).protosize().compact(),
+        nested
+    );
+    type ArchiveError = rkyv::rancor::Error;
+    let bytes = rkyv::to_bytes::<ArchiveError>(&branches).expect("a recursive map archives");
+    assert_eq!(
+        rkyv::from_bytes::<map_locks::Branches, ArchiveError>(&bytes).expect("it restores"),
+        branches
     );
 }
 

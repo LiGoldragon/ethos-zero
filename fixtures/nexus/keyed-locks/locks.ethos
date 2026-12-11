@@ -1,0 +1,5 @@
+Library
+[ keys:[ LockName ] ]
+[ Locks.⦃ LockName Integer ⦄ ] ; a map keyed by a word the library imports
+[]
+[]

@@ -285,7 +285,7 @@ impl VariantsHoisting for [Variant] {
 }
 
 /// Walks declarations below a type reference. Its arguments stand beside the
-/// reference node; a white bracket puts its element and its angle list inside.
+/// reference node; a white bracket or a white brace puts its elements and their angle lists inside.
 trait ReferenceHoisting {
     fn hoist_reference<'a>(&'a self, node: Path, beside: Path, placed: &mut Vec<Placed<'a>>);
 }
@@ -310,6 +310,17 @@ impl ReferenceHoisting for Reference {
                 let mut next = node;
                 next.push(1);
                 element.hoist_reference(child, next, placed);
+            }
+            Reference::Map(entry) => {
+                let mut at = 0;
+                for part in entry.iter() {
+                    let mut child = node.clone();
+                    child.push(at);
+                    let mut next = node.clone();
+                    next.push(at + 1);
+                    part.hoist_reference(child, next, placed);
+                    at += part.span();
+                }
             }
             Reference::Inline(inline) => inline.declaration.hoist(node, placed),
         }

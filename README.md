@@ -48,10 +48,11 @@ not in scope, so it is conceived and not checked, its names only variants
 carrying nothing. `Intrinsic::identify` answers an intrinsic for a name the
 file declares, and the enum keeps each built-in's Rust path, arity and
 role (`Itself` answers to the file's `Self`). `Vector` is an `Intrinsic`
-for the `⟦T⟧` sugar's Rust (`alloc::vec::Vec`) and arity alone; the file
-does not declare it, so `Vector` is not a name in scope: a written
+for the `⟦T⟧` sugar's Rust (`alloc::vec::Vec`) and arity alone, and `Map` one
+for the `⦃ K V ⦄` sugar's (`alloc::collections::BTreeMap`, arity two); the file
+declares neither, so `Vector` and `Map` are not names in scope: a written
 `Vector<T>` is an undeclared name, and a type, trait or unit may be named
-`Vector`.
+`Vector` or `Map`.
 
 ## File variants
 
@@ -183,9 +184,9 @@ written rooted.
 A parenthesis in place of an enum's bracket declares an open enum: an enum
 that takes a variant added while the system runs. Protos reads `( )` as the
 `Yielding` enclosure of structures, and its children are the variants, read as
-a bracket's are; an error inside is located by its path. (The six other
-enclosure pairs Protos reads, `⟨ ⟩`, `⟬ ⟭`, `⟪ ⟫`, `‹ ›`, `⦃ ⦄` and `⦅ ⦆`, have
-no meaning in Ethos and are refused at their path.) The variants in the
+a bracket's are; an error inside is located by its path. (Of the
+other enclosure pairs Protos reads, `⦃ ⦄` is the map, below; `⟨ ⟩`, `⟬ ⟭`,
+`⟪ ⟫`, `‹ ›` and `⦅ ⦆` have no meaning in Ethos and are refused at their path.) The variants in the
 parenthesis are held from the start; every variant, a fixed one or an added
 one, carries the same one type or nothing; and each fixed variant is an ASCII
 capital, then ASCII letters and digits. A word added while the system runs is
@@ -464,7 +465,8 @@ namespace the type comes from: `:protos:Error` gives `error`,
 `:nexus:ConfigurationState<OrchestrateNexusConfiguration>` gives
 `orchestrate_nexus_configuration_configuration_state`. A constructed type
 is named type-first, `⟦String⟧` as `string_vector`, `Option<Lock>` as
-`lock_option`. Positions whose names are the same are told apart as first
+`lock_option`, and a map by its key and value, `⦃ Site Port ⦄` as
+`site_port_map`. Positions whose names are the same are told apart as first
 and second, `Generation.{ String String }` giving `first_string` and
 `second_string`, and `Errors.{ :a:Error :b:Error }` giving `first_error`
 and `second_error`. Where a field so named still meets another,
@@ -613,6 +615,71 @@ gives `fn make<N: Textualizable>() -> N`).
 The flat declaration budget applies to a Library's types section: it refuses
 more than 512 type declarations. The other roots retain their structural reader
 bounds and are not counted against it.
+
+## Maps
+
+A map is `⦃ Key Value ⦄`, in Protos's `Ceremonial` enclosure, sorted by key and
+holding each key once. Where a type is used it is written bare; `Name.⦃ Key Value ⦄`
+declares a map type, which generates a newtype over the Rust map as a named
+vector does. Each of `Key` and `Value` is a type reference, or a declaration in
+place, declared as it is where a vector's element or a struct's position is
+(`Locks.⦃ LockName.String LockId.Integer ⦄`). Exactly two are held; any other
+count is refused as `Arity.{ 2 <count> }` at the enclosure, `⦃ ⦄` among them.
+The generated Rust is `alloc::collections::BTreeMap<Key, Value>`; its datom,
+which Datom Codec writes, is each key's one word headed on its value,
+`⦃ build.42 deploy.43 ⦄`.
+
+```
+Library [] [ Locks.⦃ LockName.String LockId.Integer ⦄ ] [] []
+```
+
+```rust
+pub struct Locks(pub alloc::collections::BTreeMap<LockName, LockId>);
+```
+
+A key is a type whose datom form is one bare word: `String`, or a newtype over
+it, through any number of newtypes the file declares. Ethos Zero checks what it
+can see: a key that resolves to anything else, an `Integer`, a vector or a map,
+a struct, an enum, an open enum, or a type with arguments, is refused as
+`MapKey.<type>` at the key (`⦃ Integer String ⦄` is `MapKey.Integer`). A key it
+cannot see through, a name imported from a crate or a parameter, is left to the
+Rust bound, `datom_codec::Keying` on the key.
+
+Every newtype over `String`, directly or through other newtypes, gets what a
+map needs of its key, whether or not a map in its own file uses it, so a map in
+another crate can be keyed by it: its archive is ordered, as an archived map
+asks of a key, and under the `datom` feature, with the datom derives, it bears
+Datom Codec's `Keying`, its word delegated to the type it is a newtype over. A
+newtype over an opaque imported type gets the same only where a map in its file
+keys by it, in a declaration or in a trait's capability inputs and yields or
+associated constants, its newtype chain followed down to the import: that use is the only
+evidence its type is a key. Since `Keying` is `Ord`, that newtype also derives
+the native orderings (`PartialOrd`, `Ord`, and no `Copy`), which rest on the
+imported type's own. A numeric newtype and a newtype over any other
+imported wrapper get neither.
+
+```rust
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct LockName(pub alloc::string::String);
+#[cfg(feature = "datom")]
+impl datom_codec::Keying for LockName {
+    fn as_word(&self) -> &str { datom_codec::Keying::as_word(&self.0) }
+    fn from_word(word: &str) -> Self { Self(datom_codec::Keying::from_word(word)) }
+}
+```
+
+A key that is `String` itself is no newtype and bears nothing more. A map
+prints as it reads, its spaces kept inside the enclosure (`⦃ String Integer ⦄`);
+with headed elements, as `LockName.String` is, Protos's print hangs them like
+a brace's. `fixtures/map-locks.ethos` generates into `tests/generated/`, where
+its datom round-trips and archives, and the `map-without-datom` Nix check
+builds it with no datom-codec in the graph. `fixtures/nexus/keyed-locks` holds
+four Libraries: `keys` declaring `LockName.String` and no map, `locks`
+declaring a map keyed by it from `keys`, `wrapped` a local newtype over it that
+a declared map keys by, and `lookup` one that only a trait capability's yielded
+map keys by; the `keyed-contract` Nix checks build
+them together, with no datom-codec and with `datom`, where the map reads
+from datom text and archives.
 
 ## Print
 

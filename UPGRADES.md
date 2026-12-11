@@ -2,6 +2,42 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 38.0.0: maps, on Datom Codec 0.41.0
+
+Breaking. Ethos declares a map and generates it. `Name.⦃ Key Value ⦄` declares
+a map type, a bare `⦃ Key Value ⦄` stands where a type is used (as `⟦T⟧` does for
+a vector), and each of `Key` and `Value` is a type reference or a declaration in
+place: `Locks.⦃ LockName.String LockId.Integer ⦄`. Exactly two elements are
+held; another count is refused as `Arity.{ 2 <count> }` at the enclosure. The
+generated Rust is `alloc::collections::BTreeMap<Key, Value>`; a named map is a
+newtype over it, and a field of map type is named type-first
+(`⦃ Site Port ⦄` is `site_port_map`). Printing keeps the map as it reads.
+
+- A key is a type whose datom form is one word: `String`, or a newtype over it.
+  A key Ethos Zero can see is neither is refused as `MapKey.<type>` at the key; a
+  key it cannot see through, an import, is left to the Rust bound.
+- Every newtype over `String`, directly or through other newtypes, is generated
+  with `#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]`, and under the `datom`
+  feature with `impl datom_codec::Keying`, delegating its word to the type it is
+  a newtype over, whether or not a map in its file uses it, so a map in another
+  crate can be keyed by it. A newtype over an opaque imported type gets the same
+  only where a map in its file keys by it, in a declaration or in a trait's capability inputs, yield or associated constants, and there it also derives the native
+  `PartialOrd` and `Ord` (`Keying` is `Ord`), bounded by the imported type's own;
+  a numeric newtype gets neither.
+- `Problem` has a new variant, `MapKey(String)`, and `Reference` a new variant,
+  `Map(Box<[Reference; 2]>)` (key, then value), and `Intrinsic` a new variant,
+  `Map`: a `match` on each takes one more arm. `⦃ ⦄` is no longer refused as an
+  enclosure Ethos gives no meaning to.
+- Datom Codec is pinned at 0.41.0 (`f95dddee`), which adds `Form::Map`, `Keying`
+  and `ErrorKind::DuplicateKey`; Protos stays at 0.37.0 (`e1d7e966`), so one
+  Protos stays in the graph. A generated file that holds a map needs Datom
+  Codec 0.41.0 under its `datom` feature.
+
+To deploy: bump ethos-zero and datom-codec to these releases together,
+regenerate every committed generated file (a file that declares a newtype over
+`String`, or a map, changes), and add the `Map`, `MapKey` and `Map` arms where `Reference`,
+`Problem` and `Intrinsic` are matched exhaustively.
+
 ## 37.0.0: the refusal names
 
 Breaking. Three refusal names of the `Error` contract's `Problem` change, in the

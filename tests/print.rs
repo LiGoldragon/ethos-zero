@@ -127,7 +127,7 @@ fn every_fixture_prints_to_a_text_that_reads_back_to_it_and_prints_the_same() {
             sources.push(entry.expect("root entry").path().display().to_string());
         }
     }
-    assert_eq!(sources.len(), 42);
+    assert_eq!(sources.len(), 47);
     for path in sources {
         let source = std::fs::read_to_string(&path).expect("fixture reads");
         let file = match Potential::<File>::from(source).actualize() {
@@ -226,4 +226,32 @@ fn unchecked_printing_does_not_repair_legacy_or_malformed_vectors() {
         .unwrap();
     assert_eq!(reread.print(), printed);
     assert_eq!(reread.generate().unwrap_err(), file.generate().unwrap_err());
+}
+
+#[test]
+fn a_map_prints_as_it_reads_and_reads_back_to_the_same_file() {
+    let source = "Library [] [ Locks.⦃ LockName.String LockId.Integer ⦄ Registry.{ Locks ⦃ String Locks ⦄ Option<⦃ Host Port ⦄> } ] [] []";
+    let file = Potential::<File>::from(source).actualize().unwrap();
+    let printed = file.print();
+    assert_eq!(
+        printed,
+        "Library\n[]\n[ Locks.⦃\n    LockName.String\n    LockId.Integer ⦄\n  Registry.{\n    Locks\n    ⦃ String Locks ⦄\n    Option<⦃ Host Port ⦄> } ]\n[]\n[]\n"
+    );
+    let reread = Potential::<File>::from(printed.as_str())
+        .actualize()
+        .unwrap();
+    assert_eq!(reread, file);
+    assert_eq!(reread.print(), printed);
+    assert_eq!(printed, source.reprint());
+    // Neither the map nor its key is rewritten as a vector.
+    assert!(!printed.contains("Vector"));
+    assert!(printed.contains('⦃') && !printed.contains('⟦'));
+}
+
+#[test]
+fn a_map_of_leaves_prints_on_one_line_with_its_spaces() {
+    assert_eq!(
+        "Library [] [ Table.⦃ String Integer ⦄ ] [] []".reprint(),
+        "Library\n[]\n[ Table.⦃ String Integer ⦄ ]\n[]\n[]\n"
+    );
 }

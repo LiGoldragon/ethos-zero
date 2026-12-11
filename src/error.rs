@@ -97,6 +97,7 @@ pub enum Problem {
     Unborn(alloc::string::String),
     Ungivable(alloc::string::String),
     Carrying(alloc::string::String),
+    MapKey(alloc::string::String),
     UnknownNamespace(alloc::string::String),
     UnknownName(UnknownName_Data),
 }

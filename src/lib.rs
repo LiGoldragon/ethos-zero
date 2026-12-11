@@ -355,18 +355,20 @@ pub struct Imported {
     pub emitted: Name,
 }
 
-/// A named type or trait, or a vector written with its own enclosure.
+/// A named type or trait, or a vector or a map written with its own enclosure.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reference {
     /// A reference with an optional source and angled arguments.
     Named(NamedReference),
     /// A vector, with exactly one element type.
     Vector(Box<Reference>),
-    /// A vector element declared in place: downstream type operations see its name.
+    /// A map, with exactly two types: its key, then its value.
+    Map(Box<[Reference; 2]>),
+    /// A vector element, or a map key or value, declared in place: downstream type operations see its name.
     Inline(Box<InlineDeclaration>),
 }
 
-/// The declaration of a vector's element, and the local name by which it is held.
+/// The declaration of a vector's element or a map's key or value, and the local name by which it is held.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InlineDeclaration {
     reference: NamedReference,
@@ -377,9 +379,10 @@ pub struct InlineDeclaration {
 pub trait ReferenceAccess {
     /// The named reference, when the type is written with a name.
     fn named(&self) -> Option<&NamedReference>;
-    /// The types supplied to this reference, including a vector's element type.
+    /// The types supplied to this reference, including a vector's element type
+    /// and a map's key and value types.
     fn arguments(&self) -> &[Reference];
-    /// The reference name, or the name of the vector constructor.
+    /// The reference name, or the name of the vector or map constructor.
     fn title(&self) -> &str;
 }
 
@@ -388,7 +391,7 @@ impl ReferenceAccess for Reference {
         match self {
             Self::Named(reference) => Some(reference),
             Self::Inline(inline) => Some(&inline.reference),
-            Self::Vector(_) => None,
+            Self::Vector(_) | Self::Map(_) => None,
         }
     }
 
@@ -397,6 +400,7 @@ impl ReferenceAccess for Reference {
             Self::Named(reference) => &reference.arguments,
             Self::Inline(_) => &[],
             Self::Vector(element) => std::slice::from_ref(element.as_ref()),
+            Self::Map(entry) => entry.as_slice(),
         }
     }
 
@@ -405,6 +409,7 @@ impl ReferenceAccess for Reference {
             Self::Named(reference) => reference.name.as_ref(),
             Self::Inline(inline) => inline.reference.name.as_ref(),
             Self::Vector(_) => Intrinsic::Vector.name(),
+            Self::Map(_) => Intrinsic::Map.name(),
         }
     }
 }
@@ -636,6 +641,8 @@ pub enum Intrinsic {
     Boolean,
     /// `Vec`.
     Vector,
+    /// `BTreeMap`.
+    Map,
     /// `Option`.
     Option,
     /// `Result`.
@@ -941,6 +948,7 @@ impl Named for Intrinsic {
             Intrinsic::Decimal => "Decimal",
             Intrinsic::Boolean => "Boolean",
             Intrinsic::Vector => "Vector",
+            Intrinsic::Map => "Map",
             Intrinsic::Option => "Option",
             Intrinsic::Result => "Result",
             Intrinsic::Stream => "Stream",
@@ -962,6 +970,7 @@ impl Identifiable for Intrinsic {
                 Intrinsic::Decimal,
                 Intrinsic::Boolean,
                 Intrinsic::Vector,
+                Intrinsic::Map,
                 Intrinsic::Option,
                 Intrinsic::Result,
                 Intrinsic::Stream,
@@ -1072,7 +1081,7 @@ mod behavior {
     }
 
     #[test]
-    fn every_declared_builtin_has_its_intrinsic_and_vector_is_not_one() {
+    fn every_declared_builtin_has_its_intrinsic_and_vector_and_map_are_not_one() {
         for name in super::BUILTIN_NAMES.iter() {
             let Some(intrinsic) = Intrinsic::identify(name.as_ref()) else {
                 panic!("{} has no intrinsic", name.as_ref());
@@ -1081,6 +1090,7 @@ mod behavior {
         }
         assert_eq!(Intrinsic::identify("Self"), Some(Intrinsic::Itself));
         assert_eq!(Intrinsic::identify("Vector"), None);
+        assert_eq!(Intrinsic::identify("Map"), None);
     }
 
     #[test]
