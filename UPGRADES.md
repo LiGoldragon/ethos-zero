@@ -2,6 +2,15 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 41.0.1: the pinned stage-0 is intentional
+
+There is no consumer migration or greeting change. The compiler continues
+to build its internal error and CLI modules from the projections generated
+by Ethos Zero 39.0.0. Protos and Datom Codec carry no contract digest.
+The [compiler architecture](README.md#how-the-compiler-builds-its-own-contracts)
+explains the dependency direction; no lower-layer digest release is planned
+without a live contract that needs one.
+
 ## 41.0.0: local imports name declarations; a cycle has one digest
 
 Supply the crate's Signal and Library sources together. `Generate` keeps
@@ -22,8 +31,9 @@ GenerateCrate.{
   [ { protos «:crate» «:crate» } ] }
 ```
 
-Here the root really has the Protos Ethos anatomy: the kinds import of
-Protos, Error and ReaderBudget composes `crate::DIGEST` once. In contrast,
+This illustrates source resolution: the Protos anatomy declares Protos,
+Error and ReaderBudget, so the generated kinds compose `crate::DIGEST`
+once. It does not mean the published Protos crate exports that constant. In contrast,
 a placement file that imports a hand-written PlacePreparationError from its
 own Rust namespace has no edge for that name, even if the Rust namespace
 glob-re-exports the generated module. The name is already in the importing
@@ -119,8 +129,8 @@ pins do not export a digest. Only the compiler's own already-generated
 `src/error.rs` and `src/ethos-zero.rs` stay at 39.0.0; the bootstrap check
 compares both byte-for-byte against that released compiler. They are not
 greeting contracts. The 40.0.0 generator does not special-case their
-sources: generating either Library still emits its digest. Protos moves
-first, then Datom Codec, then the compiler refreshes its two projections.
+sources: generating either Library still emits its digest. The pinned
+stage-0 remains the intended architecture, as recorded in 41.0.1.
 The ordinary scalar fixture likewise requires the real `::protos::DIGEST`
 when compiled; this release does not add it to Protos.
 

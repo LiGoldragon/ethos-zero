@@ -3,8 +3,8 @@
 
   inputs = {
     base.url = "git+https://github.com/LiGoldragon/build-base?ref=refs/heads/main&rev=a019d3d7daedec5f799fbd11ec85b432a36eb15a";
-    # The released compiler that generated the two modules needed to build
-    # this compiler.  They remain at 39 until their dependency contracts move.
+    # Pinned stage-0 for the compiler's own error and CLI modules. These
+    # local contracts do not require digests from Protos or Datom Codec.
     bootstrap-39 = {
       url = "github:LiGoldragon/ethos-zero/480fa443347b03aaf6fdf82a0284cfd9daece79c";
       inputs.base.follows = "base";
