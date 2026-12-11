@@ -847,7 +847,7 @@ impl Describing for Nexus {
                             module: process,
                             error: Error::conceptual(
                                 gift.path.clone(),
-                                Problem::Duplicate(taking.name.0.clone()),
+                                Problem::Collision(taking.name.0.clone()),
                             ),
                         });
                     }
@@ -1349,7 +1349,7 @@ impl Verifying for Nexus {
                 if earlier.stem == module.stem {
                     return Err(Refusal {
                         module: index,
-                        error: Error::conceptual(vec![0], Problem::Duplicate(module.stem.clone())),
+                        error: Error::conceptual(vec![0], Problem::Collision(module.stem.clone())),
                     });
                 }
             }
@@ -1363,7 +1363,7 @@ impl Verifying for Nexus {
             if matches!(module.file, File::Process(_)) && processes.replace(index).is_some() {
                 return Err(Refusal {
                     module: index,
-                    error: Error::conceptual(vec![0], Problem::Duplicate(module.stem.clone())),
+                    error: Error::conceptual(vec![0], Problem::Collision(module.stem.clone())),
                 });
             }
         }

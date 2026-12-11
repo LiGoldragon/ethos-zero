@@ -53,7 +53,7 @@ pub struct Arity_Data {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
-pub struct Wrapping_Data {
+pub struct Wrapper_Data {
     pub first_string: alloc::string::String,
     pub second_string: alloc::string::String,
 }
@@ -79,7 +79,7 @@ pub enum Problem {
     Expected(Form),
     Separator(protos::Separator),
     Name(alloc::string::String),
-    Duplicate(alloc::string::String),
+    Collision(alloc::string::String),
     Undeclared(alloc::string::String),
     Cycle(alloc::string::String),
     Yield,
@@ -89,10 +89,10 @@ pub enum Problem {
     Intrinsic(alloc::string::String),
     Case(alloc::string::String),
     Renamed(alloc::string::String),
-    Wrapping(Wrapping_Data),
+    Wrapper(Wrapper_Data),
     DuplicateField(alloc::string::String),
     Unpaired(alloc::string::String),
-    TooFewVariants(alloc::string::String),
+    LoneVariant(alloc::string::String),
     Placement(alloc::string::String),
     Unborn(alloc::string::String),
     Ungivable(alloc::string::String),

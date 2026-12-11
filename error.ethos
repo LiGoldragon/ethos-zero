@@ -11,7 +11,7 @@ Library
             Expected.Form
             Separator
             Name.String
-            Duplicate.String
+            Collision.String
             Undeclared.String
             Cycle.String
             Yield
@@ -21,10 +21,10 @@ Library
             Intrinsic.String
             Case.String
             Renamed.String
-            Wrapping.{ String String }
+            Wrapper.{ String String }
             DuplicateField.String
             Unpaired.String
-            TooFewVariants.String
+            LoneVariant.String
             Placement.String
             Unborn.String
             Ungivable.String

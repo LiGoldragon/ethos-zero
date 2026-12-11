@@ -19,7 +19,7 @@ use crate::{
     Name, NamedReference, Neighbouring, Placing, Position, Problem, Process, ProcessDeclaration,
     Reference, ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled,
     TraitBody, TraitDeclaration, TypeDeclaration, UnknownName_Data, Validating, Variant,
-    VariantListing, Wrapping_Data,
+    VariantListing, Wrapper_Data,
 };
 
 /// A schema must remain small enough for complete whole-file checking to have
@@ -605,7 +605,7 @@ impl Distinct for [DeclarationSite] {
                 if earlier.name == declared.name {
                     return Err(Error::conceptual(
                         declared.path.clone(),
-                        Problem::Duplicate(declared.name.0.clone()),
+                        Problem::Collision(declared.name.0.clone()),
                     ));
                 }
             }
@@ -1228,7 +1228,7 @@ impl Checkable for crate::Library {
         self.declared().distinct()?;
         self.imports.check_each(scope, 0)?;
         self.types.check_each(scope, 1)?;
-        self.types.refuse_wrapping(scope).place(1)?;
+        self.types.refuse_wrapper(scope).place(1)?;
         self.traits.check_each(scope, 2)?;
         self.associations.check_each(scope, 3)
     }
@@ -1243,7 +1243,7 @@ impl Checkable for Signal {
         self.inputs.check_each(scope, 1)?;
         self.outputs.check_answers(scope).place(2)?;
         self.types.check_each(scope, 3)?;
-        self.types.refuse_wrapping(scope).place(3)?;
+        self.types.refuse_wrapper(scope).place(3)?;
         self.inputs.paired(&self.outputs).place(1)?;
         self.inputs.capabilities_distinct().place(1)?;
         self.outputs
@@ -1280,7 +1280,7 @@ impl Answered for [Variant] {
 /// The trait whose capability refuses a stream output that answers an input
 /// and is named `Once`: the generated `Answer` holds `Once(Output)` for every
 /// answer given once, and a variant named for each stream output beside it,
-/// so a stream output named `Once` is refused as `Duplicate.Once` at its name.
+/// so a stream output named `Once` is refused as `Collision.Once` at its name.
 trait StreamNaming {
     fn streams_distinct(&self, scope: &Scope, answering: usize) -> Result<(), Error>;
 }
@@ -1292,7 +1292,7 @@ impl StreamNaming for [Variant] {
             if output.stream(scope).is_some() && output.title().0 == "Once" {
                 return Err(Error::conceptual(
                     vec![at, 0],
-                    Problem::Duplicate(output.title().0.clone()),
+                    Problem::Collision(output.title().0.clone()),
                 ));
             }
             at += output.span();
@@ -1310,7 +1310,7 @@ impl Checkable for Emission {
         self.emissions.check_each(scope, 1)?;
         self.outcomes.check_each(scope, 2)?;
         self.types.check_each(scope, 3)?;
-        self.types.refuse_wrapping(scope).place(3)?;
+        self.types.refuse_wrapper(scope).place(3)?;
         // A unit is declared under its emission's name, which must be a
         // name a type may take.
         for unit in scope.file.units() {
@@ -1330,7 +1330,7 @@ impl Checkable for Process {
         self.processes.names_in(1).distinct()?;
         self.processes.check_each(scope, 1)?;
         self.types.check_each(scope, 2)?;
-        self.types.refuse_wrapping(scope).place(2)
+        self.types.refuse_wrapper(scope).place(2)
     }
 }
 
@@ -1363,10 +1363,10 @@ impl Checkable for Matrix {
         self.changes.check_each(scope, 2)?;
         self.answers.check_each(scope, 3)?;
         self.types.check_each(scope, 4)?;
-        self.records.refuse_wrapping(scope).place(1)?;
-        self.changes.refuse_wrapping(scope).place(2)?;
-        self.answers.refuse_wrapping(scope).place(3)?;
-        self.types.refuse_wrapping(scope).place(4)?;
+        self.records.refuse_wrapper(scope).place(1)?;
+        self.changes.refuse_wrapper(scope).place(2)?;
+        self.answers.refuse_wrapper(scope).place(3)?;
+        self.types.refuse_wrapper(scope).place(4)?;
         self.changes.paired_with(&self.answers).place(2)
     }
 }
@@ -1427,7 +1427,7 @@ impl Checkable for Identity {
                 if parameters.contains(&&reference.name) {
                     return Err(Error::conceptual(
                         vec![index as Integer],
-                        Problem::Duplicate(reference.name.0.clone()),
+                        Problem::Collision(reference.name.0.clone()),
                     ));
                 }
                 parameters.push(&reference.name);
@@ -1545,7 +1545,7 @@ impl Referring for Reference {
                 siblings: scope.siblings,
             };
             inline.declaration.check(&outer)?;
-            return inline.declaration.refuse_wrapping(&outer);
+            return inline.declaration.refuse_wrapper(&outer);
         }
         self.refer_node(scope, role)?;
         if self.stream(scope).is_some() {
@@ -1649,7 +1649,7 @@ impl ReferringParts for Reference {
         }
         let requirement = match reference.resolve_reference(scope) {
             Resolution::Ambiguous(name) => {
-                return Err(Error::conceptual(vec![], Problem::Duplicate(name.0)));
+                return Err(Error::conceptual(vec![], Problem::Collision(name.0)));
             }
             Resolution::Undeclared => {
                 return Err(Error::conceptual(
@@ -1714,12 +1714,12 @@ impl ReferringParts for Reference {
 
 /// The trait whose capability refuses a types-section declaration wrapped
 /// around a named structural type.
-trait Wrapping {
-    fn refuse_wrapping(&self, scope: &Scope) -> Result<(), Error>;
+trait WrapperRefusing {
+    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error>;
 }
 
-impl Wrapping for TypeDeclaration {
-    fn refuse_wrapping(&self, scope: &Scope) -> Result<(), Error> {
+impl WrapperRefusing for TypeDeclaration {
+    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error> {
         let TypeDeclaration::Alias(identity, Reference::Named(wrapped)) = self else {
             return Ok(());
         };
@@ -1745,7 +1745,7 @@ impl Wrapping for TypeDeclaration {
         if structural {
             return Err(Error::conceptual(
                 vec![1],
-                Problem::Wrapping(Wrapping_Data {
+                Problem::Wrapper(Wrapper_Data {
                     first_string: identity.name.0.clone(),
                     second_string: wrapped.name.0.clone(),
                 }),
@@ -1755,12 +1755,12 @@ impl Wrapping for TypeDeclaration {
     }
 }
 
-impl Wrapping for [Entry] {
-    fn refuse_wrapping(&self, scope: &Scope) -> Result<(), Error> {
+impl WrapperRefusing for [Entry] {
+    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error> {
         let mut at = 0;
         for entry in self {
             if let Entry::Declared(declaration) = entry {
-                declaration.refuse_wrapping(scope).beside(at)?;
+                declaration.refuse_wrapper(scope).beside(at)?;
             }
             at += entry.span();
         }
@@ -1768,11 +1768,11 @@ impl Wrapping for [Entry] {
     }
 }
 
-impl Wrapping for [TypeDeclaration] {
-    fn refuse_wrapping(&self, scope: &Scope) -> Result<(), Error> {
+impl WrapperRefusing for [TypeDeclaration] {
+    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error> {
         let mut at = 0;
         for declaration in self {
-            declaration.refuse_wrapping(scope).beside(at)?;
+            declaration.refuse_wrapper(scope).beside(at)?;
             at += declaration.span();
         }
         Ok(())
@@ -2070,7 +2070,7 @@ impl Checkable for TypeDeclaration {
 /// digits, or it is refused as `Case` of the name; a word added while the
 /// system runs is a Datom Codec `CamelId`, uncapitalized, so it never equals a
 /// fixed one. `Added` names the generated arm every added variant is held in,
-/// so a fixed `Added` is its `Duplicate`.
+/// so a fixed `Added` is its `Collision`.
 trait OpenEnumNaming {
     fn open_variant(&self) -> Result<(), Error>;
 }
@@ -2087,7 +2087,7 @@ impl OpenEnumNaming for Name {
         if self.0 == ADDED {
             return Err(Error::conceptual(
                 vec![],
-                Problem::Duplicate(self.0.clone()),
+                Problem::Collision(self.0.clone()),
             ));
         }
         Ok(())
@@ -2165,7 +2165,7 @@ impl Pairing for [Variant] {
 
 /// The trait whose capability refuses two inputs whose capabilities in the
 /// generated `Answering` would share a name, the input's variant in snake
-/// case: the later is a `Duplicate` of the name, at its path.
+/// case: the later is a `Collision` of the name, at its path.
 trait CapabilityNaming {
     fn capabilities_distinct(&self) -> Result<(), Error>;
 }
@@ -2177,7 +2177,7 @@ impl CapabilityNaming for [Variant] {
         for input in self {
             let name = input.title().0.snake_case().identifier().to_string();
             if names.contains(&name) {
-                return Err(Error::conceptual(vec![at], Problem::Duplicate(name)));
+                return Err(Error::conceptual(vec![at], Problem::Collision(name)));
             }
             names.push(name);
             at += input.span();
@@ -2209,7 +2209,7 @@ impl NamingCarried for Variant {
 
 /// The trait whose capability refuses two emissions that carry the same
 /// type: each carried type is bound to the one outcome its emission pairs
-/// with, so the second is a `Duplicate` of the type, at its path.
+/// with, so the second is a `Collision` of the type, at its path.
 trait Binding {
     fn bound_once(&self, scope: &Scope) -> Result<(), Error>;
 }
@@ -2223,7 +2223,7 @@ impl Binding for [Variant] {
                 if carried.contains(&reference) {
                     return Err(Error::conceptual(
                         vec![at],
-                        Problem::Duplicate(reference.title().to_owned()),
+                        Problem::Collision(reference.title().to_owned()),
                     ));
                 }
                 carried.push(reference);
@@ -2262,7 +2262,7 @@ impl Checkable for Variant {
 }
 
 /// The trait whose capability refuses an enum of fewer than two variants,
-/// one or none, as `TooFewVariants.<enum>` at its variants: an enum has two
+/// one or none, as `LoneVariant.<enum>` at its variants: an enum has two
 /// variants or more. A declared enum is named by its declaration, an enum a
 /// variant declares in place by that variant. A Signal's inputs and outputs,
 /// an Emission's emissions and
@@ -2277,7 +2277,7 @@ impl Plural for [Variant] {
         if self.len() < 2 {
             return Err(Error::conceptual(
                 vec![],
-                Problem::TooFewVariants(enumeration.0.clone()),
+                Problem::LoneVariant(enumeration.0.clone()),
             ));
         }
         Ok(())

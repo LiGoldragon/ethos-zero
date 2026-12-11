@@ -4,7 +4,7 @@
 
 use ethos_zero::{
     Actualizing, ArityProblem, Error, File, Form, Generating, Potential, Printable, Problem,
-    Wrapping_Data,
+    Wrapper_Data,
 };
 use protos::{Compactable, Protosizable, Textualizable};
 
@@ -160,7 +160,7 @@ fn a_bare_emission_whose_unit_a_type_may_not_take_is_refused() {
     for name in ["Emission", "Outcome", "Emitted", "Emittable"] {
         assert_eq!(
             format!("Emission [] [ {name} ] [ Done ] []").refusal(),
-            (vec![1, 1, 0], Problem::Duplicate(name.to_owned()))
+            (vec![1, 1, 0], Problem::Collision(name.to_owned()))
         );
     }
     assert_eq!(
@@ -170,7 +170,7 @@ fn a_bare_emission_whose_unit_a_type_may_not_take_is_refused() {
     // A unit meets a derived name as any declaration does.
     assert_eq!(
         "Emission [] [ Go_Data Go.{ String } ] [ Gone Done ] []".refusal(),
-        (vec![1, 1, 0], Problem::Duplicate("Go_Data".to_owned()))
+        (vec![1, 1, 0], Problem::Collision("Go_Data".to_owned()))
     );
 }
 
@@ -234,11 +234,11 @@ fn a_process_born_of_a_name_neither_imported_nor_declared_is_refused() {
 fn two_processes_of_one_name_and_a_type_named_as_a_generated_enum_are_refused() {
     assert_eq!(
         "Process [ :signal:Report ] [ Report.{ [] [] } Report.{ [] [] } ] []".refusal(),
-        (vec![1, 1, 1, 0], Problem::Duplicate("Report".to_owned()))
+        (vec![1, 1, 1, 0], Problem::Collision("Report".to_owned()))
     );
     assert_eq!(
         "Process [ :signal:Report ] [ Report.{ [] [] } ] [ Gift.[ One Two ] ]".refusal(),
-        (vec![1, 2, 0, 0], Problem::Duplicate("Gift".to_owned()))
+        (vec![1, 2, 0, 0], Problem::Collision("Gift".to_owned()))
     );
 }
 
@@ -282,11 +282,11 @@ fn an_emission_left_without_an_outcome_is_refused_at_its_path() {
 fn two_emissions_carrying_one_type_are_refused_at_the_second() {
     assert_eq!(
         "Emission [] [ Show.Pane Close.Pane ] [ Shown Closed ] [ Pane.String ]".refusal(),
-        (vec![1, 1, 1], Problem::Duplicate("Pane".to_owned()))
+        (vec![1, 1, 1], Problem::Collision("Pane".to_owned()))
     );
     assert_eq!(
         "Emission [] [ Show.Pane Pane ] [ Shown Closed ] [ Pane.String ]".refusal(),
-        (vec![1, 1, 1], Problem::Duplicate("Pane".to_owned()))
+        (vec![1, 1, 1], Problem::Collision("Pane".to_owned()))
     );
 }
 
@@ -295,7 +295,7 @@ fn an_emission_declaring_an_implied_enum_or_trait_name_is_refused() {
     for name in ["Emission", "Outcome", "Emitted", "Emittable"] {
         assert_eq!(
             format!("Emission [] [ Go ] [ Gone ] [ {name}.String ]").refusal(),
-            (vec![1, 3, 0, 0], Problem::Duplicate(name.to_owned()))
+            (vec![1, 3, 0, 0], Problem::Collision(name.to_owned()))
         );
     }
 }
@@ -370,12 +370,12 @@ fn an_input_left_without_an_output_is_refused_at_its_path() {
 fn an_input_whose_capability_name_is_taken_is_refused() {
     assert_eq!(
         "Signal [] [ UrlFetch URLFetch ] [ Fetched Fetched2 ] []".refusal(),
-        (vec![1, 1, 1], Problem::Duplicate("url_fetch".to_owned()))
+        (vec![1, 1, 1], Problem::Collision("url_fetch".to_owned()))
     );
     for name in ["Answering", "Answerable", "Answer"] {
         assert_eq!(
             format!("Signal [] [ Ask ] [ Told ] [ {name}.String ]").refusal(),
-            (vec![1, 3, 0, 0], Problem::Duplicate(name.to_owned()))
+            (vec![1, 3, 0, 0], Problem::Collision(name.to_owned()))
         );
     }
 }
@@ -463,7 +463,7 @@ fn a_signal_declaring_the_input_type_is_refused() {
     // also declare.
     assert_eq!(
         "Signal [] [ Ask.Input ] [ Told.Input ] [ Input.{ String } ]".refusal(),
-        (vec![1, 3, 0, 0], Problem::Duplicate("Input".to_owned()))
+        (vec![1, 3, 0, 0], Problem::Collision("Input".to_owned()))
     );
     // `Query` and `Response` are ordinary names: nothing is generated under them.
     let generated = match read(
@@ -484,7 +484,7 @@ fn a_signal_declaring_the_input_type_is_refused() {
 fn a_signal_declaring_the_output_type_is_refused() {
     assert_eq!(
         "Signal [] [ Ask.Output ] [ Told.Output ] [ Output.{ String } ]".refusal(),
-        (vec![1, 3, 0, 0], Problem::Duplicate("Output".to_owned()))
+        (vec![1, 3, 0, 0], Problem::Collision("Output".to_owned()))
     );
 }
 
@@ -502,7 +502,7 @@ fn memory_generates_a_record_type_named_record() {
 }
 
 #[test]
-fn memory_generates_every_declared_record_and_refuses_a_duplicate() {
+fn memory_generates_every_declared_record_and_refuses_a_collision() {
     let generated = match read("Matrix [] [ Entry.{ String } Record.{ Entry ⟦ Entry ⟧ } ] [] [] []")
         .generate()
     {
@@ -712,7 +712,7 @@ fn an_import_refuses_a_capitalized_segment_and_places_its_names_below_its_segmen
     // `a:[ X Y ]` holds its names below its segment.
     match read("Library [ c:[ Y ] a:[ X Y ] ] [] [] []").generate() {
         Err(Error::Conceptual(data)) => {
-            assert_eq!(data.problem, Problem::Duplicate("Y".to_owned()));
+            assert_eq!(data.problem, Problem::Collision("Y".to_owned()));
             assert_eq!(data.integer_vector, vec![1, 0, 1, 1, 1]);
         }
         other => panic!("a name imported twice is refused: {other:?}"),
@@ -797,7 +797,7 @@ fn a_rooted_namespace_segment_is_uncapitalized_and_a_name_seen_twice_is_placed_b
     // names sit in the bracket at index three.
     match read("Library [ :a:b:[ X ] :c:[ Y X ] ] [] [] []").generate() {
         Err(Error::Conceptual(data)) => {
-            assert_eq!(data.problem, Problem::Duplicate("X".to_owned()));
+            assert_eq!(data.problem, Problem::Collision("X".to_owned()));
             assert_eq!(data.integer_vector, vec![1, 0, 3, 1]);
         }
         other => panic!("a name imported twice is refused: {other:?}"),
@@ -817,7 +817,7 @@ fn an_authored_name_capturing_a_derived_inline_name_is_refused() {
         "Library [] [ P.[ X.{ String } Y ] Q.[ X.{ Integer } Y ] P_X_Data.String ] [] []";
     match read(captured).generate() {
         Err(Error::Conceptual(data)) => {
-            assert_eq!(data.problem, Problem::Duplicate("P_X_Data".to_owned()));
+            assert_eq!(data.problem, Problem::Collision("P_X_Data".to_owned()));
             assert_eq!(data.integer_vector, vec![1, 1, 2, 0]);
         }
         _ => panic!("an authored name capturing a derived one is refused"),
@@ -825,7 +825,7 @@ fn an_authored_name_capturing_a_derived_inline_name_is_refused() {
     let captured = "Library [] [ P.[ X.{ String } Y ] X_Data.String ] [] []";
     match read(captured).generate() {
         Err(Error::Conceptual(data)) => {
-            assert_eq!(data.problem, Problem::Duplicate("X_Data".to_owned()));
+            assert_eq!(data.problem, Problem::Collision("X_Data".to_owned()));
             assert_eq!(data.integer_vector, vec![1, 1, 1, 0]);
         }
         _ => panic!("an authored X_Data beside a unique inline X is refused"),
@@ -858,28 +858,28 @@ impl Refusing for str {
     }
 }
 
-/// The wrapping problem carrying the head and the structural type it wrapped.
-fn wrapping(head: &str, wrapped: &str) -> Problem {
-    Problem::Wrapping(Wrapping_Data {
+/// The wrapper problem carrying the head and the structural type it wrapped.
+fn wrapper(head: &str, wrapped: &str) -> Problem {
+    Problem::Wrapper(Wrapper_Data {
         first_string: head.to_owned(),
         second_string: wrapped.to_owned(),
     })
 }
 
 #[test]
-fn types_section_declarations_refuse_wrapping_named_structs_and_enums() {
+fn types_section_declarations_refuse_wrapper_named_structs_and_enums() {
     for (source, problem) in [
         (
             "Library [] [ Record.{ String } Wrapped.Record ] [] []",
-            wrapping("Wrapped", "Record"),
+            wrapper("Wrapped", "Record"),
         ),
         (
             "Library [] [ Choice.[ First Second ] Wrapped.Choice ] [] []",
-            wrapping("Wrapped", "Choice"),
+            wrapper("Wrapped", "Choice"),
         ),
         (
             "Signal [] [ Ask ] [] [ Wrapped.Input ]",
-            wrapping("Wrapped", "Input"),
+            wrapper("Wrapped", "Input"),
         ),
     ] {
         assert_eq!(source.refusal().1, problem, "{source}");
@@ -1045,7 +1045,7 @@ fn an_enum_of_one_variant_is_refused_naming_the_enum() {
     ] {
         assert_eq!(
             source.refusal(),
-            (path, Problem::TooFewVariants(enumeration.to_owned())),
+            (path, Problem::LoneVariant(enumeration.to_owned())),
             "{source}"
         );
     }
@@ -1072,7 +1072,7 @@ fn an_inline_enum_of_one_variant_is_refused_naming_its_variant() {
     ] {
         assert_eq!(
             source.refusal(),
-            (path, Problem::TooFewVariants(enumeration.to_owned())),
+            (path, Problem::LoneVariant(enumeration.to_owned())),
             "{source}"
         );
     }
@@ -1107,7 +1107,7 @@ fn an_enum_of_no_variants_is_refused_naming_the_enum() {
     ] {
         assert_eq!(
             source.refusal(),
-            (path, Problem::TooFewVariants(enumeration.to_owned())),
+            (path, Problem::LoneVariant(enumeration.to_owned())),
             "{source}"
         );
     }
@@ -1666,7 +1666,7 @@ fn a_signal_with_no_stream_answers_with_its_output() {
 fn a_stream_output_named_once_is_refused_and_one_named_answer_is_answered() {
     assert_eq!(
         "Signal [] [ Ask Watch ] [ Told Once.Stream<String Integer> ] []".refusal(),
-        (vec![1, 2, 1, 0], Problem::Duplicate("Once".to_owned()))
+        (vec![1, 2, 1, 0], Problem::Collision("Once".to_owned()))
     );
     // An output answered once may be named Once, and a stream Answer.
     let rust = "Signal [] [ Ask Watch ] [ Once Answer.Stream<String Integer> ] []".compact();
@@ -1767,7 +1767,7 @@ fn equal_nested_white_vectors_carry_the_same_emission_type() {
         "Emission [] [ First.⟦ ⟦ String ⟧ ⟧ Second.⟦⟦String⟧⟧ ] [ FirstResult SecondResult ] []"
             .refusal();
     assert_eq!(&path[..2], &[1, 1]);
-    assert_eq!(problem, Problem::Duplicate("Vector".to_owned()));
+    assert_eq!(problem, Problem::Collision("Vector".to_owned()));
 }
 
 #[test]
@@ -1852,7 +1852,7 @@ fn white_vector_errors_point_to_the_authored_element() {
 }
 
 #[test]
-fn a_legacy_emission_is_refused_before_looking_for_duplicate_types() {
+fn a_legacy_emission_is_refused_before_looking_for_colliding_types() {
     let (_, problem) =
         "Emission [] [ First.Vector<String> Second.⟦ String ⟧ ] [ Done Gone ] []".refusal();
     assert_eq!(problem, Problem::Undeclared("Vector".to_owned()));
@@ -1881,11 +1881,11 @@ fn inline_vector_elements_print_round_trip_and_generate_the_split_types() {
 #[test]
 fn an_inline_vector_element_is_checked_like_an_ordinary_declaration() {
     let (path, refusal) = "Library [] [ Topic.Integer Topics.⟦Topic.String⟧ ] [] []".refusal();
-    assert_eq!(refusal, Problem::Duplicate("Topic".to_owned()));
+    assert_eq!(refusal, Problem::Collision("Topic".to_owned()));
     assert_eq!(path, vec![1, 1, 1, 1, 0, 0]);
     let (path, refusal) =
         "Library [] [ Topic.Integer Holder.{ Option<⟦Topic.String⟧> } ] [] []".refusal();
-    assert_eq!(refusal, Problem::Duplicate("Topic".to_owned()));
+    assert_eq!(refusal, Problem::Collision("Topic".to_owned()));
     assert_eq!(path, vec![1, 1, 1, 1, 1, 0, 0, 0]);
     assert_eq!(
         "Library [] [ Topics.⟦Topic.Bogus⟧ ] [] []".refusal(),
@@ -1907,7 +1907,7 @@ fn an_inline_vector_element_is_checked_like_an_ordinary_declaration() {
         "Library [] [ Work.{ String } Topics.⟦Topic.Work⟧ ] [] []"
             .refusal()
             .1,
-        Problem::Wrapping(Wrapping_Data {
+        Problem::Wrapper(Wrapper_Data {
             first_string: "Topic".to_owned(),
             second_string: "Work".to_owned(),
         })
@@ -2055,12 +2055,12 @@ fn an_open_variant_is_a_capitalized_word_and_never_the_added_arm() {
         (
             "Library [] [ Domain.( System Added ) ] [] []",
             vec![1, 1, 0, 1, 1],
-            Problem::Duplicate("Added".to_owned()),
+            Problem::Collision("Added".to_owned()),
         ),
         (
             "Library [] [ Domain.( System System ) ] [] []",
             vec![1, 1, 0, 1, 1],
-            Problem::Duplicate("System".to_owned()),
+            Problem::Collision("System".to_owned()),
         ),
     ] {
         assert_eq!(source.refusal(), (path, problem), "{source}");

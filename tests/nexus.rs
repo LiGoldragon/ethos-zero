@@ -391,7 +391,7 @@ fn two_kinds_of_return_under_one_name_are_refused() {
     ]);
     let (module, path, problem) = refused(&twice);
     assert_eq!((module, path), (2, vec![1, 1, 0, 1, 1, 1]));
-    assert_eq!(problem, Problem::Duplicate("Answer".to_owned()));
+    assert_eq!(problem, Problem::Collision("Answer".to_owned()));
 }
 
 #[test]
@@ -402,7 +402,7 @@ fn two_roots_of_one_name_are_refused() {
     ]);
     let (module, _, problem) = refused(&twice);
     assert_eq!(module, 1);
-    assert_eq!(problem, Problem::Duplicate("signal".to_owned()));
+    assert_eq!(problem, Problem::Collision("signal".to_owned()));
 }
 
 #[test]
@@ -504,5 +504,5 @@ fn a_second_process_root_is_still_refused() {
     let twice = nexus(&[("first", process), ("second", process)]);
     let (module, _, problem) = refused(&twice);
     assert_eq!(module, 1);
-    assert_eq!(problem, Problem::Duplicate("second".to_owned()));
+    assert_eq!(problem, Problem::Collision("second".to_owned()));
 }

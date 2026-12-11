@@ -2,6 +2,22 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 37.0.0: the refusal names
+
+Breaking. Three refusal names of the `Error` contract's `Problem` change, in the
+Rust and in the CLI's reply text: `TooFewVariants` becomes `LoneVariant`,
+`Wrapping` becomes `Wrapper` (its inline struct `Wrapping_Data` becomes
+`Wrapper_Data`), and `Duplicate` becomes `Collision`. The roots, the other
+refusals, the positions and the generated Rust of every file are unchanged. A
+reply such as `Rejected.{ … Conceptual.{ [ 1 1 0 1 1 1 ] TooFewVariants.Refused } }`
+now reads `LoneVariant.Refused`, and `Duplicate.<name>` reads `Collision.<name>`.
+`DuplicateField` stays a distinct refusal and is not renamed.
+
+To deploy: a consumer matching `Problem` renames the arms `TooFewVariants` to
+`LoneVariant`, `Wrapping` to `Wrapper` and `Duplicate` to `Collision`, and
+`Wrapping_Data` to `Wrapper_Data`; a consumer that matches or pins the CLI's
+reply texts renames them the same way.
+
 ## 36.0.0: Protos 0.37.0, Datom Codec 0.40.0, and the print of a headed structure
 
 Breaking. Ethos Zero takes Protos 0.37.0 (`e1d7e966`) and Datom Codec 0.40.0

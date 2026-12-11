@@ -120,7 +120,7 @@ A capability's parameter is named as a field of its type is
 place (`report`); a keyword is written raw. An input may be named `Answer`:
 its capability is `answer`, on `Answering`, and the dispatch is the input's
 own (`fixtures/answer-input.ethos`). An input whose capability would be
-named as another input's is refused as `Duplicate.<capability>`, and
+named as another input's is refused as `Collision.<capability>`, and
 `Answering`, `Answerable` and `Answer` are names a Signal may not declare. No
 standard library crate holds the root-implied traits yet, so `Answerable`
 is generated into every Signal's file. `Answering` carries
@@ -151,7 +151,7 @@ The consumer writes `impl Emittable<ItsTranslator> for Command_Data` with
 `emit` alone; `Emitted` already fixed the outcome, so `emit` yields it and
 no other. An outcome carrying nothing binds `()`. Two emissions
 carrying the same type would bind it twice and are refused as
-`Duplicate.<type>` at the second.
+`Collision.<type>` at the second.
 
 An emission may carry nothing, as an input may. A bare emission whose
 name the file neither declares nor imports is a unit of its own, a
@@ -172,7 +172,7 @@ any bare variant does, and has no unit. The unit is the emission's alone:
 an outcome of the same name carries nothing. The unit is a declaration of
 the file at its emission, so its name is one a type may take: a bare
 emission named `Emission`, `Outcome`, `Emitted`, `Emittable` or a derived
-name is refused as `Duplicate.<name>`, and one named as an intrinsic,
+name is refused as `Collision.<name>`, and one named as an intrinsic,
 `String`, as `Intrinsic.String`. `Emitted` and `Emittable` are names an
 Emission may not declare, as `Emission` and `Outcome` are not.
 `fixtures/command-emission.ethos` is the vision's example, its import
@@ -286,7 +286,7 @@ Process
 ```
 
 A file alone checks every name it resolves, two processes of one name as
-`Duplicate`, and a brace of fewer than two brackets or more than one outcome as
+`Collision`, and a brace of fewer than two brackets or more than one outcome as
 `Arity`; its module is the types its outcomes carry. `Process`, `Gift`, `Taken` and
 `Outcome` are held for the enums over the processes: they, and each process's
 positions, are generated when the roots of the Nexus are read together.
@@ -354,7 +354,7 @@ Where one kind of thing returns to a process, what it takes is that type, bare
 (`SumTaken`): an enum of one variant is refused, and a wrapper of one type is that
 type. Where more than one returns, it is an enum, each variant named for what
 returns, the answer or the outcome. The Nexus's `Taken` is the same of all its
-processes, and two different types returning under one name are `Duplicate`. An
+processes, and two different types returning under one name are `Collision`. An
 output that carries nothing is a bare variant of `Gift`. `Outcome` has a variant
 for each process, named for it, carrying its outcome where it declares one, and
 `Unwound`, the end of a process with its owner. The module also generates
@@ -392,7 +392,7 @@ through rkyv.
 A struct position may declare its type in place: `Brief.String`,
 `State.[ Running Ended ]`, `Capsule.{ Home.String Login.⟦String⟧ }`.
 The type is named by its own name, shares the file's namespace (a second
-`Brief` anywhere in the file is a `Duplicate`), and the position holds it
+`Brief` anywhere in the file is a `Collision`), and the position holds it
 by name, so its field is `brief: Brief`. It is declared outside any
 enclosing identity, and emitted before the struct that holds it.
 
@@ -428,7 +428,7 @@ siblings: each must be one the sibling declares or its root generates. A
 sibling not beside the file is refused as `UnknownNamespace.<stem>` at its
 segment, and a name it does not give as `UnknownName.{ <stem> <Name> }` at that
 name, `UnknownName.{ signal Textualisable }`; a name imported twice is a
-`Duplicate`. A source opening with a word of more than one segment,
+`Collision`. A source opening with a word of more than one segment,
 `tally:signal:[ Total ]`, is refused as `UnknownNamespace.«tally:signal»` even
 read alone. In a Nexus the sibling is the module of that stem; `Check`, `Verify`
 and `Generate` through the CLI read a sibling the set does not hold from
@@ -481,11 +481,11 @@ a `Cycle`. Every generated item carries `#[rustfmt::skip]`, an inline
 payload's as much as its enum's.
 
 An enum has two variants or more. An enum of one variant or none is
-refused as `TooFewVariants.<enum>` at its variants, a declared enum named by
+refused as `LoneVariant.<enum>` at its variants, a declared enum named by
 its declaration and an enum a variant declares in place named by that
-variant: `Reply.[ Accepted ]` is refused as `TooFewVariants.Reply`,
-`Never.[]` as `TooFewVariants.Never`, and
-`Reply.[ Accepted Refused.[ Busy ] ]` as `TooFewVariants.Refused`, in every
+variant: `Reply.[ Accepted ]` is refused as `LoneVariant.Reply`,
+`Never.[]` as `LoneVariant.Never`, and
+`Reply.[ Accepted Refused.[ Busy ] ]` as `LoneVariant.Refused`, in every
 section's types alike. A root's sections, a Signal's inputs and outputs,
 an Emission's emissions and
 outcomes, are counted as the root's and may hold one or none; a section
@@ -510,7 +510,7 @@ across the whole file: where two enums each declare an `X` in place, each
 payload is named for its enum instead (`P_X_Data`, `Q_X_Data`), and a payload
 declared inside a derived enum carries that enum's name as its stem
 (`Y_Data_X_Data`). An authored name equal to a derived name is refused as a
-`Duplicate` at the authored declaration.
+`Collision` at the authored declaration.
 Generated generic parameters similarly move from `A`, `B`, and so on only
 when one would capture an authored type reference.
 
@@ -573,7 +573,7 @@ impl Answerable for Input {
 `Answer` carries `#[allow(clippy::large_enum_variant)]`: an answer given
 once is the wire's `Output`, held whole. A stream output that answers an
 input and is named `Once` would meet `Answer::Once` and is refused as
-`Duplicate.Once` at its name; one named `Answer` gives `Answer::Answer`. A
+`Collision.Once` at its name; one named `Answer` gives `Answer::Answer`. A
 stream output past the last input is a reaction: its frame is an `Output`
 as any stream output's is, and no `Answer` variant holds it.
 

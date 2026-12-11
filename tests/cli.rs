@@ -377,7 +377,7 @@ fn verify_refuses_two_files_of_one_stem_which_two_checks_cannot_see() {
         [argument.as_str()].invoke(),
         (
             false,
-            format!("Rejected.{{ {second} {{ 1 1 }} Conceptual.{{ [ 0 ] Duplicate.library }} }}\n")
+            format!("Rejected.{{ {second} {{ 1 1 }} Conceptual.{{ [ 0 ] Collision.library }} }}\n")
         )
     );
     assert_eq!(std::fs::read_dir(&first_directory).unwrap().count(), 1);
@@ -401,7 +401,7 @@ fn verify_refuses_a_second_process_root() {
     assert!(!success);
     assert!(
         output.starts_with(&format!("Rejected.{{ {second} "))
-            && output.contains("Duplicate.second"),
+            && output.contains("Collision.second"),
         "{output}"
     );
 }
@@ -513,10 +513,10 @@ fn check_refuses_a_capitalized_inner_segment_at_its_name() {
 }
 
 #[test]
-fn check_locates_a_duplicate_at_its_second_declaration() {
-    let directory = "duplicate".scratch();
+fn check_locates_a_collision_at_its_second_declaration() {
+    let directory = "collision".scratch();
     let source = directory.write_source(
-        "duplicate",
+        "collision",
         "Library\n[]\n[ Record.{ String }\n  Record.{ Integer } ]\n[]\n[]\n",
     );
     let argument = check(&source);
@@ -525,7 +525,7 @@ fn check_locates_a_duplicate_at_its_second_declaration() {
     assert_eq!(
         output,
         format!(
-            "Rejected.{{ {source} {{ 4 3 }} Conceptual.{{ [ 1 1 1 0 ] Duplicate.Record }} }}\n"
+            "Rejected.{{ {source} {{ 4 3 }} Conceptual.{{ [ 1 1 1 0 ] Collision.Record }} }}\n"
         )
     );
 }
@@ -585,7 +585,7 @@ fn check_takes_a_variant_named_as_a_defined_type_declaring_a_payload() {
 }
 
 #[test]
-fn check_locates_an_inline_enum_of_too_few_variants_naming_the_file_and_the_enum() {
+fn check_locates_a_lone_inline_variant_naming_the_file_and_the_enum() {
     let directory = "single".scratch();
     let refused = directory.write_source(
         "refused",
@@ -597,7 +597,7 @@ fn check_locates_an_inline_enum_of_too_few_variants_naming_the_file_and_the_enum
     assert_eq!(
         output,
         format!(
-            "Rejected.{{ {refused} {{ 4 19 }} Conceptual.{{ [ 1 1 0 1 1 1 ] TooFewVariants.Refused }} }}\n"
+            "Rejected.{{ {refused} {{ 4 19 }} Conceptual.{{ [ 1 1 0 1 1 1 ] LoneVariant.Refused }} }}\n"
         )
     );
 }
