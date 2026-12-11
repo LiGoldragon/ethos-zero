@@ -95,3 +95,8 @@ pub struct Record {
     pub exchange_id: ExchangeId,
     pub host: Host,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(746968420229775079i64),
+    &[::protos::DIGEST],
+);

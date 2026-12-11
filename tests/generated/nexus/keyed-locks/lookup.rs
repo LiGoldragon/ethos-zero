@@ -29,3 +29,8 @@ impl datom_codec::Keying for Tag {
 pub trait Lookup {
     fn list(&self) -> alloc::collections::BTreeMap<Tag, i64>;
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-4486692338762206919i64),
+    &[super::keys::DIGEST],
+);

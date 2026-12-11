@@ -52,3 +52,8 @@ pub struct Faculty {
     pub model: Model,
     pub domain_option: core::option::Option<Domain>,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(1635948532434615395i64),
+    &[],
+);

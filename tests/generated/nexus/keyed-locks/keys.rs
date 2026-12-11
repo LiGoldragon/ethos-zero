@@ -25,3 +25,8 @@ impl datom_codec::Keying for LockName {
         Self(datom_codec::Keying::from_word(word))
     }
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-8189883648285193967i64),
+    &[],
+);

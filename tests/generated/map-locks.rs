@@ -117,3 +117,8 @@ pub struct Branches {
     #[rkyv(omit_bounds)]
     pub host_branches_map: alloc::collections::BTreeMap<Host, Branches>,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-1741017957577535214i64),
+    &[],
+);

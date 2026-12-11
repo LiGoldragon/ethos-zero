@@ -17,3 +17,8 @@ pub struct Record {
     pub string: alloc::string::String,
     pub integer: i64,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-6738976861301629014i64),
+    &[],
+);

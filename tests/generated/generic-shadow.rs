@@ -26,3 +26,8 @@ pub struct Holder {
     pub string: alloc::string::String,
     pub a: A,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-1755845803075227152i64),
+    &[],
+);

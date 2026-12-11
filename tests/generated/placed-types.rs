@@ -28,3 +28,8 @@ pub struct Score {
     pub boolean: bool,
     pub string: alloc::string::String,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(4729319885553040634i64),
+    &[],
+);

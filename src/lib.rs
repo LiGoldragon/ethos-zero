@@ -1035,6 +1035,7 @@ mod actualization;
 mod canonicalization;
 mod checking;
 mod conception;
+mod digest;
 mod generation;
 mod location;
 mod nexus;
@@ -1193,115 +1194,6 @@ mod behavior {
         assert!(rust.contains("type Item"));
         assert!(rust.contains("const CAPACITY"));
         assert!(rust.contains("pub trait Processable"));
-    }
-
-    #[test]
-    fn regenerate_cli_contract() {
-        let source = include_str!("../ethos-zero.ethos");
-        let file = match Potential::<File>::from(source).actualize() {
-            Ok(file) => file,
-            Err(Error::Conceptual(_)) => panic!("CLI conceptual generation failure"),
-            Err(_) => panic!("CLI structural error"),
-        };
-        let rust = match file.generate() {
-            Ok(rust) => rust,
-            Err(_) => panic!("CLI contract generates"),
-        };
-        std::fs::write(
-            concat!(env!("CARGO_MANIFEST_DIR"), "/src/ethos-zero.rs"),
-            rust,
-        )
-        .expect("generated contract writes");
-
-        let source = include_str!("../error.ethos");
-        let file = match Potential::<File>::from(source).actualize() {
-            Ok(file) => file,
-            Err(_) => panic!("error schema reads"),
-        };
-        let rust = match file.generate() {
-            Ok(rust) => rust,
-            Err(Error::Conceptual(_)) => panic!("error schema conceptual generation failure"),
-            Err(Error::Structural(_)) => panic!("error schema structural generation failure"),
-        };
-        std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/error.rs"), rust)
-            .expect("generated error module writes");
-    }
-
-    #[test]
-    fn regenerate_library_fixtures() {
-        let root = env!("CARGO_MANIFEST_DIR");
-        let mut paths = Vec::new();
-        for directory in ["fixtures", "fixtures/print"] {
-            for entry in
-                std::fs::read_dir(format!("{root}/{directory}")).expect("fixture directory")
-            {
-                paths.push(entry.expect("fixture entry").path());
-            }
-        }
-        for path in paths {
-            if path.extension().and_then(|open_enum| open_enum.to_str()) != Some("ethos") {
-                continue;
-            }
-            let source = std::fs::read_to_string(&path).expect("fixture source");
-            let file = match Potential::<File>::from(source).actualize() {
-                Ok(file) => file,
-                Err(Error::Conceptual(_)) => panic!("{} does not read", path.display()),
-                Err(Error::Structural(_)) => panic!("{} is structurally invalid", path.display()),
-            };
-            let rust = file
-                .generate()
-                .unwrap_or_else(|_| panic!("{} generates", path.display()));
-            let stem = path
-                .file_stem()
-                .and_then(|stem| stem.to_str())
-                .expect("fixture stem");
-            std::fs::write(format!("{root}/tests/generated/{stem}.rs"), rust)
-                .expect("generated fixture writes");
-        }
-    }
-
-    #[test]
-    fn regenerate_nexus_fixtures() {
-        use crate::{Assembling, Module, Nexus};
-
-        let root = env!("CARGO_MANIFEST_DIR");
-        for name in ["tally", "claude-harness"] {
-            let directory = format!("{root}/fixtures/nexus/{name}");
-            let mut paths = Vec::new();
-            for entry in std::fs::read_dir(&directory).expect("fixture directory") {
-                paths.push(entry.expect("fixture entry").path());
-            }
-            paths.sort();
-            let mut modules = Vec::new();
-            for path in paths {
-                let source = std::fs::read_to_string(&path).expect("fixture source");
-                let file = match Potential::<File>::from(source).actualize() {
-                    Ok(file) => file,
-                    Err(_) => panic!("{} does not read", path.display()),
-                };
-                let stem = path
-                    .file_stem()
-                    .and_then(|stem| stem.to_str())
-                    .expect("fixture stem")
-                    .to_owned();
-                modules.push(Module { stem, file });
-            }
-            let nexus = Nexus {
-                modules,
-                beside: Vec::new(),
-            };
-            let assembled = match nexus.assemble() {
-                Ok(assembled) => assembled,
-                Err(refusal) => panic!("{name} generates: {refusal:?}"),
-            };
-            for module in assembled {
-                std::fs::write(
-                    format!("{root}/tests/generated/nexus/{name}/{}.rs", module.stem),
-                    module.rust,
-                )
-                .expect("generated nexus module writes");
-            }
-        }
     }
 
     #[test]

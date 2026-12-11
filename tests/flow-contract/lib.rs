@@ -7,7 +7,7 @@
 
 extern crate self as flow;
 
-pub use library::{Event, FlowId, Voice};
+pub use library::{DIGEST, Event, FlowId, Voice};
 
 #[path = "../generated/flow-library.rs"]
 pub mod library;

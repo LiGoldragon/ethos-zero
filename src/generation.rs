@@ -2072,8 +2072,14 @@ impl AllowFormatting for String {
     }
 }
 
-impl Generating for File {
-    fn generate(&self) -> Result<String, crate::Error> {
+/// Generate the resolved Rust types, but fingerprint the declaration as authored.
+pub(crate) trait Projecting {
+    fn project(&self, authored: &File) -> Result<String, crate::Error>;
+}
+
+impl Projecting for File {
+    fn project(&self, authored: &File) -> Result<String, crate::Error> {
+        use crate::digest::Digesting;
         crate::Validating::validate(self)?;
         let scope = Scope {
             file: self,
@@ -2081,6 +2087,14 @@ impl Generating for File {
             associated: &[],
             siblings: None,
         };
-        Ok(self.items(&scope).render())
+        let mut items = self.items(&scope);
+        items.extend(authored.digest_items());
+        Ok(items.render())
+    }
+}
+
+impl Generating for File {
+    fn generate(&self) -> Result<String, crate::Error> {
+        self.project(self)
     }
 }

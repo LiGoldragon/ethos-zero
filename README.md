@@ -33,9 +33,10 @@ call lives under a trait; there are no free functions, no inherent impls,
 no closures beyond what std forces, and no lookup tables: the enums are
 walked variant by variant.
 
-The crate eats its own food: `error.ethos` generates `src/error.rs`
-and `ethos-zero.ethos` generates `src/ethos-zero.rs`; the freshness test
-regenerates both and every fixture under `tests/generated/`.
+The compiler's own two modules, `src/error.rs` and `src/ethos-zero.rs`,
+are checked against the released 39.0.0 generator during the digest
+bootstrap. The current generator checks the fixtures in `tests/generated/`.
+See [UPGRADES](UPGRADES.md) for when the bootstrap ends.
 
 ## The built-ins
 
@@ -71,6 +72,22 @@ Process    [ imports ] [ processes ] [ types ]                 ; Process, Gift, 
 ```
 
 The roots of one Nexus are generated together: see Nexus below.
+
+Every Library and Signal exports a `pub const DIGEST: ::signal::ContractDigest`.
+Its own part is the FNV-1a digest of the parsed, authored file's canonical
+`File::print()` bytes, before sibling resolution. It is composed with
+the `DIGEST` of each namespace named by an import **or a qualified use**,
+once, in first source order. Rooted `:std:` and `:core:` paths contribute
+no edge. For example, a field written `signal:Total` adds
+`super::signal::DIGEST` even with an empty import section. Changing
+`Total` thus changes the importing file's digest and the greeting of a
+Signal that imports that file. Comments and formatting alone do not.
+
+A Signal that generates an `Input` also implements `::signal::Contracted`
+for it, with `CONTRACT_DIGEST = DIGEST`. An operation-free Signal still
+exports the constant, but has no `Input` to implement the trait for.
+These items do not require the `datom` feature; the emitted Rust uses
+Signal 14's const API, not the compiler, to compose the imports.
 
 A Signal generates `pub enum Input` and `pub enum Output` from its
 first two sections, so those two names are the ones a Signal may not

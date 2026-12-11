@@ -1,0 +1,13 @@
+Library
+[ :flow:Error.Event ] ; imports
+[ ExchangeId.Integer ; scalar newtypes: the scalar implies the supported traits
+  Port.ExchangeId ; chained: the same scalar
+  Enabled.Boolean
+  Weight.Decimal
+  Host.String ; ordered, not copyable
+  Alias.Host ; chained: the same scalar
+  Names.⟦ Host ⟧ ; a container is no scalar
+  Failure.Error ; imported: the capability is not established
+  Record.{ ExchangeId Host } ]
+[] ; traits
+[] ; associations

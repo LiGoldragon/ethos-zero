@@ -11,3 +11,8 @@ extern crate alloc;
 pub trait Processable<A: core::clone::Clone + core::marker::Send, B: serde::Serialize> {
     fn process(&self) -> alloc::string::String;
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-6659345463036537771i64),
+    &[::serde::DIGEST],
+);

@@ -47,3 +47,8 @@ pub enum Event {
     ToolUsed(alloc::string::String),
     Stopped,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-6737928200062244011i64),
+    &[],
+);

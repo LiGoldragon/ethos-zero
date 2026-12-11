@@ -44,3 +44,8 @@ pub enum SinkError {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub struct LockId(pub i64);
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-6588712798703949506i64),
+    &[],
+);

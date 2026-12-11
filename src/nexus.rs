@@ -31,14 +31,14 @@ use crate::checking::{
     Carrying, Declaring, Identified, Inlining, Payloading, Spanning, Titled, Uniting,
 };
 use crate::generation::{
-    DatomDeriving, Emitting, FieldNaming, Identifying, Itemizing, Rendering, SnakeCasing,
-    StructFielding, Tokening,
+    DatomDeriving, Emitting, FieldNaming, Identifying, Itemizing, Projecting, Rendering,
+    SnakeCasing, StructFielding, Tokening,
 };
 use crate::sectioning::{ReferencingEach, Sectioning};
 use crate::{
-    ConceptualErroring, Entry, Error, File, Generating, Identity, Import, Imported, Name,
-    NamedReference, Neighbouring, Problem, Reference, ReferenceAccess, Resolution, Resolving,
-    Scope, Source, Spelled, TypeDeclaration, Variant,
+    ConceptualErroring, Entry, Error, File, Identity, Import, Imported, Name, NamedReference,
+    Neighbouring, Problem, Reference, ReferenceAccess, Resolution, Resolving, Scope, Source,
+    Spelled, TypeDeclaration, Variant,
 };
 
 /// One root file of a Nexus and the name its module bears: the file's stem.
@@ -1407,7 +1407,7 @@ impl Assembling for Nexus {
                     items.render()
                 }
                 File::Library(_) | File::Signal(_) | File::Matrix(_) | File::Emission(_) => {
-                    match self.resolved(index).generate() {
+                    match self.resolved(index).project(&module.file) {
                         Ok(rust) => rust,
                         Err(error) => {
                             return Err(Refusal {

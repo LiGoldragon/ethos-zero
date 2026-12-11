@@ -101,3 +101,8 @@ pub enum R {
     Z(Z_Data),
     U,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(8050336292312417866i64),
+    &[],
+);

@@ -1,6 +1,6 @@
 [package]
 name         = "ethos-zero"
-version      = "39.0.0"
+version      = "40.0.0"
 edition      = "2024"
 rust-version = "1.89"
 license      = "MIT OR Apache-2.0"
@@ -26,6 +26,7 @@ datom = []
 [dependencies]
 protos      = { git = "https://github.com/LiGoldragon/protos",  rev = "e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3", features = ["rkyv"] }
 datom-codec = { git = "https://github.com/LiGoldragon/datom-codec", rev = "f95dddeecaddf1a2ce9314e653c68862cc575e4d", features = ["rkyv"] }
+fnv         = "1"
 quote       = "1"
 proc-macro2 = "1"
 syn         = { version = "3", features = ["full"] }
@@ -33,8 +34,8 @@ prettyplease = "0.3"
 rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
 
 [dev-dependencies]
+signal-wire = { package = "signal", git = "https://github.com/LiGoldragon/signal", rev = "16e21efe533c6b318abb2bd8f7ca670c0a9ed75d" }
 translator-contract = { git = "https://github.com/LiGoldragon/translator", rev = "c0bc2a8beb6fe00228f9ad7e40a63a95b875c0a6" }
-serde = { version = "1", features = ["derive"] }
 
 [[test]]
 name = "ethos"
@@ -47,6 +48,10 @@ path = "tests/generated.rs"
 [[test]]
 name = "freshness"
 path = "tests/freshness.rs"
+
+[[test]]
+name = "digest"
+path = "tests/digest.rs"
 
 [[test]]
 name = "nexus"

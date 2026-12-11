@@ -31,3 +31,8 @@ pub enum ReadFrom {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub struct RowCount(pub i64);
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(6303730631235724746i64),
+    &[],
+);

@@ -13,3 +13,8 @@ pub trait Publishing {
     type Change;
     fn open(&self, input: Self::State) -> signal::Stream<Self::State, Self::Change>;
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-1780682316582058246i64),
+    &[],
+);

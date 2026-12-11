@@ -69,3 +69,8 @@ pub enum Nested {
     Choice(Choice_Data),
     Bare,
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(4737772370769953888i64),
+    &[],
+);

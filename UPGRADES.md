@@ -2,6 +2,66 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 40.0.0: a greeting includes the wire types its contract imports
+
+**Breaking at the greeting, not in the frame layout.** Every generated
+Signal and Library now exports `DIGEST`. A generated Signal's `Input`
+implements Signal 14's `Contracted` with that digest. The calculation
+includes the whole file and the whole of each imported namespace,
+transitively, even if only one of its types is used. A qualified name at
+a use site counts just as an import does. Edges are taken once in first
+source order, except rooted `:std:` and `:core:`. Reformatting or adding
+comments does not change the result.
+
+**At your next repin**, move from the leaves of your contract graph toward
+the Signal that greets:
+
+1. Pin the Signal 14 API in every crate compiling the generated modules.
+   The crate must be accessible as `::signal`, including on the
+   datom-disabled side. Signal itself needs `extern crate self as signal;`
+   when it takes this generator. The production compiler has no dependency
+   on Signal.
+2. Regenerate imported Libraries first. Expose the constant at the path
+   used in the contract (`:nexus:Unobserved` needs `::nexus::DIGEST`;
+   `library:Reading` needs `super::library::DIGEST`). Re-export a
+   generated constant when re-exporting its namespace. A hand-written
+   namespace must supply a real digest of its wire declarations and their
+   dependencies. A missing constant is a compile error: do not substitute
+   zero, hash just the path, or omit the import.
+3. Regenerate and check in the pair's contracts, including its call files.
+   Remove the duplicate hand-written `Contracted` impls, `CONTRACT_SOURCE`
+   constants and greeting overrides that existed only to hash source.
+   Use `Input::CONTRACT_DIGEST` (with `Contracted` in scope) or
+   the module's `DIGEST`. Update tests/fixtures that pin a greeting value.
+4. Move both ends together: daemon, translator, CLIs and outside clients.
+   A peer on the old source-only digest and one on the new composed digest
+   do not greet. `Greet` and `Greeted` keep their wire shape; this does not
+   require a Matrix migration. No consumer is moved by this compiler release.
+
+| Consumer | Work at its own move |
+|---|---|
+| Shared types | Publish digests for `nexus`, the translator's shared namespaces, `harness-nexus-library`, `flow-ethos` and `listener-library` before contracts that import them. |
+| Curriculum | Regenerate both contracts and the daemon's bindings; recompute restart-driver greeting expectations. |
+| Communication | Move the public contract before the meta contract that imports it, then the daemon and clients. |
+| Orchestrate | Regenerate both contracts and call files. Move the lock client with the daemon. |
+| Listener | Move listener-library first, then both contracts, call files and the daemon. |
+| Capsule | Regenerate both contracts and core-meta. Drop the one-level `carrying!` concatenation and revise digest-pinning tests. |
+| Codex Harness (line A) | Wait for the harness library, flow-ethos and nexus digests, then move its contracts and peers. |
+| Belief | Unify its mixed contract and nexus revisions before regenerating the contracts and call files. |
+| Flow and Energy | Replace Flow's hand-written Library-only greeting. Include delivery/message through their imports. Move the daemon with every Flow client, MCP, the harnesses and Energy's Flow translator. |
+| Lojix and Claude Harness | For sockets without a greeting, emitting an impl does not start negotiation. Adopt the greeting at both ends when moving the contract. |
+| Book | Use the generated greeting from its first contract. |
+
+**Compiler bootstrap.** Protos and Datom Codec at the compiler's current
+pins do not export a digest. Only the compiler's own already-generated
+`src/error.rs` and `src/ethos-zero.rs` stay at 39.0.0; the bootstrap check
+compares both byte-for-byte against that released compiler. They are not
+greeting contracts. The 40.0.0 generator does not special-case their
+sources: generating either Library still emits its digest. Protos moves
+first, then Datom Codec, then the compiler refreshes its two projections.
+The ordinary scalar fixture likewise requires the real `::protos::DIGEST`
+when compiled; this release does not add it to Protos.
+
 ## 39.0.0: Emittable belongs to translator-contract
 
 Breaking for Rust code that names an Emission module's `Emittable<Translator>`.

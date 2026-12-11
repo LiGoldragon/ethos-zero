@@ -1,65 +1,40 @@
-//! Every generated fixture compiles with Datom enabled.
+//! Compile generated contracts with Datom enabled. The two external crates
+//! without a published digest are exercised through owned positive fixtures.
 
 // The Flow Nexus files import `flow:[ FlowId Voice Event ]`; here the crate
 // itself is `flow`, re-exporting the generated Flow Library.
 extern crate self as flow;
 pub use flow_library::{Event, FlowId, Voice};
 
-pub struct Wrapper<T>(pub T);
+#[path = "support/types.rs"]
+mod support;
+pub use support::*;
 
-// The stand-in for the signal library, which is not yet released: a
-// generated Signal writes `signal::Frame` and `signal::Stream`, and here the
-// crate itself is `signal`, holding the two at its root.
+// The generated contracts' digest API is the real Signal API.  Keep the
+// historical stream stand-in in support/types.rs for these fixtures: Signal 14's
+// live Stream is backed by an executor and cannot be constructed from the
+// fixture vectors.  Re-exporting the digest names (rather than reproducing
+// them here) keeps contract identity and handshake behavior on Signal itself.
 extern crate self as signal;
 
-/// The stand-in for the signal library's `Frame`: one frame of a stream,
-/// archived as every Output is, so each frame on the wire is one Output.
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub enum Frame<State, Change> {
-    Opened(State),
-    Changed(Change),
-    Lagged(State),
-    Ended(Ending),
-}
+pub use signal_wire::{ContractDigest, Contracted, Handshake};
 
-/// The stand-in for how the signal library's stream ends.
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub enum Ending {
-    Closed,
-    Refused,
-}
+/// The hand-written names that `:super:` and `:crate:` fixture imports see.
+/// This is an owned test namespace, so its digest includes those declarations
+/// and both the Flow and Signal names it re-exports; it is not Signal's digest.
+pub const DIGEST: ContractDigest = Handshake::composed(
+    Handshake::of_source(include_str!("support/types.rs")).contract_digest,
+    &[flow_library::DIGEST, signal_wire::DIGEST],
+);
 
-/// The stand-in for the signal library's live `Stream` of frames, never
-/// archived: here the frames it will yield, in order.
-pub struct Stream<State, Change>(pub std::vec::IntoIter<Frame<State, Change>>);
-
-impl<State, Change> Iterator for Stream<State, Change> {
-    type Item = Frame<State, Change>;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        self.0.next()
-    }
+#[test]
+fn an_external_import_keeps_its_digest_requirement() {
+    // `protos` is deliberately not given a test DIGEST.  Once regenerated,
+    // this old fixture must name `protos::DIGEST`; there is no fallback to the
+    // crate's own digest or to an invented test namespace.
+    assert!(include_str!("generated/scalar-newtypes.rs").contains("protos::DIGEST"));
+    assert!(include_str!("generated/processable-traits.rs").contains("serde::DIGEST"));
 }
-
-/// What the trait fixtures import from `super`: the error a capability
-/// yields, and the traits a type is asserted to bear.
-pub enum SinkError {
-    Closed,
-    Full,
-}
-pub trait Summarizable {
-    fn summarize(&self) -> String;
-}
-pub trait Fillable {}
-pub trait Serializable {}
 
 impl Summarizable for sink_associations::Sink {
     fn summarize(&self) -> String {
@@ -108,7 +83,7 @@ mod nested_collision;
 mod orchestrate;
 #[path = "generated/placed-types.rs"]
 mod placed_types;
-#[path = "generated/processable-traits.rs"]
+#[path = "generated/compiled/processable-traits.rs"]
 mod processable_traits;
 #[path = "generated/publishing-trait.rs"]
 mod publishing_trait;
@@ -116,7 +91,7 @@ mod publishing_trait;
 mod record_types;
 #[path = "generated/role-domain.rs"]
 mod role_domain;
-#[path = "generated/scalar-newtypes.rs"]
+#[path = "generated/compiled/scalar-newtypes.rs"]
 mod scalar_newtypes;
 #[path = "generated/self-traits.rs"]
 mod self_traits;

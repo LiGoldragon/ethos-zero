@@ -34,3 +34,8 @@ const _: () = {
     fn assert_sink_fillable<T: super::Fillable>() {}
     let _ = assert_sink_fillable::<Sink>;
 };
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-3708078046157998728i64),
+    &[super::DIGEST],
+);

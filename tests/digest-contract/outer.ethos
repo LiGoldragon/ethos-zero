@@ -1,0 +1,7 @@
+Signal
+[ library:Reading
+  :std:clone:Clone
+  :core:fmt:Debug ]
+[ Inspect.{ library:Reading } ]
+[ Inspected.:signal:ContractDigest ]
+[]

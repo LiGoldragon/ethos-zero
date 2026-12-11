@@ -1874,10 +1874,19 @@ fn inline_vector_elements_print_round_trip_and_generate_the_split_types() {
     assert!(printed.contains("Topics.⟦Topic.String⟧"), "{printed}");
     assert_eq!(read(&printed), file);
     assert_eq!(read(&file.protosize().textualize()), file);
-    assert_eq!(generates(source), generates(split));
+    // The Rust types agree. The authored declarations differ, so their
+    // own digest literals must be checked separately rather than compared.
+    let projection = |source: &str| {
+        let text = generates(source);
+        let own = signal_wire::Handshake::of_source(&read(source).print()).contract_digest;
+        let literal = format!("::signal::ContractDigest({}i64)", own.0);
+        assert_eq!(text.matches(&literal).count(), 1);
+        text.replace(&literal, "<own digest>")
+    };
+    assert_eq!(projection(source), projection(split));
     assert_eq!(
-        generates("Library [] [ Nodes.⟦Node.Option<String>⟧ ] [] []"),
-        generates("Library [] [ Node.Option<String> Nodes.⟦Node⟧ ] [] []"),
+        projection("Library [] [ Nodes.⟦Node.Option<String>⟧ ] [] []"),
+        projection("Library [] [ Node.Option<String> Nodes.⟦Node⟧ ] [] []"),
     );
     let signal = generates("Signal [] [ Put.⟦Topic.String⟧ ] [ PutDone.Topic ] []");
     assert!(signal.contains("pub struct Topic("));

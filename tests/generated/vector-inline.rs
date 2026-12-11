@@ -93,3 +93,8 @@ pub struct Tags(pub alloc::vec::Vec<Tag>);
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub struct Nodes(pub alloc::vec::Vec<Node>);
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(5895338931897254496i64),
+    &[],
+);

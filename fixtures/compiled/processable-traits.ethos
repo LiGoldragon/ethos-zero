@@ -1,0 +1,6 @@
+; Trait identity constraints use the standard imported traits.
+Library
+[ :std:Clonable.Clone  :std:Sendable.Send  :super:Serializable ]
+[]
+[ Processable<[Clonable Sendable] Serializable>.[ process.[ String ] ] ]
+[]

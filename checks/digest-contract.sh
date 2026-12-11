@@ -1,0 +1,26 @@
+# Compile three peers from the same declarations. A revision changes only
+# Total's wire type; a rewrite changes only layout and adds a comment.
+set -eu
+export XDG_CONFIG_HOME="$configuration"
+mkdir -p "$out/src"
+cp "$suite/lib.rs" "$out/src/lib.rs"
+for peer in baseline revision rewrite; do
+  modules="$out/src/$peer"
+  mkdir -p "$modules"
+  roots=""
+  for source in "$suite"/*.ethos; do
+    name="$(basename "$source")"
+    case "$peer:$name" in
+      revision:signal.ethos) sed 's/Total\.Integer/Total.String/' "$source" ;;
+      rewrite:*) printf '; Same declaration on one line.\n'; tr '\n' ' ' < "$source"; printf '\n' ;;
+      *) cat "$source" ;;
+    esac > "$modules/$name"
+    roots="$roots «$modules/$name»"
+  done
+  status=0
+  reply="$("$package/bin/ethos-zero" "Generate.{ [$roots ] «$modules» }" 2>&1)" || status=$?
+  case "$status:$reply" in
+    0:Generated.*) echo "$reply" ;;
+    *) echo "$peer (exit $status): $reply" >&2; exit 1 ;;
+  esac
+done

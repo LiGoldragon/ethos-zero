@@ -75,3 +75,8 @@ pub enum Rejection {
     DuplicateName,
     PathOverlap(PathOverlap_Data),
 }
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-7388271301637877394i64),
+    &[],
+);

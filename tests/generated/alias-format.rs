@@ -79,3 +79,8 @@ impl datom_codec::Keying for SpiritGuardianProviderName {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub struct SpiritGuardianMaximumOutputTokens(pub i64);
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(6854247164390431804i64),
+    &[],
+);

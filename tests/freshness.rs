@@ -1,8 +1,8 @@
 //! Freshness: every committed generated module equals a fresh generation
-//! by the library. The text is the product here, so the text is what is
-//! asserted: src/error.rs from error.ethos, src/ethos-zero.rs from
-//! ethos-zero.ethos, and tests/generated/<stem>.rs from every fixture,
-//! the four Flow Nexus files in fixtures/print included.
+//! by the library. Ordinary fixture and Nexus output is compared byte-for-byte
+//! with its committed projection. The two compiler modules are intentionally
+//! checked by the pinned 39 bootstrap check instead; the current generator's
+//! digest output is covered below without mutating those files.
 
 use ethos_zero::{Actualizing, File, Generating, Potential};
 
@@ -32,13 +32,41 @@ impl Fresh for str {
 }
 
 #[test]
-fn the_error_module_is_fresh() {
-    "error.ethos".fresh("src/error.rs");
-}
-
-#[test]
-fn the_contract_module_is_fresh() {
-    "ethos-zero.ethos".fresh("src/ethos-zero.rs");
+fn compiler_sources_generate_digest_items() {
+    let dependencies: [(&str, &[&str]); 2] = [
+        (
+            "error.ethos",
+            &["::signal::ContractDigest", "::protos::DIGEST"],
+        ),
+        (
+            "ethos-zero.ethos",
+            &[
+                "::signal::ContractDigest",
+                "::datom_codec::DIGEST",
+                "::ethos_zero::DIGEST",
+            ],
+        ),
+    ];
+    for (source_name, dependencies) in dependencies {
+        let root = env!("CARGO_MANIFEST_DIR");
+        let source = std::fs::read_to_string(format!("{root}/{source_name}")).expect(source_name);
+        let file = Potential::<File>::from(source)
+            .actualize()
+            .unwrap_or_else(|_| panic!("{source_name} does not read"));
+        let rust = file
+            .generate()
+            .unwrap_or_else(|_| panic!("{source_name} generates"));
+        assert!(
+            rust.contains("pub const DIGEST: ::signal::ContractDigest"),
+            "{source_name} output has no contract DIGEST"
+        );
+        for dependency in dependencies {
+            assert!(
+                rust.contains(dependency),
+                "{source_name} output has no dependency digest {dependency}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -59,8 +87,56 @@ fn every_fixture_module_is_fresh() {
 }
 
 #[test]
+fn positive_compiled_fixture_modules_are_fresh() {
+    for stem in ["scalar-newtypes", "processable-traits"] {
+        format!("fixtures/compiled/{stem}.ethos")
+            .fresh(&format!("tests/generated/compiled/{stem}.rs"));
+    }
+}
+
+#[test]
 fn the_flow_nexus_modules_are_fresh() {
     for stem in ["flow-library", "flow-signal", "flow-memory"] {
         format!("fixtures/print/{stem}.ethos").fresh(&format!("tests/generated/{stem}.rs"));
+    }
+}
+
+#[test]
+fn every_nexus_module_is_fresh() {
+    use ethos_zero::{Assembling, Module, Nexus};
+
+    let root = env!("CARGO_MANIFEST_DIR");
+    for name in ["tally", "claude-harness", "keyed-locks"] {
+        let directory = format!("{root}/fixtures/nexus/{name}");
+        let mut modules = Vec::new();
+        for entry in std::fs::read_dir(&directory).expect("fixture directory") {
+            let path = entry.expect("fixture entry").path();
+            if path.extension().and_then(|extension| extension.to_str()) != Some("ethos") {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).expect("fixture source");
+            let file = Potential::<File>::from(source)
+                .actualize()
+                .unwrap_or_else(|_| panic!("{} does not read", path.display()));
+            let stem = path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .expect("fixture stem")
+                .to_owned();
+            modules.push(Module { stem, file });
+        }
+        modules.sort_by(|left, right| left.stem.cmp(&right.stem));
+        let assembled = Nexus {
+            modules,
+            beside: Vec::new(),
+        }
+        .assemble()
+        .unwrap_or_else(|refusal| panic!("{name} generates: {refusal:?}"));
+        for module in assembled {
+            let generated = format!("tests/generated/nexus/{name}/{}.rs", module.stem);
+            let committed =
+                std::fs::read_to_string(format!("{root}/{generated}")).expect(&generated);
+            assert_eq!(module.rust, committed, "{generated} is stale");
+        }
     }
 }
