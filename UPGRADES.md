@@ -2,6 +2,54 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 41.0.0: local imports name declarations; a cycle has one digest
+
+Supply the crate's Signal and Library sources together. `Generate` keeps
+its input shape: a file with Rust module stem `x` provides its declared
+names at `:crate:x`. A matching filename alone is not a declaration.
+For re-exports, give `GenerateCrate` the same generation plus a binding
+list. Each triple is **file stem, namespace exposing its names, namespace
+exporting this file's own DIGEST**. An explicit binding replaces the
+stem default for its file; repeat the stem to expose another namespace.
+Use the file's own constant, not an aggregate that depends on the importer.
+
+```datom
+GenerateCrate.{
+  { [ /src/protos.ethos /src/protos-kinds.ethos ] /out }
+  [ { protos «:crate» «:crate» } ] }
+```
+
+Here the root really has the Protos Ethos anatomy: the kinds import of
+Protos, Error and ReaderBudget composes `crate::DIGEST` once. In contrast,
+a placement file that imports a hand-written PlacePreparationError from its
+own Rust namespace has no edge for that name, even if the Rust namespace
+glob-re-exports the generated module. The name is already in the importing
+file's canonical text. The generator does not hash Rust, fabricate a
+constant or refuse the missing declaration.
+
+Every successful generation now answers `Generated.{ [ written-paths ] [
+omissions ] }`. Each omission is a triple **source path, authored namespace,
+original name**. A missing name is reported once per importing file,
+in first-use order, including names in qualified uses. Unchanged ordinary
+external and sibling paths keep their previous order. Rust callers use
+`Nexus::assemble_in(&[DigestBinding { stem, namespace, digest }])`;
+`File::generate()` returns `Generated { rust, omitted }` and assembled
+modules also carry `omitted`. Standalone generation has no other crate
+files or root export map: use the Nexus API for linked files.
+
+For Flow, pass library, delivery and message together. Bind library and
+delivery at `:crate` to `:crate:generated:library` and
+`:crate:generated:delivery`; bind message at `:crate:message` to its own
+module. This distinguishes root Message from message::Message without
+changing the Ethos. Every member of a strongly connected component gets
+the *same* digest. For a multi-file component the source hash is FNV-1a
+over (stem length, stem bytes, canonical text length, canonical UTF-8)
+for each member in increasing stem order; lengths are little-endian u64.
+Outside edges follow member order, then authored order, once per target;
+inside edges are not Rust constant references. A one-file component keeps
+40's source hash. Regenerate dependent modules together before a consumer
+repin. This release changes no running peer.
+
 ## 40.0.0: a greeting includes the wire types its contract imports
 
 **Breaking at the greeting, not in the frame layout.** Every generated
@@ -36,10 +84,9 @@ the Signal that greets:
    shadows the ambiguous glob imports. Picking just one module's constant
    would compile but leave changes to the others out of the greeting.
    Signal 14's crate root already covers both its Signal and its Library.
-   A hand-written
-   namespace must supply a real digest of its wire declarations and their
-   dependencies. A missing constant is a compile error: do not substitute
-   zero, hash just the path, or omit the import.
+   As of 41, a literal `:crate:` import of a hand-written declaration adds
+   no digest edge and is reported by name. Do not supply a stub digest.
+   This exception does not apply to external or sibling imports.
 3. Regenerate and check in the pair's contracts, including its call files.
    Remove the duplicate hand-written `Contracted` impls, `CONTRACT_SOURCE`
    constants and greeting overrides that existed only to hash source.

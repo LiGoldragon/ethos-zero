@@ -2074,12 +2074,11 @@ impl AllowFormatting for String {
 
 /// Generate the resolved Rust types, but fingerprint the declaration as authored.
 pub(crate) trait Projecting {
-    fn project(&self, authored: &File) -> Result<String, crate::Error>;
+    fn project(&self, digest: Vec<TokenStream>) -> Result<String, crate::Error>;
 }
 
 impl Projecting for File {
-    fn project(&self, authored: &File) -> Result<String, crate::Error> {
-        use crate::digest::Digesting;
+    fn project(&self, digest: Vec<TokenStream>) -> Result<String, crate::Error> {
         crate::Validating::validate(self)?;
         let scope = Scope {
             file: self,
@@ -2088,13 +2087,22 @@ impl Projecting for File {
             siblings: None,
         };
         let mut items = self.items(&scope);
-        items.extend(authored.digest_items());
+        items.extend(digest);
         Ok(items.render())
     }
 }
 
 impl Generating for File {
-    fn generate(&self) -> Result<String, crate::Error> {
-        self.project(self)
+    fn generate(&self) -> Result<crate::Generated, crate::Error> {
+        use crate::digest::{DigestItems, Planning};
+        let plan = [("", self)]
+            .as_slice()
+            .plan(&[])
+            .map_err(|r| r.error)?
+            .remove(0);
+        Ok(crate::Generated {
+            rust: self.project(plan.items(self))?,
+            omitted: plan.omitted,
+        })
     }
 }

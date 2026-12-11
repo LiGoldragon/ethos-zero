@@ -78,6 +78,8 @@ pub struct Assembled {
     pub stem: String,
     /// The module's Rust text.
     pub rust: String,
+    /// Local names with no Ethos digest, in first authored order.
+    pub omitted: Vec<crate::OmittedImport>,
 }
 
 /// The trait whose capability checks a Nexus whole: each root, then the roots among one another.
@@ -90,7 +92,11 @@ pub trait Verifying {
 /// root's with the enums and impls its processes need from the other roots.
 pub trait Assembling {
     /// Each module's Rust, or the refusal that prevents generation.
-    fn assemble(&self) -> Result<Vec<Assembled>, Refusal>;
+    fn assemble(&self) -> Result<Vec<Assembled>, Refusal> {
+        self.assemble_in(&[])
+    }
+    /// Assemble with the caller's crate exports. Unbound files occupy their stem namespace.
+    fn assemble_in(&self, bindings: &[crate::DigestBinding]) -> Result<Vec<Assembled>, Refusal>;
 }
 
 // ---------------------------------------------------------------------------
@@ -1382,8 +1388,17 @@ impl Verifying for Nexus {
 }
 
 impl Assembling for Nexus {
-    fn assemble(&self) -> Result<Vec<Assembled>, Refusal> {
+    fn assemble_in(&self, bindings: &[crate::DigestBinding]) -> Result<Vec<Assembled>, Refusal> {
+        use crate::digest::{DigestItems, Planning};
         self.verify()?;
+        let files: Vec<_> = self
+            .modules
+            .iter()
+            .chain(&self.beside)
+            .map(|m| (m.stem.as_str(), &m.file))
+            .collect();
+        let plans = files.as_slice().plan(bindings)?;
+
         let mut assembled = Vec::with_capacity(self.modules.len());
         for (index, module) in self.modules.iter().enumerate() {
             let rust = match &module.file {
@@ -1407,7 +1422,10 @@ impl Assembling for Nexus {
                     items.render()
                 }
                 File::Library(_) | File::Signal(_) | File::Matrix(_) | File::Emission(_) => {
-                    match self.resolved(index).project(&module.file) {
+                    match self
+                        .resolved(index)
+                        .project(plans[index].items(&module.file))
+                    {
                         Ok(rust) => rust,
                         Err(error) => {
                             return Err(Refusal {
@@ -1421,6 +1439,7 @@ impl Assembling for Nexus {
             assembled.push(Assembled {
                 stem: module.stem.clone(),
                 rust,
+                omitted: plans[index].omitted.clone(),
             });
         }
         Ok(assembled)

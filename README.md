@@ -78,7 +78,13 @@ The name `DIGEST` is therefore reserved in those two roots.
 Its own part is the FNV-1a digest of the parsed, authored file's canonical
 `File::print()` bytes, before sibling resolution. It is composed with
 the `DIGEST` of each namespace named by an import **or a qualified use**,
-once, in first source order. Rooted `:std:` and `:core:` paths contribute
+once, in first source order. For literal rooted `:crate:` names the
+provider is the Ethos file that declares the source name in that namespace.
+If none does, the name stays in the canonical text and appears in the
+typed omission list, not the digest slice. Mutually importing local files
+share one digest covering all their canonical sources and outgoing edges.
+See [the 41.0.0 migration](UPGRADES.md) for crate-root and glob exports.
+Rooted `:std:` and `:core:` paths contribute
 no edge. For example, a field written `signal:Total` adds
 `super::signal::DIGEST` even with an empty import section. Changing
 `Total` thus changes the importing file's digest and the greeting of a
@@ -762,7 +768,7 @@ structure; it does not textualize and parse the result again.
 
 ```
 ethos-zero 'Generate.{ [ /abs/signal.ethos /abs/memory.ethos /abs/process.ethos ] /abs/out-dir }'
-# -> Generated.[ /abs/out-dir/signal.rs /abs/out-dir/memory.rs /abs/out-dir/process.rs ]
+# -> Generated.{ [ /abs/out-dir/signal.rs /abs/out-dir/memory.rs /abs/out-dir/process.rs ] [] }
 ethos-zero 'Verify.[ /abs/signal.ethos /abs/memory.ethos /abs/process.ethos ]'
 # -> Verified.[ /abs/signal.ethos /abs/memory.ethos /abs/process.ethos ]
 ethos-zero 'Check./abs/file.ethos'

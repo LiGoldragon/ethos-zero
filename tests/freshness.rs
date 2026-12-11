@@ -22,7 +22,7 @@ impl Fresh for str {
         };
         assert_eq!(
             match file.generate() {
-                Ok(rust) => rust,
+                Ok(rust) => rust.rust,
                 Err(_) => panic!("checked source generates"),
             },
             committed,
@@ -55,7 +55,8 @@ fn compiler_sources_generate_digest_items() {
             .unwrap_or_else(|_| panic!("{source_name} does not read"));
         let rust = file
             .generate()
-            .unwrap_or_else(|_| panic!("{source_name} generates"));
+            .unwrap_or_else(|_| panic!("{source_name} generates"))
+            .rust;
         assert!(
             rust.contains("pub const DIGEST: ::signal::ContractDigest"),
             "{source_name} output has no contract DIGEST"

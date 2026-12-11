@@ -15,6 +15,7 @@ extern crate alloc;
 )]
 pub enum Query {
     Generate(Generation),
+    GenerateCrate(GenerationCrate),
     Check(alloc::string::String),
     Verify(alloc::vec::Vec<alloc::string::String>),
 }
@@ -56,13 +57,14 @@ pub struct Unwritable_Data {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum Response {
-    Generated(alloc::vec::Vec<alloc::string::String>),
+    Generated(Generated_Data),
     Checked(alloc::vec::Vec<alloc::string::String>),
     Arguments(i64),
     Malformed(datom_codec::Error),
     Unreadable(Unreadable_Data),
     Rejected(Rejected_Data),
     Unwritable(Unwritable_Data),
+    InvalidBinding(alloc::string::String),
     Verified(alloc::vec::Vec<alloc::string::String>),
 }
 #[rustfmt::skip]
@@ -74,6 +76,48 @@ pub enum Response {
 pub struct Generation {
     pub string_vector: alloc::vec::Vec<alloc::string::String>,
     pub string: alloc::string::String,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct GenerationCrate {
+    pub generation: Generation,
+    pub digest_binding_vector: alloc::vec::Vec<DigestBinding>,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct DigestBinding {
+    pub first_string: alloc::string::String,
+    pub second_string: alloc::string::String,
+    pub third_string: alloc::string::String,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct OmittedImport {
+    pub first_string: alloc::string::String,
+    pub second_string: alloc::string::String,
+    pub third_string: alloc::string::String,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct Generated_Data {
+    pub string_vector: alloc::vec::Vec<alloc::string::String>,
+    pub omitted_import_vector: alloc::vec::Vec<OmittedImport>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

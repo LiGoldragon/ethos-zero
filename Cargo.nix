@@ -39,7 +39,7 @@ rec {
   #
 
   rootCrate = rec {
-    packageId = "ethos-zero 40.0.0";
+    packageId = "ethos-zero 41.0.0";
 
     # Use this attribute to refer to the derivation building your root crate package.
     # You can override the features with rootCrate.build.override { features = [ "default" "feature1" ... ]; }.
@@ -56,9 +56,9 @@ rec {
   # workspaceMembers."${crateName}".build.override { features = [ "default" "feature1" ... ]; }.
   workspaceMembers = {
     "ethos-zero" = rec {
-      packageId = "ethos-zero 40.0.0";
+      packageId = "ethos-zero 41.0.0";
       build = internal.buildRustCrateWithFeatures {
-        packageId = "ethos-zero 40.0.0";
+        packageId = "ethos-zero 41.0.0";
       };
 
       # Debug support which might change between releases.
@@ -332,9 +332,9 @@ rec {
         };
         resolvedDefaultFeatures = [ "datom" "default" ];
       };
-      "ethos-zero 40.0.0" = rec {
+      "ethos-zero 41.0.0" = rec {
         crateName = "ethos-zero";
-        version = "40.0.0";
+        version = "41.0.0";
         edition = "2024";
         crateBin = [
           {

@@ -160,6 +160,10 @@ pub trait Spelled {
     fn segments(&self) -> &[protos::Symbol];
     /// Whether the source is written rooted, `:namespace:sub`: a crate path.
     fn rooted(&self) -> bool;
+    /// Whether this source names a namespace in the literal rooted `:crate:`.
+    fn local(&self) -> bool {
+        self.rooted() && self.segments().first().is_some_and(|s| s.0 == "crate")
+    }
     /// The stem of the sibling file a source opening with a word names, when
     /// it is one segment: `signal` in `signal:[ Total ]`.
     fn sibling(&self) -> Option<&str>;
@@ -759,7 +763,7 @@ pub trait Resolving {
 /// The trait whose capability checks a whole file and generates its Rust module.
 pub trait Generating {
     /// The formatted Rust text, or the whole-file error that prevents generation.
-    fn generate(&self) -> Result<String, Error>;
+    fn generate(&self) -> Result<Generated, Error>;
 }
 
 /// The trait whose capability checks a whole file without generating it.
@@ -1025,6 +1029,18 @@ impl Declaring for Vec<Name> {
     }
 }
 
+pub use digest::{DigestBinding, OmittedImport};
+
+/// The generated module and the local names for which no Ethos digest exists.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[must_use]
+pub struct Generated {
+    /// Formatted Rust text.
+    pub rust: String,
+    /// Omissions in first authored order, one per distinct imported name.
+    pub omitted: Vec<OmittedImport>,
+}
+
 pub use nexus::{Assembled, Assembling, Module, Nexus, Refusal, Verifying};
 
 // ---------------------------------------------------------------------------
@@ -1103,7 +1119,7 @@ mod behavior {
             Err(_) => panic!("approved Library record reads"),
         };
         let rust = match file.generate() {
-            Ok(rust) => rust,
+            Ok(rust) => rust.rust,
             Err(_) => panic!("approved Library record generates"),
         };
         // The emitted derive list wraps across lines once it is long enough,
@@ -1133,7 +1149,7 @@ mod behavior {
                 Err(_) => panic!("{source} reads"),
             };
             let rust = match file.generate() {
-                Ok(rust) => rust,
+                Ok(rust) => rust.rust,
                 Err(_) => panic!("{source} generates"),
             };
             let derives: String = rust.chars().filter(|c| !c.is_whitespace()).collect();
@@ -1162,7 +1178,7 @@ mod behavior {
             }
         };
         let rust = match file.generate() {
-            Ok(rust) => rust,
+            Ok(rust) => rust.rust,
             Err(_) => panic!("approved payload examples generate"),
         };
         assert!(rust.contains("pub first_string: alloc::string::String"));
@@ -1184,7 +1200,7 @@ mod behavior {
             }
         };
         let rust = match file.generate() {
-            Ok(rust) => rust,
+            Ok(rust) => rust.rust,
             Err(_) => panic!("approved traits generate"),
         };
         assert!(rust.contains("pub trait Fillable"));
@@ -1372,7 +1388,7 @@ mod behavior {
             Err(_) => panic!("nested collision source reads"),
         };
         let rust = match file.generate() {
-            Ok(rust) => rust,
+            Ok(rust) => rust.rust,
             Err(_) => panic!("nested collision source generates"),
         };
         assert!(rust.contains("struct A_Data_X_Data"));

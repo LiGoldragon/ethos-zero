@@ -23,7 +23,7 @@ fn full_library_round_trips_and_generates_named_types_and_traits() {
     assert_eq!(file, repeated);
 
     let rust = match file.generate() {
-        Ok(rust) => rust,
+        Ok(rust) => rust.rust,
         Err(_) => panic!("checked Library generates"),
     };
     assert!(rust.contains("pub struct Sink"));
@@ -37,7 +37,7 @@ fn full_library_round_trips_and_generates_named_types_and_traits() {
 fn signal_generates_input_output_and_optional_datom_derives() {
     let file = read(include_str!("../fixtures/orchestrate.ethos"));
     let rust = match file.generate() {
-        Ok(rust) => rust,
+        Ok(rust) => rust.rust,
         Err(_) => panic!("checked Signal generates"),
     };
     assert!(rust.contains("pub enum Input"));
@@ -408,7 +408,7 @@ fn a_named_position_declares_its_type_in_place() {
     );
     assert_eq!(file, read(&file.protosize().textualize()));
     let rust = match file.generate() {
-        Ok(rust) => rust,
+        Ok(rust) => rust.rust,
         Err(_) => panic!("a struct with named positions generates"),
     };
     assert!(
@@ -446,7 +446,7 @@ fn a_named_position_shares_the_file_namespace() {
 fn a_variant_payload_declares_named_positions_in_place() {
     let rust =
         match read("Signal [] [ Launch.{ Integer Brief.String } ] [ Launched ] []").generate() {
-            Ok(rust) => rust,
+            Ok(rust) => rust.rust,
             Err(_) => panic!("a payload with a named position generates"),
         };
     assert!(
@@ -469,7 +469,7 @@ fn retired_roots_are_not_accepted() {
 #[test]
 fn operation_free_signal_generates_only_its_declared_shared_data() {
     let generated = match read("Signal [] [] [] [ Shared.{ Name } Name.String ]").generate() {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("operation-free Signal generates"),
     };
     assert!(generated.contains("pub struct Shared"));
@@ -492,7 +492,7 @@ fn a_signal_declaring_the_input_type_is_refused() {
     )
     .generate()
     {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("a Signal declaring Query and Response generates"),
     };
     assert!(generated.contains("pub struct Query"));
@@ -514,7 +514,7 @@ fn memory_generates_a_record_type_named_record() {
     // Matrix's second section is its record types and reserves no name;
     // Matrix generates no implied type of its own.
     let generated = match read("Matrix [] [ Record.{ String Integer } ] [] [] []").generate() {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("a Matrix record named Record generates"),
     };
     assert!(generated.contains("pub struct Record"));
@@ -527,7 +527,7 @@ fn memory_generates_every_declared_record_and_refuses_a_collision() {
     let generated = match read("Matrix [] [ Entry.{ String } Record.{ Entry ⟦ Entry ⟧ } ] [] [] []")
         .generate()
     {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("a two-record Matrix generates"),
     };
     assert!(generated.contains("pub struct Entry"));
@@ -544,7 +544,7 @@ fn self_in_a_data_position_is_named_for_the_enclosing_type() {
     // `Self` is an intrinsic (Vision/ethos.md) and `self` is not a name a
     // field may bear, so the field is named for the type `Self` stands for.
     let generated = match read("Library [] [ Node.{ String Option<Self> } ] [] []").generate() {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("Self in a data position generates"),
     };
     assert!(generated.contains("pub node_option: core::option::Option<alloc::boxed::Box<Self>>"));
@@ -558,7 +558,7 @@ fn a_sourced_generic_in_a_data_position_reads_and_reprints() {
         read("Library [ :external:[ Vector ] ] [ Record.{ :external:Vector<String> } ] [] []");
     assert_eq!(file, read(&file.protosize().textualize()));
     let generated = match file.generate() {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("a sourced generic position generates"),
     };
     assert!(generated.contains("pub string_vector: external::Vector<alloc::string::String>"));
@@ -572,7 +572,7 @@ fn a_source_opening_with_a_word_in_type_and_struct_positions_is_a_sibling() {
         "Matrix [] [ Holder.{ Topic.custom:Name String } ] [] [] []",
     ] {
         let generated = match read(source).generate() {
-            Ok(generated) => generated,
+            Ok(generated) => generated.rust,
             Err(_) => panic!("{source}: a sibling read alone is left unresolved and generates"),
         };
         assert!(generated.contains("super::custom::Name"), "{generated}");
@@ -600,8 +600,8 @@ fn generates(source: &str) -> String {
     );
     match file.generate() {
         Ok(generated) => {
-            syn::parse_file(&generated).expect("generated Rust parses");
-            generated
+            syn::parse_file(&generated.rust).expect("generated Rust parses");
+            generated.rust
         }
         Err(_) => panic!("{source} generates"),
     }
@@ -856,7 +856,7 @@ fn an_authored_name_capturing_a_derived_inline_name_is_refused() {
 #[test]
 fn signal_input_and_output_inline_payloads_are_unique_file_wide() {
     let generated = match read("Signal [] [ Ask.{ String } ] [ Ask.{ Integer } ] []").generate() {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("Input and Output each declaring Ask in place generate"),
     };
     assert!(generated.contains("pub struct Input_Ask_Data"));
@@ -1285,7 +1285,7 @@ fn outer_option_and_result_are_written_fully_qualified() {
     )
     .generate()
     {
-        Ok(generated) => generated,
+        Ok(generated) => generated.rust,
         Err(_) => panic!("outer containers generate"),
     };
     assert!(generated.contains("pub integer_option: core::option::Option<i64>"));
@@ -1361,6 +1361,7 @@ impl Compact for str {
     fn compact(&self) -> String {
         match read(self).generate() {
             Ok(rust) => rust
+                .rust
                 .chars()
                 .filter(|glyph| !glyph.is_whitespace())
                 .collect(),
@@ -1392,7 +1393,7 @@ fn an_empty_yield_returns_nothing_for_every_receiver() {
     let file = read(source);
     match file.generate() {
         Ok(generated) => {
-            syn::parse_file(&generated).expect("generated Rust parses");
+            syn::parse_file(&generated.rust).expect("generated Rust parses");
         }
         Err(error) => panic!("{source} must generate: {error:?}"),
     }
@@ -1986,7 +1987,7 @@ fn a_parenthesis_declares_an_open_enum_that_prints_back_as_written() {
     );
     assert_eq!(read(&printed), file);
     assert_eq!(read(&compact), file);
-    let rust = file.generate().unwrap_or_else(|_| panic!("generates"));
+    let rust = file.generate().unwrap_or_else(|_| panic!("generates")).rust;
     assert!(rust.contains("pub enum Role"));
     assert!(rust.contains("Direction(Domain)"));
     assert!(

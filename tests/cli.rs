@@ -136,7 +136,7 @@ fn generate_writes_a_named_field_module_and_replies_generated() {
     assert!(success, "{output}");
     assert_eq!(
         output,
-        format!("Generated.[ {directory}/record-types.rs ]\n")
+        format!("Generated.{{ [ {directory}/record-types.rs ] [] }}\n")
     );
     let written = std::fs::read_to_string(format!("{directory}/record-types.rs")).unwrap();
     assert!(written.contains("pub struct Record"));
@@ -153,7 +153,7 @@ fn quoted_inputs_canonicalize_paths_as_bare_strings() {
     assert!(success, "{output}");
     assert_eq!(
         output,
-        format!("Generated.[ {directory}/multi-types.rs ]\n")
+        format!("Generated.{{ [ {directory}/multi-types.rs ] [] }}\n")
     );
 }
 
@@ -168,6 +168,46 @@ fn malformed_query_and_wrong_shape_are_reported_as_typed_errors() {
     assert!(!success);
     assert!(output.starts_with("Malformed.{ Composition"), "{output}");
     assert!(output.contains("Arity.{ 2 1 }"), "{output}");
+}
+
+#[test]
+fn generate_crate_rejects_a_malformed_digest_inventory() {
+    let directory = "generate-crate".scratch();
+    let source = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/record-types.ethos");
+    let argument = format!(
+        "GenerateCrate.{{ {{ [ {} ] {} }} [ {{ record-types nope «:crate» }} ] }}",
+        opaque(source),
+        opaque(&directory)
+    );
+    let (success, output) = [argument.as_str()].invoke();
+    assert!(!success, "{output}");
+    assert!(output.starts_with("InvalidBinding."), "{output}");
+}
+
+#[test]
+fn both_generation_operations_return_the_source_and_the_omitted_names() {
+    let directory = "reported-generation".scratch();
+    std::fs::create_dir_all(&directory).unwrap();
+    let root = format!("{directory}/root.ethos");
+    let user = format!("{directory}/consumer.ethos");
+    std::fs::write(&root, "Library [] [ Native.String ] [] []").unwrap();
+    std::fs::write(&user, "Library [ :crate:[ Native Manual ] ] [] [] []").unwrap();
+    let ordinary = generate_all(&[&root, &user], &directory);
+    let (success, out) = [ordinary.as_str()].invoke();
+    assert!(success, "{out}");
+    assert!(out.contains("Manual") && out.contains("Native"), "{out}");
+    let request = format!(
+        "GenerateCrate.{{ {{ [ «{root}» «{user}» ] «{directory}» }} [ {{ root «:crate» «:crate» }} ] }}"
+    );
+    let (success, out) = [request.as_str()].invoke();
+    assert!(success, "{out}");
+    assert!(
+        out.contains(&user) && out.contains(":crate") && out.contains("Manual"),
+        "{out}"
+    );
+    assert!(!out.contains("Native"), "{out}");
+    let rust = std::fs::read_to_string(format!("{directory}/consumer.rs")).unwrap();
+    assert!(rust.contains("crate::DIGEST"), "{rust}");
 }
 
 #[test]
@@ -193,7 +233,7 @@ fn the_roots_of_a_nexus_are_generated_together_each_into_a_module_of_its_files_n
     assert_eq!(
         output,
         format!(
-            "Generated.[ {directory}/signal.rs {directory}/memory.rs {directory}/process.rs ]\n"
+            "Generated.{{ [ {directory}/signal.rs {directory}/memory.rs {directory}/process.rs ] [] }}\n"
         )
     );
     let process = std::fs::read_to_string(format!("{directory}/process.rs")).unwrap();
@@ -213,7 +253,7 @@ fn the_roots_of_a_nexus_are_generated_together_each_into_a_module_of_its_files_n
     assert!(success, "{output}");
     assert_eq!(
         output,
-        format!("Generated.[ {partial}/signal.rs {partial}/process.rs ]\n")
+        format!("Generated.{{ [ {partial}/signal.rs {partial}/process.rs ] [] }}\n")
     );
     let process = std::fs::read_to_string(format!("{partial}/process.rs")).unwrap();
     assert!(process.contains("super::memory::Add"), "{process}");

@@ -15,10 +15,62 @@ peer!(baseline);
 peer!(revision);
 peer!(rewrite);
 
+mod baseline_cycle {
+    pub mod alpha;
+    pub mod beta;
+    pub mod downstream;
+}
+
+mod revision_cycle {
+    pub mod alpha;
+    pub mod beta;
+    pub mod downstream;
+}
+
+// Both generated peers name the declarations by the authored `:crate:cycle`
+// namespace. One representative surface is enough to prove their Rust compiles;
+// their DIGEST exports remain separate at the explicit paths above.
+pub mod cycle {
+    pub use crate::baseline_cycle::alpha::Alpha;
+    pub use crate::baseline_cycle::beta::Beta;
+}
+
+// There is deliberately no DIGEST here. The generated Beta still uses the
+// hand-written type, while its absent Ethos declaration makes the edge an
+// omission report rather than a const reference to this module.
+pub mod handwritten {
+    #[derive(
+        rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash,
+    )]
+    pub struct Missing(pub String);
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{baseline, revision, rewrite};
-    use ::signal::{Contracted, Handshake, HandshakeReceipt};
+    use super::{baseline, baseline_cycle, revision, revision_cycle, rewrite};
+    use ::signal::{ContractDigest, Contracted, Handshake, HandshakeReceipt};
+
+    fn fnv(bytes: impl IntoIterator<Item = u8>) -> i64 {
+        let mut hash = 14_695_981_039_346_656_037_u64;
+        for byte in bytes {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(1_099_511_628_211);
+        }
+        hash as i64
+    }
+
+    fn cycle_own(alpha: &str, beta: &str) -> ContractDigest {
+        // The SCC's fixed order is its stems' lexical order. Length prefixes
+        // keep two adjacent sources and stems from admitting another split.
+        let mut bytes = Vec::new();
+        for (stem, source) in [("alpha", alpha), ("beta", beta)] {
+            bytes.extend_from_slice(&(stem.len() as u64).to_le_bytes());
+            bytes.extend_from_slice(stem.as_bytes());
+            bytes.extend_from_slice(&(source.len() as u64).to_le_bytes());
+            bytes.extend_from_slice(source.as_bytes());
+        }
+        ContractDigest(fnv(bytes))
+    }
 
     #[test]
     fn digests_compose_the_canonical_print_and_each_import_once_in_source_order() {
@@ -73,5 +125,39 @@ mod tests {
         let greeted = HandshakeReceipt::Greeted(baseline::outer::DIGEST);
         assert_eq!(baseline::outer::Input::receipt(&greeting), greeted);
         assert_eq!(rewrite::outer::Input::receipt(&greeting), greeted);
+    }
+
+    #[test]
+    fn a_cycle_has_one_digest_in_fixed_order_and_carries_its_outgoing_dependency() {
+        let own = cycle_own(
+            include_str!("baseline_cycle/alpha.ethos"),
+            include_str!("baseline_cycle/beta.ethos"),
+        );
+        let expected = Handshake::composed(own, &[::signal::DIGEST]);
+        assert_eq!(baseline_cycle::alpha::DIGEST, expected);
+        assert_eq!(baseline_cycle::beta::DIGEST, expected);
+        assert_ne!(expected, Handshake::composed(own, &[]));
+    }
+
+    #[test]
+    fn changing_one_cycle_member_changes_the_cycle_and_its_downstream_digest() {
+        assert_eq!(baseline_cycle::alpha::DIGEST, baseline_cycle::beta::DIGEST);
+        assert_eq!(revision_cycle::alpha::DIGEST, revision_cycle::beta::DIGEST);
+        assert_ne!(baseline_cycle::alpha::DIGEST, revision_cycle::alpha::DIGEST);
+        assert_ne!(
+            baseline_cycle::downstream::DIGEST,
+            revision_cycle::downstream::DIGEST
+        );
+
+        let baseline_downstream = Handshake::composed(
+            Handshake::of_source(include_str!("baseline_cycle/downstream.ethos")).contract_digest,
+            &[baseline_cycle::alpha::DIGEST],
+        );
+        let revision_downstream = Handshake::composed(
+            Handshake::of_source(include_str!("revision_cycle/downstream.ethos")).contract_digest,
+            &[revision_cycle::alpha::DIGEST],
+        );
+        assert_eq!(baseline_cycle::downstream::DIGEST, baseline_downstream);
+        assert_eq!(revision_cycle::downstream::DIGEST, revision_downstream);
     }
 }

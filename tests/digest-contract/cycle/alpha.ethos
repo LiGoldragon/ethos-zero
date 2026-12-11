@@ -1,0 +1,6 @@
+Library
+[ :crate:cycle:Beta :signal:ContractDigest ]
+[ Alpha.{ :signal:ContractDigest }
+  Marker.Integer ]
+[]
+[]

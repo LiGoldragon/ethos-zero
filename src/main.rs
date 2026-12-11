@@ -5,8 +5,9 @@ use std::process::ExitCode;
 
 use datom_codec::{Actualizing as _, Budget, Datomizable, Path, Potential};
 use ethos_zero::{
-    Actualizing as _, Assembling as _, File, Locating as _, Module, Nexus,
-    Potential as EthosPotential, Printable as _, Problem, Refusal, Verifying as _,
+    Actualizing as _, Assembling as _, DigestBinding as CoreDigestBinding, File, Locating as _,
+    Module, Nexus, Potential as EthosPotential, Printable as _, Problem, Refusal, Source,
+    Spelled as _, Verifying as _,
 };
 use protos::{Compactable, Protosizable};
 
@@ -18,14 +19,18 @@ mod configuration;
 
 use configuration::Configured as _;
 use contract::{
-    Conceptual_Data as Generation_Conceptual_Data, ConfigurationRefusal, Generation,
-    Generation_Error, Query, Rejected_Data, Response, Unreadable_Data, Unwritable_Data,
+    Conceptual_Data as Generation_Conceptual_Data, ConfigurationRefusal, Generated_Data,
+    Generation, Generation_Error, OmittedImport as ContractOmitted, Query, Rejected_Data, Response,
+    Unreadable_Data, Unwritable_Data,
 };
 
 const ETHOS: &str = include_str!("../ethos-zero.ethos");
 
 trait Serving {
     fn serve(&mut self) -> Response;
+}
+trait GenerationServing {
+    fn serve_with(&mut self, bindings: &[CoreDigestBinding]) -> Response;
 }
 /// The trait whose capability answers a request read within the operator's limits.
 trait Answering {
@@ -200,6 +205,40 @@ impl Rejecting for String {
 
 impl Serving for Generation {
     fn serve(&mut self) -> Response {
+        self.serve_with(&[])
+    }
+}
+
+impl Serving for contract::GenerationCrate {
+    fn serve(&mut self) -> Response {
+        let mut bindings = Vec::with_capacity(self.digest_binding_vector.len());
+        for binding in &self.digest_binding_vector {
+            let Ok(namespace) = Source::try_from(binding.second_string.as_str()) else {
+                return Response::InvalidBinding(binding.second_string.clone());
+            };
+            let Ok(digest) = Source::try_from(binding.third_string.as_str()) else {
+                return Response::InvalidBinding(binding.third_string.clone());
+            };
+            if !self.generation.string_vector.iter().any(|p| {
+                FilePath::new(p).file_stem().and_then(|s| s.to_str()) == Some(&binding.first_string)
+            }) || !namespace.local()
+                || !digest.local()
+                || binding.first_string.is_empty()
+            {
+                return Response::InvalidBinding(binding.first_string.clone());
+            }
+            bindings.push(CoreDigestBinding {
+                stem: binding.first_string.clone(),
+                namespace,
+                digest,
+            });
+        }
+        self.generation.serve_with(&bindings)
+    }
+}
+
+impl GenerationServing for Generation {
+    fn serve_with(&mut self, bindings: &[CoreDigestBinding]) -> Response {
         let sources = &self.string_vector;
         let directory = &self.string;
         let (mut nexus, texts) = match sources.gather() {
@@ -209,7 +248,7 @@ impl Serving for Generation {
         if let Err(response) = nexus.verified(sources, &texts) {
             return response;
         }
-        let assembled = match nexus.assemble() {
+        let assembled = match nexus.assemble_in(bindings) {
             Ok(assembled) => assembled,
             Err(refusal) => return refusal.refuse(sources, &texts),
         };
@@ -220,7 +259,8 @@ impl Serving for Generation {
             });
         }
         let mut written = Vec::with_capacity(assembled.len());
-        for module in assembled {
+        let mut omissions = Vec::new();
+        for (source, module) in sources.iter().zip(assembled) {
             let target = FilePath::new(directory).join(format!("{}.rs", module.stem));
             if let Err(error) = std::fs::write(&target, module.rust) {
                 return Response::Unwritable(Unwritable_Data {
@@ -229,8 +269,18 @@ impl Serving for Generation {
                 });
             }
             written.push(target.to_string_lossy().into_owned());
+            for omitted in module.omitted {
+                omissions.push(ContractOmitted {
+                    first_string: source.clone(),
+                    second_string: omitted.namespace,
+                    third_string: omitted.name,
+                });
+            }
         }
-        Response::Generated(written)
+        Response::Generated(Generated_Data {
+            string_vector: written,
+            omitted_import_vector: omissions,
+        })
     }
 }
 
@@ -266,6 +316,7 @@ impl Serving for Query {
     fn serve(&mut self) -> Response {
         match self {
             Self::Generate(generation) => generation.serve(),
+            Self::GenerateCrate(generation) => generation.serve(),
             Self::Check(source) => source.serve(),
             Self::Verify(sources) => sources.serve(),
         }
@@ -286,6 +337,7 @@ impl Exiting for Response {
         match self {
             Self::Generated(_) | Self::Checked(_) | Self::Verified(_) => ExitCode::SUCCESS,
             Self::Arguments(_)
+            | Self::InvalidBinding(_)
             | Self::Malformed(_)
             | Self::Unreadable(_)
             | Self::Rejected(_)
