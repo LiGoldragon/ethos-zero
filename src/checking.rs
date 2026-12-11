@@ -868,7 +868,14 @@ impl Checkable for File {
         checked.place(1)?;
         // The derived names come first, so an authored name that would
         // capture one is the occurrence refused.
-        let mut names = self.inline_sites();
+        let mut names = Vec::new();
+        if matches!(self, File::Signal(_) | File::Library(_)) {
+            names.push(DeclarationSite {
+                name: Name::try_from("DIGEST").expect("static identifier"),
+                path: vec![],
+            });
+        }
+        names.extend(self.inline_sites());
         names.extend(self.declared());
         names.distinct().place(1)?;
         self.fields_distinct().place(1)?;

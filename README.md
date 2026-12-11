@@ -74,6 +74,7 @@ Process    [ imports ] [ processes ] [ types ]                 ; Process, Gift, 
 The roots of one Nexus are generated together: see Nexus below.
 
 Every Library and Signal exports a `pub const DIGEST: ::signal::ContractDigest`.
+The name `DIGEST` is therefore reserved in those two roots.
 Its own part is the FNV-1a digest of the parsed, authored file's canonical
 `File::print()` bytes, before sibling resolution. It is composed with
 the `DIGEST` of each namespace named by an import **or a qualified use**,

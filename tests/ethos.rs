@@ -388,6 +388,20 @@ fn an_input_whose_capability_name_is_taken_is_refused() {
 }
 
 #[test]
+fn the_digest_name_is_reserved_only_in_roots_that_emit_it() {
+    for (source, path) in [
+        ("Library [] [ DIGEST.String ] [] []", vec![1, 1, 0, 0]),
+        ("Signal [] [] [] [ DIGEST.String ]", vec![1, 3, 0, 0]),
+    ] {
+        assert_eq!(
+            source.refusal(),
+            (path, Problem::Collision("DIGEST".into()))
+        );
+    }
+    assert!(generates("Matrix [] [] [] [] [ DIGEST.String ]").contains("pub struct DIGEST("));
+}
+
+#[test]
 fn a_named_position_declares_its_type_in_place() {
     let file = read(
         "Matrix [] [ Flow.{ Integer Brief.String State.[ Running Ended ] Capsule.{ Home.String Login.⟦ String ⟧ } } ] [] [] []",

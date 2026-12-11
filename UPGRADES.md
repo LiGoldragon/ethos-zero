@@ -13,6 +13,11 @@ a use site counts just as an import does. Edges are taken once in first
 source order, except rooted `:std:` and `:core:`. Reformatting or adding
 comments does not change the result.
 
+`DIGEST` is now reserved in Signal and Library roots: declaring it is
+refused as `Collision.DIGEST` at the authored name rather than generating
+Rust that collides with the constant. Rename such a declaration before
+regenerating. Other root kinds do not acquire this reserved name.
+
 **At your next repin**, move from the leaves of your contract graph toward
 the Signal that greets:
 
