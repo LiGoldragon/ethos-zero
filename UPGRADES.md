@@ -2,6 +2,15 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 34.1.0: several Libraries in one Nexus
+
+Not breaking. A Nexus may hold several Libraries, each its own module named for
+its file; before, a second Library was refused as `Duplicate`. Two Libraries of
+one Nexus may declare one name, and one may import a name of the other as a
+sibling (`first:[ Name ]`, written `super::first::Name`). The Nexus is still
+refused for two files of one stem and for a second Process root. A consumer
+changes nothing, and may now add Library files beside the first.
+
 ## 34.0.0: Protos 0.36.0, Datom Codec 0.39.1, and the `Compositional` derive
 
 Breaking. Ethos Zero takes Protos 0.36.0 (`c5127227`) and Datom Codec 0.39.1

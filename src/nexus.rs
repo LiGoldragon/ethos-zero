@@ -1,7 +1,9 @@
 //! The Nexus: the root files of one directory, read together.
 //!
 //! A Nexus is its roots, each a module named for its file: a Signal, a meta
-//! Signal, a Matrix, an Emission, a Library and a Process. They name each
+//! Signal, a Matrix, an Emission, any number of Libraries and a Process, the
+//! one Process alone. A file is its own namespace, so two Libraries may
+//! declare one name: each is its own module. They name each
 //! other as siblings, by the stem of the file: `signal:[ Total ]` is a name of
 //! the module `signal`, written `super::signal::Total`, the module beside the
 //! importing one. A sibling the set does not hold may stand beside it, read
@@ -1342,7 +1344,6 @@ impl Stripping for Nexus {
 impl Verifying for Nexus {
     fn verify(&self) -> Result<(), Refusal> {
         let mut processes: Option<usize> = None;
-        let mut libraries: Option<usize> = None;
         for (index, module) in self.modules.iter().enumerate() {
             for earlier in &self.modules[..index] {
                 if earlier.stem == module.stem {
@@ -1358,20 +1359,13 @@ impl Verifying for Nexus {
                     error,
                 });
             }
-            let slot = match &module.file {
-                File::Process(_) => &mut processes,
-                File::Library(_) => &mut libraries,
-                File::Signal(_) | File::Matrix(_) | File::Emission(_) => {
-                    continue;
-                }
-            };
-            if slot.is_some() {
+            // A Nexus holds one Process root, which `describe` reads; any number of the others.
+            if matches!(module.file, File::Process(_)) && processes.replace(index).is_some() {
                 return Err(Refusal {
                     module: index,
                     error: Error::conceptual(vec![0], Problem::Duplicate(module.stem.clone())),
                 });
             }
-            *slot = Some(index);
         }
         if let Some(process) = processes {
             self.describe(process)?;

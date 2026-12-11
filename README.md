@@ -276,9 +276,12 @@ positions, are generated when the roots of the Nexus are read together.
 ## Nexus
 
 `ethos-zero` generates a Nexus from all its root files at once: signal, meta,
-memory, emission, library and process, each a module named for its file, the roots
-naming each other as siblings, by the stem of the file: `signal:[ Total ]` is a
-name of the module `signal`, `library:[ Add ]` a name of the Library, each
+memory, emission, any number of libraries and one process, each a module named for
+its file, the roots naming each other as siblings, by the stem of the file:
+`signal:[ Total ]` is a name of the module `signal`, `library:[ Add ]` a name of
+the Library of that stem. A file is its own namespace, so two Libraries of one Nexus
+may declare one name: each is its own module, and a Nexus is refused only for two
+files of one stem or for a second Process root. Each name is
 written from the module beside the importing one, `super::signal::Total` and
 `super::library::Add`. A crate holding the modules includes each one a sibling
 imports under its stem, beside the others. What a sibling gives is what it

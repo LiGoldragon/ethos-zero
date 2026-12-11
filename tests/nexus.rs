@@ -469,3 +469,40 @@ fn a_record_held_from_the_process_root_writes_the_payload_its_name_resolved_to()
     assert!(rust.contains("Changed(super::signal::Changed_Data)"));
     assert!(!rust.contains("super::signal::Changed,"));
 }
+
+#[test]
+fn a_nexus_holds_several_libraries_one_importing_a_name_of_another_as_a_sibling() {
+    let several = nexus(&[
+        ("shapes", "Library [] [ Width.Integer ] [] []"),
+        (
+            "measures",
+            "Library [ shapes:[ Width ] ] [ Frame.{ Width } ] [] []",
+        ),
+    ]);
+    assert!(several.verify().is_ok());
+    assert!(squeezed(&generated(&several, "shapes")).contains("pubstructWidth"));
+    assert!(
+        squeezed(&generated(&several, "measures"))
+            .contains("pubstructFrame{pubwidth:super::shapes::Width,}")
+    );
+}
+
+#[test]
+fn two_libraries_declaring_one_name_both_generate() {
+    let twice = nexus(&[
+        ("first", "Library [] [ Width.Integer ] [] []"),
+        ("second", "Library [] [ Width.Integer ] [] []"),
+    ]);
+    assert!(twice.verify().is_ok());
+    assert!(squeezed(&generated(&twice, "first")).contains("pubstructWidth"));
+    assert!(squeezed(&generated(&twice, "second")).contains("pubstructWidth"));
+}
+
+#[test]
+fn a_second_process_root_is_still_refused() {
+    let process = "Process [] [] []";
+    let twice = nexus(&[("first", process), ("second", process)]);
+    let (module, _, problem) = refused(&twice);
+    assert_eq!(module, 1);
+    assert_eq!(problem, Problem::Duplicate("second".to_owned()));
+}
