@@ -71,7 +71,7 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
 name = "ethos-zero"
-version = "38.0.0"
+version = "39.0.0"
 dependencies = [
  "datom-codec",
  "prettyplease",
@@ -81,6 +81,7 @@ dependencies = [
  "rkyv",
  "serde",
  "syn 3.0.5",
+ "translator-contract",
 ]
 
 [[package]]
@@ -354,6 +355,14 @@ name = "tinyvec_macros"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
+
+[[package]]
+name = "translator-contract"
+version = "0.2.0"
+source = "git+https://github.com/LiGoldragon/translator?rev=c0bc2a8beb6fe00228f9ad7e40a63a95b875c0a6#c0bc2a8beb6fe00228f9ad7e40a63a95b875c0a6"
+dependencies = [
+ "rkyv",
+]
 
 [[package]]
 name = "unicode-ident"

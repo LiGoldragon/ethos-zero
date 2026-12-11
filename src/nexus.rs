@@ -106,8 +106,8 @@ pub(crate) trait Providing {
 
 /// The trait whose capability names what a root generates beside its own
 /// declarations: a Signal's `Input` and `Output` with `Answering` and
-/// `Answerable`, an Emission's `Emission` and `Outcome` with `Emitted` and
-/// `Emittable`, and a Process's `Process`, `Gift`, `Taken` and `Outcome`
+/// `Answerable`, an Emission's `Emission` and `Outcome` with `Emitted`,
+/// and a Process's `Process`, `Gift`, `Taken` and `Outcome`
 /// with each process's positions and what it takes.
 trait Generated {
     fn generated(&self) -> Vec<String>;
@@ -123,7 +123,7 @@ impl Generated for File {
         }
         let traits: &[&str] = match self {
             File::Signal(signal) if !signal.inputs.is_empty() => &["Answering", "Answerable"],
-            File::Emission(emission) if !emission.emissions.is_empty() => &["Emitted", "Emittable"],
+            File::Emission(emission) if !emission.emissions.is_empty() => &["Emitted"],
             File::Process(process) if !process.processes.is_empty() => {
                 &["Process", "Gift", "Taken", "Outcome"]
             }

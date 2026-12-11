@@ -1166,14 +1166,9 @@ impl Declared for Signal {
 
 impl Declared for Emission {
     fn declared(&self) -> Vec<DeclarationSite> {
-        // The two implied enums, and the two traits generated beside them.
+        // The two implied enums and their outcome binding.
         let mut names = Vec::new();
-        for (implied, section) in [
-            ("Emission", 1),
-            ("Outcome", 2),
-            ("Emitted", 1),
-            ("Emittable", 1),
-        ] {
+        for (implied, section) in [("Emission", 1), ("Outcome", 2), ("Emitted", 1)] {
             names.push(DeclarationSite {
                 name: Name::try_from(implied).expect("static identifier"),
                 path: vec![section],

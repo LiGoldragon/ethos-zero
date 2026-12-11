@@ -1864,14 +1864,10 @@ trait TraitImplying {
     fn implied_traits(&self, scope: &Scope) -> Vec<TokenStream>;
 }
 
-/// An Emission's `Emittable`: the translator turns an emission into its call
-/// and yields its outcome. The n-th outcome is the n-th emission's, bound by
-/// `Emitted` on the type the emission carries; `Emittable` extends
-/// `Emitted`, so a hand-written `emit` yields the bound outcome and no other.
-/// A payload-less outcome binds `()`; a bare emission carries its unit
-/// ([`Uniting`]) where the file names no type of its name, so every emission
-/// binds its outcome. No standard library holds the root-implied traits yet,
-/// so both traits are generated into the file.
+/// Bind each emission's carried type to its outcome with `Emitted`. A
+/// payload-less outcome binds `()`; a bare emission carries its unit
+/// ([`Uniting`]). How the call is made is a hand-written implementation of
+/// `translator_contract::Emittable`, not part of the generated module.
 impl TraitImplying for crate::Emission {
     fn implied_traits(&self, scope: &Scope) -> Vec<TokenStream> {
         if self.emissions.is_empty() {
@@ -1879,14 +1875,7 @@ impl TraitImplying for crate::Emission {
         }
         let emitted = Name::try_from("Emission").expect("static identifier");
         let observed = Name::try_from("Outcome").expect("static identifier");
-        let mut items = vec![
-            quote! { pub trait Emitted { type Outcome; } },
-            quote! {
-                pub trait Emittable<Translator>: Emitted {
-                    fn emit(&self, translator: &Translator) -> Self::Outcome;
-                }
-            },
-        ];
+        let mut items = vec![quote! { pub trait Emitted { type Outcome; } }];
         let emissions = self.emissions.united(scope, 1);
         for (emission, outcome) in emissions.iter().zip(&self.outcomes) {
             let Some(carried) = emission.borne(scope, &emitted) else {

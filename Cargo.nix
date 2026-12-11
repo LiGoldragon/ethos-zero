@@ -277,7 +277,7 @@ rec {
       };
       "ethos-zero" = rec {
         crateName = "ethos-zero";
-        version = "38.0.0";
+        version = "39.0.0";
         edition = "2024";
         crateBin = [
           {
@@ -328,6 +328,10 @@ rec {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];
+          }
+          {
+            name = "translator-contract";
+            packageId = "translator-contract";
           }
         ];
         features = {
@@ -1141,6 +1145,31 @@ rec {
           "Soveu <marx.tomasz@gmail.com>"
         ];
 
+      };
+      "translator-contract" = rec {
+        crateName = "translator-contract";
+        version = "0.2.0";
+        edition = "2024";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/LiGoldragon/translator";
+          rev = "c0bc2a8beb6fe00228f9ad7e40a63a95b875c0a6";
+          sha256 = "1igf7vkm3dj78s9nyn7bsx0ixzbx9v2hpxlp1i77dr33dpax9js5";
+        };
+        libName = "translator_contract";
+        dependencies = [
+          {
+            name = "rkyv";
+            packageId = "rkyv";
+            usesDefaultFeatures = false;
+            features = [ "std" "bytecheck" "little_endian" "pointer_width_32" "unaligned" ];
+          }
+        ];
+        features = {
+          "datom" = [ "dep:datom-codec" "dep:protos" ];
+          "process" = [ "dep:nix" "dep:rustix" ];
+        };
+        resolvedDefaultFeatures = [ "default" ];
       };
       "unicode-ident" = rec {
         crateName = "unicode-ident";

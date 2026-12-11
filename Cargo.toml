@@ -1,6 +1,6 @@
 [package]
 name         = "ethos-zero"
-version      = "38.0.0"
+version      = "39.0.0"
 edition      = "2024"
 rust-version = "1.89"
 license      = "MIT OR Apache-2.0"
@@ -33,6 +33,7 @@ prettyplease = "0.3"
 rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
 
 [dev-dependencies]
+translator-contract = { git = "https://github.com/LiGoldragon/translator", rev = "c0bc2a8beb6fe00228f9ad7e40a63a95b875c0a6" }
 serde = { version = "1", features = ["derive"] }
 
 [[test]]

@@ -291,6 +291,32 @@ fn a_name_the_sibling_does_not_have_is_an_unknown_name() {
 }
 
 #[test]
+fn an_emission_provides_emitted_but_only_provides_emittable_if_declared() {
+    let imports = (
+        "reader",
+        "Library [ emission:[ Emitted Emittable ] ] [] [] []",
+    );
+    let unknown = nexus(&[("emission", "Emission [] [ Go ] [ Done ] []"), imports]);
+    let (module, path, problem) = refused(&unknown);
+    assert_eq!((module, path), (1, vec![1, 0, 0, 1, 1]));
+    assert_eq!(
+        problem,
+        Problem::UnknownName(UnknownName_Data {
+            first_string: "emission".to_owned(),
+            second_string: "Emittable".to_owned(),
+        })
+    );
+
+    let declared = nexus(&[
+        ("emission", "Emission [] [ Emittable ] [ Done ] []"),
+        imports,
+    ]);
+    let rust = squeezed(&generated(&declared, "emission"));
+    assert!(rust.contains("pubstructEmittable{}"), "{rust}");
+    assert!(!rust.contains("traitEmittable"), "{rust}");
+}
+
+#[test]
 fn an_import_of_two_words_is_refused_even_read_alone() {
     let source = "Process [ tally:signal:[ Ask ] ] [] []";
     let chained = nexus(&[

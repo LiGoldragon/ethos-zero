@@ -134,32 +134,43 @@ An Emission pairs its sections by position: the n-th outcome is the n-th
 emission's, and an outcome past the last emission pairs with none. An
 emission left without an outcome is refused as `Unpaired.<emission>` at its
 path (`Emission [] [ Go Stop ] [ Gone ] []` is
-`Conceptual.{ [ 1 1 1 ] Unpaired.Stop }`). An emission is Emittable: the
-translator turns it into the call and yields its outcome. No standard
-library holds the root-implied traits yet, so the file generates both
-traits beside its enums, and binds each emission's carried type to its
-outcome's:
+`Conceptual.{ [ 1 1 1 ] Unpaired.Stop }`). The generated `Emitted` trait binds the
+emission's carried type to its outcome. The call itself belongs to the
+shared `translator_contract::Emittable` trait, not the generated module.
+
+Generated from `fixtures/command-emission.ethos`:
 
 ```rust
 pub trait Emitted { type Outcome; }
-pub trait Emittable<Translator>: Emitted {
-    fn emit(&self, translator: &Translator) -> Self::Outcome;
-}
-impl Emitted for Command_Data { type Outcome = Outcome_Data; }   // from Command.{ … } and Outcome.[ … ]
+impl Emitted for Command_Data { type Outcome = Outcome_Data; }
 ```
 
-The consumer writes `impl Emittable<ItsTranslator> for Command_Data` with
-`emit` alone; `Emitted` already fixed the outcome, so `emit` yields it and
-no other. An outcome carrying nothing binds `()`. Two emissions
+Written by hand in the crate that owns the emission type (here, the scripted
+call in the generator's compiled fixture):
+
+```rust
+impl translator_contract::Emittable for Command_Data {
+    type Outcome = <Self as Emitted>::Outcome;
+
+    fn emit(&self) -> Self::Outcome {
+        match self.verb {
+            Verb::List => Self::Outcome::Done,
+            Verb::Show => Self::Outcome::Refused(2),
+        }
+    }
+}
+```
+
+The caller imports the shared trait and calls `command.emit()`. An
+outcome carrying nothing binds `()`. Two emissions
 carrying the same type would bind it twice and are refused as
 `Collision.<type>` at the second.
 
 An emission may carry nothing, as an input may. A bare emission whose
 name the file neither declares nor imports is a unit of its own, a
 struct of no fields named as the emission is and generated beside the
-file's types, so it bears `Emittable` like any other and binds the n-th
-outcome; its variant in `Emission` carries nothing, so its datom is
-written bare, `Ping`, as a bare output's is (`fixtures/bare-emission.ethos`):
+file's types, so it can bear the shared trait and binds the n-th outcome.
+Its variant in `Emission` carries nothing, so its datom is written bare, `Ping`, as a bare output's is (`fixtures/bare-emission.ethos`):
 
 ```rust
 pub struct Probe {}                                          // from the bare emission Probe
@@ -172,10 +183,9 @@ A bare emission naming a declared or imported type carries that type, as
 any bare variant does, and has no unit. The unit is the emission's alone:
 an outcome of the same name carries nothing. The unit is a declaration of
 the file at its emission, so its name is one a type may take: a bare
-emission named `Emission`, `Outcome`, `Emitted`, `Emittable` or a derived
+emission named `Emission`, `Outcome`, `Emitted` or a derived
 name is refused as `Collision.<name>`, and one named as an intrinsic,
-`String`, as `Intrinsic.String`. `Emitted` and `Emittable` are names an
-Emission may not declare, as `Emission` and `Outcome` are not.
+`String`, as `Intrinsic.String`. `Emittable` itself is no longer reserved.
 `fixtures/command-emission.ethos` is the vision's example, its import
 written rooted.
 

@@ -527,57 +527,56 @@ fn a_complex_trait_carries_its_supertrait_type_and_constant() {
     assert_eq!(counter.next(), None);
 }
 
-/// A translator that observes what it was set to observe, whatever the call.
-struct Scripted(command_emission::Outcome_Data);
+/// The consumer writes the shared contract's impl. The generated pairing
+/// supplies its associated type; the call reads its input from the emission.
+impl translator_contract::Emittable for command_emission::Command_Data {
+    type Outcome = <Self as command_emission::Emitted>::Outcome;
 
-/// The hand-written body an Emission leaves to its consumer: `Emitted`
-/// already binds `Command_Data` to `Outcome_Data`, the first outcome, so
-/// `emit` yields that type and no other.
-impl command_emission::Emittable<Scripted> for command_emission::Command_Data {
-    fn emit(&self, translator: &Scripted) -> command_emission::Outcome_Data {
-        translator.0.clone()
+    fn emit(&self) -> Self::Outcome {
+        match self.verb {
+            command_emission::Verb::List => Self::Outcome::Done,
+            command_emission::Verb::Show => Self::Outcome::Refused(2),
+        }
     }
 }
 
 #[test]
 fn an_emission_yields_the_outcome_its_position_binds() {
-    use command_emission::{Argument, Command_Data, Emittable, Emitted, Outcome_Data, Verb};
+    use command_emission::{Argument, Command_Data, Emitted, Outcome_Data, Verb};
+    use translator_contract::Emittable;
     let command = Command_Data {
         verb: Verb::Show,
         argument_vector: vec![Argument::Name("pane".to_owned()), Argument::Quiet],
     };
-    let outcome: <Command_Data as Emitted>::Outcome =
-        command.emit(&Scripted(Outcome_Data::Refused(2)));
+    let outcome: <Command_Data as Emitted>::Outcome = command.emit();
     assert_eq!(outcome, Outcome_Data::Refused(2));
-    let whole = command_emission::Outcome::Outcome(outcome);
     assert!(matches!(
-        whole,
+        command_emission::Outcome::Outcome(outcome),
         command_emission::Outcome::Outcome(Outcome_Data::Refused(2))
     ));
 }
 
-/// A translator that observes what it was set to observe, for the emissions
-/// written bare.
-struct Prober(bare_emission::Probed_Data);
+impl translator_contract::Emittable for bare_emission::Probe {
+    type Outcome = <Self as bare_emission::Emitted>::Outcome;
 
-/// A bare emission carries a unit of its own, so it bears `Emittable` as an
-/// emission with a payload does: `Probe` is bound to `Probed_Data`, the first
-/// outcome, and `Ping` to `()`, as its outcome `Pong` carries nothing.
-impl bare_emission::Emittable<Prober> for bare_emission::Probe {
-    fn emit(&self, translator: &Prober) -> bare_emission::Probed_Data {
-        translator.0.clone()
+    fn emit(&self) -> Self::Outcome {
+        Self::Outcome::Observed(7)
     }
 }
-impl bare_emission::Emittable<Prober> for bare_emission::Ping {
-    fn emit(&self, _translator: &Prober) {}
+
+impl translator_contract::Emittable for bare_emission::Ping {
+    type Outcome = <Self as bare_emission::Emitted>::Outcome;
+
+    fn emit(&self) {}
 }
 
 #[test]
 fn a_bare_emission_carries_its_unit_and_yields_the_outcome_its_position_binds() {
-    use bare_emission::{Emission, Emittable, Emitted, Ping, Probe, Probed_Data};
-    let outcome: <Probe as Emitted>::Outcome = Probe {}.emit(&Prober(Probed_Data::Observed(7)));
+    use bare_emission::{Emission, Emitted, Ping, Probe, Probed_Data};
+    use translator_contract::Emittable;
+    let outcome: <Probe as Emitted>::Outcome = Probe {}.emit();
     assert_eq!(outcome, Probed_Data::Observed(7));
-    let (): <Ping as Emitted>::Outcome = Ping {}.emit(&Prober(Probed_Data::Down));
+    let (): <Ping as Emitted>::Outcome = Ping {}.emit();
     let emissions = [Emission::Probe, Emission::Ping];
     assert!(matches!(emissions[0], Emission::Probe));
     assert!(matches!(emissions[1], Emission::Ping));

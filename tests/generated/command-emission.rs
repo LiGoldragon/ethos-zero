@@ -70,10 +70,6 @@ pub trait Emitted {
     type Outcome;
 }
 #[rustfmt::skip]
-pub trait Emittable<Translator>: Emitted {
-    fn emit(&self, translator: &Translator) -> Self::Outcome;
-}
-#[rustfmt::skip]
 impl Emitted for Command_Data {
     type Outcome = Outcome_Data;
 }

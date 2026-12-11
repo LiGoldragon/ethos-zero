@@ -85,14 +85,21 @@ fn emission_generates_its_enums_and_binds_each_emission_to_its_outcome() {
         "pubenumOutcome_Data{Done,Refused(i64),}",
         "pubenumOutcome{Outcome(Outcome_Data),}",
         "pubtraitEmitted{typeOutcome;}",
-        "pubtraitEmittable<Translator>:Emitted{fnemit(&self,translator:&Translator)->Self::Outcome;}",
         "implEmittedforCommand_Data{typeOutcome=Outcome_Data;}",
     ] {
         assert!(rust.contains(expected), "{expected} in {rust}");
     }
+    assert!(!rust.contains("Emittable"), "{rust}");
     // The imported Signal names are written where they are used, and the
     // fixture uses neither.
     assert!(!rust.contains("signal_herdr"), "{rust}");
+}
+
+#[test]
+fn an_emission_can_import_the_shared_trait_without_reserving_or_copying_it() {
+    let rust = "Emission [ :translator_contract:Emittable ] [ Go ] [ Done ] []".compact();
+    assert!(rust.contains("implEmittedforGo{typeOutcome=();}"), "{rust}");
+    assert!(!rust.contains("traitEmittable"), "{rust}");
 }
 
 #[test]
@@ -157,7 +164,7 @@ fn a_bare_emission_is_a_unit_of_its_own_its_variant_bare_and_binds_its_outcome()
 
 #[test]
 fn a_bare_emission_whose_unit_a_type_may_not_take_is_refused() {
-    for name in ["Emission", "Outcome", "Emitted", "Emittable"] {
+    for name in ["Emission", "Outcome", "Emitted"] {
         assert_eq!(
             format!("Emission [] [ {name} ] [ Done ] []").refusal(),
             (vec![1, 1, 0], Problem::Collision(name.to_owned()))
@@ -292,7 +299,7 @@ fn two_emissions_carrying_one_type_are_refused_at_the_second() {
 
 #[test]
 fn an_emission_declaring_an_implied_enum_or_trait_name_is_refused() {
-    for name in ["Emission", "Outcome", "Emitted", "Emittable"] {
+    for name in ["Emission", "Outcome", "Emitted"] {
         assert_eq!(
             format!("Emission [] [ Go ] [ Gone ] [ {name}.String ]").refusal(),
             (vec![1, 3, 0, 0], Problem::Collision(name.to_owned()))

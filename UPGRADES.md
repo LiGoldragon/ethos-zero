@@ -2,6 +2,97 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 39.0.0: Emittable belongs to translator-contract
+
+Breaking for Rust code that names an Emission module's `Emittable<Translator>`.
+Ethos Zero no longer declares that trait or provides it to sibling roots. It
+still generates `Emission`, `Outcome`, `Emitted` and every positional
+`impl Emitted`. No enum variant, payload, Datom spelling or archived layout
+changes in this release. `Emittable` is no longer a reserved declaration
+name. The generator adds no translator dependency to its output.
+
+**When to move:** keep your current pin until your next Ethos Zero upgrade.
+At that upgrade regenerate the Rust, including any committed copies. If you
+only used the types or the outcome bindings, that is all this change needs.
+If you used the removed trait, migrate the impls **and** the call sites in
+the same consumer release. Use the real `translator_contract::Emittable`
+(trait in `translator-contract` 0.2.0), not a local copy or re-export of the
+old trait. For example, where the payload is owned here:
+
+```rust
+impl translator_contract::Emittable for Command_Data {
+    type Outcome = <Self as Emitted>::Outcome;
+
+    fn emit(&self) -> Self::Outcome { /* the hand-written call */ }
+}
+```
+
+Import the shared trait at dispatch and call `command.emit()`, not
+`command.emit(translator)`. The new trait has no translator parameter: the
+call must have the inputs the old translator supplied. Do not substitute
+defaults for configured values. The Rust orphan rule also changes where
+some bodies can live: neither the shared trait nor a foreign wire type is
+local to a translator crate. Put emission types and their impls together
+in the owning emission crate; for a foreign payload use a locally owned
+emission type that carries it, rather than implementing the foreign trait
+for the foreign payload. Communication's `crates/communication-emission`
+shows how to enable the calls only for the translator while the Nexus
+uses the same types without them.
+
+**Owners with live uses of the generated trait:**
+
+- **Flow** — `crates/flow-nexus/src/emission.rs` implements six calls for
+  five types. `HerdrCommand` has **two** impls: ordinary `HerdrCli` and
+  `CancellableHerdr`. There cannot be two impls of the shared trait for
+  one type. Represent the calls distinctly and keep the live cancellation
+  path: observe cancellation, kill and reap the child, and return
+  `ProcessReply::Cancelled`. Do not route both through the ordinary
+  process call. Preserve the configured Herdr executable, the Curriculum
+  socket, the identity-claim inputs, the Git archive runner/repository
+  and deadline, and the Herdr socket exchange. Move the old dispatches
+  and exercise both ordinary completion and cancellation.
+- **Energy Nexus** — `crates/translator/src/lib.rs` implements the old
+  trait for `CodexRateLimits`, `CodexConsumeReset`, `ClaudeUsage`, `Send`
+  and `SendFault`. Those five types belong to `crates/emission`, not
+  `crates/translator`. Move the impls to that emission crate, with the
+  calls behind an emitting feature. Supply the selected program,
+  credential location and notification configuration where the calls
+  need them; preserve the Codex reset idempotency key and the existing
+  observation, consumption and delivery outcomes.
+- **Codex Harness Nexus** — `crates/codex-harness-translator/src/emitting.rs`
+  implements the old trait on `SessionId`, `ClaimIdentity_Data`, `Watch`
+  and `FilePath`, all foreign to the translator crate. The translator
+  parameter is unused, but removing it does not solve the orphan rule.
+  Put the impls and locally owned emissions in an emission crate;
+  carry the imported harness identifiers/paths and the Nexus watch in
+  its own types. Preserve the four dispatches: finding a rollout,
+  claiming identity, reading from a watch offset and identifying a
+  rollout. Update `translating.rs` and the test callers.
+- **Belief Nexus** — `crates/emission/src/lib.rs` combines generated
+  declarations with hand-written file effects. Regenerate its generated
+  part **without discarding the hand-written part**. Migrate the snapshot,
+  publication, inspection and cleanup impls and the `Executing` dispatch.
+  Snapshot's `ModuleSource` belongs to `signal-belief-nexus`; give the
+  call a locally owned emission carrying that source. Keep the configured
+  Git executable available to repository snapshots and preserve the
+  publication outcomes and filesystem checks.
+- **Curriculum** — on the pre-128 line `src/refresh.rs` implements
+  `Emittable<ProcessLauncher>` for `RefreshProgram`; `src/registry.rs`
+  calls it. The launcher carries no state. Keep running the program in
+  the payload and preserve success, nonzero exit and failure to start.
+  On the in-progress 128 line, inspect the folded code: one candidate
+  already runs the refresh through `translator_contract::Emittable` in
+  `src/emitting.rs`; another delegates to the old impl from the shared
+  one. Remove that delegation if present; test the refresh path, not just
+  the trait import. ContextModules owns the move.
+
+Communication and Capsule already use the shared trait. Listener's
+translator runtime trait is not its generated Emission trait, and Claude
+Harness has a generated declaration but no use of it. Those copies go away
+when their owners regenerate. Ethos Zero's own executable fixture impls
+move in 39.0.0 and compile against the actual shared contract, a **test-only**
+dependency. No consumer pin moves with this release.
+
 ## 38.0.0: maps, on Datom Codec 0.41.0
 
 Breaking. Ethos declares a map and generates it. `Name.⦃ Key Value ⦄` declares
