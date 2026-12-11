@@ -174,7 +174,7 @@ pub struct DigestBinding {
     pub digest: Source,
 }
 
-/// A literal rooted local import whose name has no Ethos declaration there.
+/// A literal rooted local name without a Signal or Library digest provider.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OmittedImport {
     /// Authored namespace, e.g. `:crate:placement`.
@@ -263,7 +263,7 @@ impl Planning for [(&str, &File)] {
             }
             siblings.insert(stem, i);
             if !bindings.iter().any(|b| b.stem == stem)
-                && let Ok(path) = Source::try_from(format!(":crate:{stem}"))
+                && let Ok(path) = Source::try_from(format!(":crate:{}", stem.replace('-', "_")))
             {
                 exports
                     .entry(path.as_ref().into())

@@ -5,8 +5,11 @@ How to deploy each breaking change of ethos-zero.
 ## 41.0.0: local imports name declarations; a cycle has one digest
 
 Supply the crate's Signal and Library sources together. `Generate` keeps
-its input shape: a file with Rust module stem `x` provides its declared
-names at `:crate:x`. A matching filename alone is not a declaration.
+its input shape. By default, a file provides its names at its Rust module
+path: `public-payload.ethos` supplies `:crate:public_payload` (hyphens
+become underscores). The output file is still `public-payload.rs`, and a
+binding still names the source stem `public-payload`. A matching filename
+alone is not a declaration.
 For re-exports, give `GenerateCrate` the same generation plus a binding
 list. Each triple is **file stem, namespace exposing its names, namespace
 exporting this file's own DIGEST**. An explicit binding replaces the

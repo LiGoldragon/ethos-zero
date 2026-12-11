@@ -255,6 +255,36 @@ fn handwritten_names_are_omitted_once_each_even_in_generated_stem_namespaces() {
 }
 
 #[test]
+fn hyphenated_payload_stems_supply_their_rust_namespaces() {
+    let files = nexus(&[
+        (
+            "public-call",
+            "Library [ :crate:public_payload:[ Input Output ] ] [ Call.{ Input Output } ] [] []",
+        ),
+        ("public-payload", "Signal [] [ Read ] [ ReadBack ] []"),
+    ]);
+    let modules = files.assemble().unwrap();
+    assert!(assembled(&modules, "public-call").omitted.is_empty());
+    assert_eq!(
+        rust_edges(&assembled(&modules, "public-call").rust),
+        ["crate::public_payload::DIGEST"]
+    );
+    // A binding still selects the exact source stem, not the Rust identifier.
+    let rebound = files
+        .assemble_in(&[DigestBinding {
+            stem: "public-payload".into(),
+            namespace: source(":crate:public_payload"),
+            digest: source(":crate:generated:payload"),
+        }])
+        .unwrap();
+    assert!(assembled(&rebound, "public-call").omitted.is_empty());
+    assert_eq!(
+        rust_edges(&assembled(&rebound, "public-call").rust),
+        ["crate::generated::payload::DIGEST"]
+    );
+}
+
+#[test]
 fn a_crate_named_anatomy_can_supply_the_crate_root_digest() {
     let roots = nexus(&[
         (
