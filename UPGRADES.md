@@ -28,8 +28,15 @@ the Signal that greets:
    on Signal.
 2. Regenerate imported Libraries first. Expose the constant at the path
    used in the contract (`:nexus:Unobserved` needs `::nexus::DIGEST`;
-   `library:Reading` needs `super::library::DIGEST`). Re-export a
-   generated constant when re-exporting its namespace. A hand-written
+   `library:Reading` needs `super::library::DIGEST`). If that path
+   re-exports one generated namespace, re-export its constant too. If it
+   combines several generated namespaces, **define `pub const DIGEST` at
+   the combined path**, using `Handshake::composed` with the digest of
+   each contributing namespace in declaration order. This explicit item
+   shadows the ambiguous glob imports. Picking just one module's constant
+   would compile but leave changes to the others out of the greeting.
+   Signal 14's crate root already covers both its Signal and its Library.
+   A hand-written
    namespace must supply a real digest of its wire declarations and their
    dependencies. A missing constant is a compile error: do not substitute
    zero, hash just the path, or omit the import.
