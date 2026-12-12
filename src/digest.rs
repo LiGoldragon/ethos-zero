@@ -68,8 +68,8 @@ impl Namespaces for TypeDeclaration {
             Self::Struct(_, ps) => ps.namespaces(found),
             Self::Enum(_, vs) => vs.namespaces(found),
             Self::OpenEnum(_, e) => {
-                if let Some(r) = &e.carried {
-                    r.namespaces(found);
+                if let Some(first) = e.variants.first() {
+                    first.namespaces(found);
                 }
             }
         }

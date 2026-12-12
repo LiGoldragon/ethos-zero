@@ -171,8 +171,8 @@ fn a_bare_emission_whose_unit_a_type_may_not_take_is_refused() {
         );
     }
     assert_eq!(
-        "Emission [] [ Go String ] [ Gone Done ] []".refusal(),
-        (vec![1, 1, 1], Problem::Intrinsic("String".to_owned()))
+        "Emission [] [ Go Sized ] [ Gone Done ] []".refusal(),
+        (vec![1, 1, 1], Problem::Intrinsic("Sized".to_owned()))
     );
     // A unit meets a derived name as any declaration does.
     assert_eq!(
@@ -918,10 +918,6 @@ fn a_variant_named_as_a_defined_type_declaring_a_payload_carries_that_payload() 
             "pubenumTextPart{Plain(alloc::string::String),Code(alloc::string::String),}",
         ),
         (
-            "Library [] [ Code.String TextPart.[ Plain.String Code.Code ] ] [] []",
-            "pubenumTextPart{Plain(alloc::string::String),Code(Code),}",
-        ),
-        (
             "Library [] [ Code.String TextPart.[ Plain Code.{ String Integer } ] ] [] []",
             "pubenumTextPart{Plain,Code(Code_Data),}",
         ),
@@ -951,7 +947,7 @@ fn a_root_section_variant_named_as_a_defined_type_declaring_a_payload_carries_th
             "pubenumInput{Lock(Request),}",
         ),
         (
-            "Signal [] [ Ask.Lock ] [ Lock.Lock ] [ Lock.String ]",
+            "Signal [] [ Ask.Lock ] [ Lock ] [ Lock.String ]",
             "pubenumOutput{Lock(Lock),}",
         ),
     ] {
@@ -987,7 +983,7 @@ fn the_vision_lock_signal_takes_lock_beside_a_declared_lock() {
 fn a_bare_variant_named_as_an_imported_type_carries_it() {
     let rust = "Library [ :sema:Block ] [ Part.[ Plain.String Block ] ] [] []".compact();
     assert!(rust.contains("Block(sema::Block)"), "{rust}");
-    let rust = "Library [ :sema:Block ] [ Part.[ Plain Block.Block ] ] [] []".compact();
+    let rust = "Library [ :sema:Block ] [ Part.[ Plain Block.:sema:Block ] ] [] []".compact();
     assert!(
         rust.contains("pubenumPart{Plain,Block(sema::Block),}"),
         "{rust}"
@@ -1166,19 +1162,102 @@ fn a_repeated_type_is_told_apart_as_first_and_second() {
 
 #[test]
 fn a_variant_named_as_an_implied_type_carries_nothing_and_takes_a_payload() {
+    let rust = "Signal [] [ Input ] [ Output ] []".compact();
+    assert!(rust.contains("pubenumInput{Input,}"), "{rust}");
+    assert!(rust.contains("pubenumOutput{Output,}"), "{rust}");
     let rust = "Signal [] [ Input.Ask ] [ Told ] [ Ask.String ]".compact();
     assert!(rust.contains("pubenumInput{Input(Ask),}"), "{rust}");
 }
 
 #[test]
 fn a_variant_named_as_a_defined_type_and_written_bare_carries_it() {
-    let rust = "Library [] [ Code.String TextPart.[ Plain.String Code ] ] [] []".compact();
+    let source = "Library [] [ Held.[ Lock Free Count.Integer ] Lock.{ Integer } ] [] []";
+    let file = read(source);
     assert!(
-        rust.contains("pubenumTextPart{Plain(alloc::string::String),Code(Code),}"),
+        file.print()
+            .contains("Held.[\n    Lock\n    Free\n    Count.Integer ]")
+    );
+    assert_eq!(file, read(&file.print()));
+    let rust = source.compact();
+    assert!(
+        rust.contains("pubenumHeld{Lock(Lock),Free,Count(i64),}"),
         "{rust}"
     );
     let rust = "Signal [] [ Acquire.Request ] [ Lock ] [ Request.String Lock.String ]".compact();
     assert!(rust.contains("pubenumOutput{Lock(Lock),}"), "{rust}");
+}
+
+#[test]
+fn a_bare_variant_uses_a_builtin_type_but_not_a_trait() {
+    let rust =
+        "Library [] [ Value.[ String Integer Decimal Boolean Sized Pending ] ] [ Pending.[] ] []"
+            .compact();
+    assert!(
+        rust.contains("pubenumValue{String(alloc::string::String),Integer(i64),Decimal(datom_codec::Decimal),Boolean(bool),Sized,Pending,}"),
+        "{rust}"
+    );
+    let rust = "Signal [] [ String ] [ Integer ] []".compact();
+    assert!(
+        rust.contains(
+            "fnstring(&self,string:&alloc::string::String,)->core::result::Result<i64,Output>;"
+        ),
+        "{rust}"
+    );
+    assert!(matches!(
+        "Library [] [ Value.[ Option Pending ] ] [] []".refusal().1,
+        Problem::Arity(_)
+    ));
+    let rust = "Library [] [ Value.[ Option.Option<Integer> Pending ] ] [] []".compact();
+    assert!(rust.contains("Option(core::option::Option<i64>)"), "{rust}");
+    let rust = "Emission [] [ String ] [ Integer ] []".compact();
+    assert!(
+        rust.contains("pubenumEmission{String(alloc::string::String),}"),
+        "{rust}"
+    );
+    assert!(
+        rust.contains("implEmittedforalloc::string::String{typeOutcome=i64;}"),
+        "{rust}"
+    );
+}
+
+#[test]
+fn a_variant_may_not_repeat_its_own_name_as_its_payload() {
+    for (source, path) in [
+        (
+            "Library [] [ Lock.{ Integer } Held.[ Lock.Lock Free ] ] [] []",
+            vec![1, 1, 1, 1, 0, 1],
+        ),
+        (
+            "Library [] [ Value.[ Free String.String ] ] [] []",
+            vec![1, 1, 0, 1, 1, 1],
+        ),
+        (
+            "Library [ :sema:Block ] [ Part.[ Plain Block.Block ] ] [] []",
+            vec![1, 1, 0, 1, 1, 1],
+        ),
+        (
+            "Signal [] [ Lock.Lock ] [ Opened ] [ Lock.Integer ]",
+            vec![1, 1, 0, 1],
+        ),
+        (
+            "Signal [] [ Open ] [ Lock.Lock ] [ Lock.Integer ]",
+            vec![1, 2, 0, 1],
+        ),
+        (
+            "Library [] [ Holder.[ Empty Held.[ Lock.Lock Free ] ] Lock.Integer ] [] []",
+            vec![1, 1, 0, 1, 1, 1, 0, 1],
+        ),
+        (
+            "Library [] [ Held.( Lock.Lock ) Lock.Integer ] [] []",
+            vec![1, 1, 0, 1, 0, 1],
+        ),
+    ] {
+        assert_eq!(
+            source.unread(),
+            (path, Problem::Expected(Form::Variant)),
+            "{source}"
+        );
+    }
 }
 
 #[test]
@@ -2034,15 +2113,44 @@ fn every_variant_of_an_open_enum_carries_one_type_or_none() {
             vec![1, 1, 1, 1, 1],
             "Design",
         ),
+        (
+            "Library [] [ Domain.( System ) Role.( Domain System ) ] [] []",
+            vec![1, 1, 1, 1, 1],
+            "System",
+        ),
     ] {
         assert_eq!(
-            source.unread(),
+            source.refusal(),
             (path, Problem::Carrying(variant.to_owned()))
         );
     }
     assert_eq!(
         "Library [] [ Role.( Direction.{ String } ) ] [] []".unread(),
         (vec![1, 1, 0, 1, 0, 1], Problem::Expected(Form::Reference))
+    );
+}
+
+#[test]
+fn an_open_enum_resolves_its_bare_fixed_variant_before_checking_its_shared_payload() {
+    let source =
+        "Library [] [ Held.( Lock Taken.Lock ) Lock.Integer Words.( String Text.String ) ] [] []";
+    let file = read(source);
+    let printed = file.print();
+    assert!(
+        printed.contains("Held.(\n    Lock\n    Taken.Lock )"),
+        "{printed}"
+    );
+    assert_eq!(read(&printed), file);
+    let rust = source.compact();
+    assert!(
+        rust.contains(
+            "pubenumHeld{Lock(Lock),Taken(Lock),Added(datom_codec::OpenEnumAdded<Held,Lock>),}"
+        ),
+        "{rust}"
+    );
+    assert!(
+        rust.contains("pubenumWords{String(alloc::string::String),Text(alloc::string::String),Added(datom_codec::OpenEnumAdded<Words,alloc::string::String>),}"),
+        "{rust}"
     );
 }
 

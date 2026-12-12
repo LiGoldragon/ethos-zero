@@ -2,6 +2,17 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 42.0.0: a variant takes its type by name
+
+Replace an explicit self-spelling such as `Lock.Lock` with bare `Lock`.
+An unqualified repeat with no arguments is now refused as
+`Expected.Variant` at the payload. A variant with no type of that name
+is still a unit, and an explicitly different payload still works.
+A bare built-in data type such as `String` now carries that type; a trait
+such as `Sized` does not. The Datom spelling of an existing carried value
+does not change. A migrated Library or Signal can have a different
+contract digest because its authored source is different.
+
 ## 41.0.1: the pinned stage-0 is intentional
 
 There is no consumer migration or greeting change. The compiler continues

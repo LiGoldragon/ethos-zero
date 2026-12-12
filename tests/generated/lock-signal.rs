@@ -76,6 +76,18 @@ pub struct Lock {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
+pub enum Held {
+    Lock(Lock),
+    Free,
+    Count(i64),
+    String(alloc::string::String),
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
 pub enum Input {
     Lock(LockRequest),
     Release(LockId),
@@ -117,7 +129,7 @@ impl Answerable for Input {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(1285710320491417303i64),
+    ::signal::ContractDigest(-5819428497674145085i64),
     &[],
 );
 #[rustfmt::skip]

@@ -23,7 +23,8 @@ use proc_macro2::{Ident, Span, TokenStream};
 use quote::quote;
 
 use crate::checking::{
-    ADDED, Carrying, Chaining, Declaring, Inlining, Spanning, Streaming, Titled, Uniting,
+    ADDED, Carrying, Chaining, Declaring, Inlining, NamingCarried, Spanning, Streaming, Titled,
+    Uniting,
 };
 use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
@@ -410,9 +411,9 @@ impl Reaching for TypeDeclaration {
             TypeDeclaration::Enum(_, variants) => variants.reaches(target, passage, file, visited),
             TypeDeclaration::Alias(_, aliased) => aliased.reaches(target, passage, file, visited),
             TypeDeclaration::OpenEnum(_, open_enum) => open_enum
-                .carried
-                .as_ref()
-                .is_some_and(|carried| carried.reaches(target, passage, file, visited)),
+                .variants
+                .first()
+                .is_some_and(|variant| variant.reaches(target, passage, file, visited)),
         }
     }
 }
@@ -1016,8 +1017,8 @@ impl<'a> KeyScanning<'a> for TypeDeclaration {
             }
             TypeDeclaration::Alias(_, aliased) => aliased.scan_keys(keys),
             TypeDeclaration::OpenEnum(_, open_enum) => {
-                if let Some(carried) = &open_enum.carried {
-                    carried.scan_keys(keys);
+                if let Some(first) = open_enum.variants.first() {
+                    first.scan_keys(keys);
                 }
             }
         }
@@ -1266,8 +1267,16 @@ impl OpenEnumerating for OpenEnumeration {
         let owner = &identity.name;
         let name = owner.tokens();
         let added = Ident::new(ADDED, Span::call_site());
-        let fixed: Vec<TokenStream> = self.names.iter().map(Name::tokens).collect();
-        let (carried, archival, declared, bounds) = match &self.carried {
+        let fixed: Vec<TokenStream> = self
+            .variants
+            .iter()
+            .map(|variant| variant.title().tokens())
+            .collect();
+        let payload = self
+            .variants
+            .first()
+            .and_then(|first| first.named_carried(scope));
+        let (carried, archival, declared, bounds) = match &payload {
             Some(carried) => (
                 carried.position(scope, owner),
                 carried.archival(scope, owner),
@@ -1285,7 +1294,7 @@ impl OpenEnumerating for OpenEnumeration {
                 TokenStream::new(),
             ),
         };
-        let definitions = if self.carried.is_some() {
+        let definitions = if payload.is_some() {
             quote! { #( #fixed(#archival #carried), )* }
         } else {
             quote! { #( #fixed, )* }

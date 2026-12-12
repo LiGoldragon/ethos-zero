@@ -66,6 +66,13 @@ declares neither, so `Vector` and `Map` are not names in scope: a written
 
 ## File variants
 
+In a variant list, a bare name carries the type of that name when declared
+in the file, imported, or built in. Otherwise it carries nothing. A dot can
+name a different payload, but repeating the variant's own name explicitly
+as in `Lock.Lock` is refused at the payload; write `Lock` instead. For
+example, with a declared type `Lock`, `Held.[ Lock Free Count.Integer ]`
+has Datoms such as `Lock.{ 42 build }`, `Free`, and `Count.7`.
+
 Five roots: Library, Signal, Matrix, Emission, Process. Signal declares
 what a Nexus says; Matrix what it remembers; Emission what it sends into
 the world, each emission one external call and its outcome what the translator observed;
@@ -199,8 +206,8 @@ outcome carrying nothing binds `()`. Two emissions
 carrying the same type would bind it twice and are refused as
 `Collision.<type>` at the second.
 
-An emission may carry nothing, as an input may. A bare emission whose
-name the file neither declares nor imports is a unit of its own, a
+An emission may carry nothing, as an input may. A bare emission with
+no type of that name in scope is a unit of its own, a
 struct of no fields named as the emission is and generated beside the
 file's types, so it can bear the shared trait and binds the n-th outcome.
 Its variant in `Emission` carries nothing, so its datom is written bare, `Ping`, as a bare output's is (`fixtures/bare-emission.ethos`):
@@ -212,13 +219,13 @@ impl Emitted for Probe { type Outcome = Probed_Data; }        // Probed.[ … ],
 impl Emitted for Ping { type Outcome = (); }                  // Pong, carrying nothing
 ```
 
-A bare emission naming a declared or imported type carries that type, as
+A bare emission naming a declared, imported, or built-in type carries that type, as
 any bare variant does, and has no unit. The unit is the emission's alone:
 an outcome of the same name carries nothing. The unit is a declaration of
 the file at its emission, so its name is one a type may take: a bare
 emission named `Emission`, `Outcome`, `Emitted` or a derived
 name is refused as `Collision.<name>`, and one named as an intrinsic,
-`String`, as `Intrinsic.String`. `Emittable` itself is no longer reserved.
+`Sized`, as `Intrinsic.Sized`. `Emittable` itself is no longer reserved.
 `fixtures/command-emission.ethos` is the vision's example, its import
 written rooted.
 

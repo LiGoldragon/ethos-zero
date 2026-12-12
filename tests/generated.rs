@@ -73,6 +73,49 @@ mod inline_collision;
 mod launch_newtypes;
 #[path = "generated/lock-signal.rs"]
 mod lock_signal;
+
+#[test]
+fn a_named_variant_uses_the_carried_types_datom_and_a_unit_uses_only_its_name() {
+    use datom_codec::{Actualizing, Budget, Datomizable, Potential};
+    use lock_signal::{Held, Lock, LockId, LockName};
+    use protos::{Compactable, Protosizable, ReaderBudget};
+
+    let budget = Budget {
+        remaining: 1024,
+        reader: ReaderBudget::try_from(1024).unwrap(),
+        depth: 0,
+        maximum_depth: 64,
+    };
+    for (written, value) in [
+        (
+            "Lock.{ 42 build }",
+            Held::Lock(Lock {
+                lock_id: LockId(42),
+                lock_name: LockName("build".to_owned()),
+            }),
+        ),
+        ("Free", Held::Free),
+        ("Count.7", Held::Count(7)),
+        ("String.«a word»", Held::String("a word".to_owned())),
+    ] {
+        let mut reading = budget;
+        let read = Potential::<Held>::from(written)
+            .actualize(&mut reading)
+            .unwrap();
+        assert_eq!(read, value);
+        assert_eq!(value.datomize(vec![]).protosize().compact(), written);
+    }
+    for written in ["Lock", "Lock.Lock.{ 42 build }", "Free.42", "String"] {
+        let mut reading = budget;
+        assert!(
+            Potential::<Held>::from(written)
+                .actualize(&mut reading)
+                .is_err(),
+            "{written}"
+        );
+    }
+}
+
 #[path = "generated/map-locks.rs"]
 mod map_locks;
 #[path = "generated/multi-types.rs"]

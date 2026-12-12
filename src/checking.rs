@@ -19,7 +19,7 @@ use crate::{
     Name, NamedReference, Neighbouring, Placing, Position, Problem, Process, ProcessDeclaration,
     Reference, ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled,
     TraitBody, TraitDeclaration, TypeDeclaration, UnknownName_Data, Validating, Variant,
-    VariantListing, Wrapper_Data,
+    Wrapper_Data,
 };
 
 /// A schema must remain small enough for complete whole-file checking to have
@@ -152,11 +152,11 @@ impl Implying for File {
 
 /// The trait whose capability lists the units an Emission's bare emissions
 /// carry. An emission is Emittable, so each carries a type to bear the
-/// trait: a bare emission whose name the file neither declares nor imports
+/// trait: a bare emission with no type of that name in scope
 /// carries a struct of no fields named as it is, generated beside the file's
 /// own types. Each unit is a declaration of the file, at its emission's path.
-/// A bare emission naming a declared or imported type carries that type, and
-/// no other root implies a unit.
+/// A bare emission naming a declared, imported or built-in type carries that
+/// type, and no other root implies a unit.
 pub(crate) trait Uniting {
     fn units(&self) -> Vec<DeclarationSite>;
 }
@@ -172,6 +172,8 @@ impl Uniting for File {
             if let Variant::Bare(name) = variant
                 && self.declaration(name).is_none()
                 && self.imports().resolve(name) == Resolution::Undeclared
+                && !Intrinsic::identify(&name.0)
+                    .is_some_and(|intrinsic| intrinsic.role() == Role::Type)
             {
                 units.push(DeclarationSite {
                     name: name.clone(),
@@ -722,9 +724,9 @@ impl Inhabiting for TypeDeclaration {
             // An added variant is a value whatever the fixed ones are, so
             // the enum is inhabited where what it carries is.
             TypeDeclaration::OpenEnum(_, open_enum) => open_enum
-                .carried
-                .as_ref()
-                .is_none_or(|carried| carried.inhabited(file, owner, known)),
+                .variants
+                .first()
+                .is_none_or(|variant| variant.inhabited(file, owner, known)),
         }
     }
 }
@@ -2164,17 +2166,27 @@ impl Checkable for TypeDeclaration {
                 Ok(())
             }
             TypeDeclaration::OpenEnum(_, open_enum) => {
-                let variants = open_enum.variants();
+                let variants = &open_enum.variants;
                 let mut names = variants.names_in(0);
                 for declared in &mut names {
                     declared.path.remove(0);
                     declared.path.insert(0, 1);
                 }
                 names.distinct()?;
+                let shared = variants
+                    .first()
+                    .and_then(|first| first.named_carried(&inner));
                 let mut at = 0;
-                for name in &open_enum.names {
+                for variant in variants {
+                    let name = variant.title();
                     name.open_variant().place(at).place(1)?;
-                    at += variants[0].span();
+                    if variant.named_carried(&inner) != shared {
+                        return Err(Error::conceptual(
+                            vec![1, at],
+                            Problem::Carrying(name.0.clone()),
+                        ));
+                    }
+                    at += variant.span();
                 }
                 variants.check_children(&inner).place(1)
             }
@@ -2216,10 +2228,10 @@ impl OpenEnumNaming for Name {
 pub(crate) const ADDED: &str = "Added";
 
 /// The trait whose capability says whether a bare variant of this name
-/// carries the type of that name: a type the file declares, or an imported
-/// one. A variant with a payload of its own carries that payload whatever
-/// its name. A name a root implies (a Signal's `Input`) is generated beside
-/// the file's own names, and no variant carries it.
+/// carries the type of that name. A variant with a payload of its own
+/// carries that payload whatever its name. A name a root implies (a
+/// Signal's `Input`) is generated beside the file's own names, and is not
+/// a type a bare variant can take.
 pub(crate) trait Carrying {
     fn carries(&self, name: &Name) -> bool;
 }
@@ -2229,8 +2241,8 @@ impl Carrying for Scope<'_> {
         match self.resolve(name) {
             Resolution::Type(_) => self.file.declaration(name).is_some(),
             Resolution::Imported(_, _) => true,
-            Resolution::Intrinsic(_)
-            | Resolution::Trait(_)
+            Resolution::Intrinsic(intrinsic) => intrinsic.role() == Role::Type,
+            Resolution::Trait(_)
             | Resolution::Parameter(_)
             | Resolution::Associated(_)
             | Resolution::Ambiguous(_)
@@ -2306,7 +2318,7 @@ impl CapabilityNaming for [Variant] {
 /// The trait whose capability yields the type a variant carries by name: the
 /// type it is typed with, or the declared or imported type it is named for.
 /// A payload declared in place is a type of its own and yields none.
-trait NamingCarried {
+pub(crate) trait NamingCarried {
     fn named_carried(&self, scope: &Scope) -> Option<Reference>;
 }
 
@@ -2354,7 +2366,13 @@ impl Binding for [Variant] {
 impl Checkable for Variant {
     fn check(&self, scope: &Scope) -> Result<(), Error> {
         match self {
-            Variant::Bare(name) => name.define(),
+            Variant::Bare(name) => {
+                name.define()?;
+                if let Some(carried) = self.named_carried(scope) {
+                    carried.check(scope)?;
+                }
+                Ok(())
+            }
             Variant::Typed(name, reference) => {
                 name.define().place(0)?;
                 reference.check(scope).lifted(1)

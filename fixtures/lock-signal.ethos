@@ -1,8 +1,7 @@
 ; The vision's Signal (vision/ethos/0.md, Shapes and placement): the input
-; Lock carries a LockRequest beside a declared type Lock. Only a bare
-; variant carries the type it is named for; a variant with its own payload
-; is a variant of that name carrying that payload, and in Rust the variant
-; Input::Lock and the type Lock are two names.
+; Lock carries a LockRequest beside a declared type Lock. Held::Lock
+; takes that type by name, Free carries nothing, Count names another
+; type explicitly, and String takes the built-in type by name.
 Signal
 []                                 ; imports
 [ Lock.LockRequest                 ; inputs
@@ -17,4 +16,5 @@ Signal
      FlowId }
   Lock.{
      LockId
-     LockName } ]
+     LockName }
+  Held.[ Lock Free Count.Integer String ] ]

@@ -372,6 +372,16 @@ impl Variants for [Protos] {
                     .apply(children, ReferencePlace::Data)
                     .place((index + 1) as Integer)?;
             }
+            if let Variant::Typed(name, Reference::Named(carried)) = &variant
+                && carried.source.is_none()
+                && carried.arguments.is_empty()
+                && carried.name == *name
+            {
+                return Err(Error::conceptual(
+                    vec![index as Integer, 1],
+                    Problem::Expected(Form::Variant),
+                ));
+            }
             values.push(variant);
         }
         Ok(values)
@@ -912,45 +922,24 @@ impl Conceiving<TypeDeclaration> for Protos {
         }
     }
 }
-/// The trait whose capability reads an open enum's variants: each a
-/// bare name, or a name carrying a type, every one carrying the same.
+/// The trait whose capability reads an open enum's fixed variants. Each is
+/// bare or names its payload; the shared payload is checked in scope.
 trait OpenEnumerating {
     fn open_enumeration(self) -> Result<OpenEnumeration, Error>;
 }
 impl OpenEnumerating for Vec<Variant> {
     fn open_enumeration(self) -> Result<OpenEnumeration, Error> {
-        let mut names = Vec::with_capacity(self.len());
-        let mut carried: Option<Option<Reference>> = None;
         let mut at = 0;
-        for variant in self {
-            let index = at;
-            at += variant.span();
-            let (name, carrying) = match variant {
-                Variant::Bare(name) => (name, None),
-                Variant::Typed(name, reference) => (name, Some(reference)),
-                Variant::Struct(_, _) | Variant::Enum(_, _) => {
-                    return Err(Error::conceptual(
-                        vec![index, 1],
-                        Problem::Expected(Form::Reference),
-                    ));
-                }
-            };
-            match &carried {
-                None => carried = Some(carrying),
-                Some(first) if *first == carrying => {}
-                Some(_) => {
-                    return Err(Error::conceptual(
-                        vec![index],
-                        Problem::Carrying(name.0.clone()),
-                    ));
-                }
+        for variant in &self {
+            if matches!(variant, Variant::Struct(_, _) | Variant::Enum(_, _)) {
+                return Err(Error::conceptual(
+                    vec![at, 1],
+                    Problem::Expected(Form::Reference),
+                ));
             }
-            names.push(name);
+            at += variant.span();
         }
-        Ok(OpenEnumeration {
-            names,
-            carried: carried.flatten(),
-        })
+        Ok(OpenEnumeration { variants: self })
     }
 }
 impl Conceiving<Variant> for Protos {

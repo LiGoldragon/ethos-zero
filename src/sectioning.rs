@@ -232,7 +232,7 @@ impl Hoist for TypeDeclaration {
             // Every variant carries the one type: what it declares in place
             // is declared once, at the first variant.
             TypeDeclaration::OpenEnum(_, open_enum) => {
-                if let Some(carried) = &open_enum.carried {
+                if let Some(Variant::Typed(_, carried)) = open_enum.variants.first() {
                     let mut node = body.clone();
                     node.extend([0, 1]);
                     let mut beside = body;

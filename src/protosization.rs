@@ -8,7 +8,7 @@ use crate::{
     AssociatedConstant, AssociatedType, Association, Capability, Constraint, Emission, Entry, File,
     Identity, Import, Imported, Library, Matrix, Position, Process, ProcessDeclaration, Receiver,
     Reference, ReferenceAccess, Signal, Signature, Source, Spelled, TraitBody, TraitDeclaration,
-    TypeDeclaration, Variant, VariantListing,
+    TypeDeclaration, Variant,
 };
 
 pub(crate) trait Protosizing {
@@ -372,7 +372,7 @@ impl Protosizing for TypeDeclaration {
             ),
             Self::OpenEnum(identity, open_enum) => identity.heading(
                 Separator::Period,
-                "".enclosed(Enclosure::Yielding, open_enum.variants().variant_nodes()),
+                "".enclosed(Enclosure::Yielding, open_enum.variants.variant_nodes()),
             ),
             Self::Alias(identity, reference) => match reference.named() {
                 Some(named) if named.source.is_some() && named.arguments.is_empty() => {

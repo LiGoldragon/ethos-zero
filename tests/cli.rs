@@ -643,6 +643,28 @@ fn check_locates_a_lone_inline_variant_naming_the_file_and_the_enum() {
 }
 
 #[test]
+fn check_and_generate_refuse_a_variant_repeating_its_name_at_the_payload() {
+    let directory = "redundant-variant".scratch();
+    let source = directory.write_source(
+        "held",
+        "Library\n[]\n[ Lock.{ Integer }\n  Held.[ Lock.Lock Free ] ]\n[]\n[]\n",
+    );
+    let checked = check(&source);
+    let generated = generate(&source, &directory);
+    for argument in [&checked, &generated] {
+        let (success, output) = [argument.as_str()].invoke();
+        assert!(!success);
+        assert_eq!(
+            output,
+            format!(
+                "Rejected.{{ {source} {{ 4 15 }} Conceptual.{{ [ 1 1 1 1 0 1 ] Expected.Variant }} }}\n"
+            )
+        );
+    }
+    assert!(!std::path::Path::new(&directory).join("held.rs").exists());
+}
+
+#[test]
 fn check_locates_positions_whose_fields_would_meet_naming_the_file_and_the_field() {
     let directory = "fields".scratch();
     let refused = directory.write_source(

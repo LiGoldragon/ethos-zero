@@ -471,38 +471,30 @@ pub enum TypeDeclaration {
     OpenEnum(Identity, OpenEnumeration),
 }
 
-/// The variants an open enum holds from the start, and what every
-/// variant carries, the added ones too: one type, or nothing.
+/// The fixed variants as written. After resolution, all must carry the
+/// same type or nothing, as will the variants added later.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenEnumeration {
     /// The variants held from the start, in their order.
-    pub names: Vec<Name>,
-    /// The one type every variant carries, if they carry one.
-    pub carried: Option<Reference>,
+    pub variants: Vec<Variant>,
 }
 
 /// The trait whose capability lists an open enum's variants as written.
 pub trait VariantListing {
-    /// Each name, carrying the type if one is carried.
+    /// Each fixed variant, without expanding an implicit payload.
     fn variants(&self) -> Vec<Variant>;
 }
 
 impl VariantListing for OpenEnumeration {
     fn variants(&self) -> Vec<Variant> {
-        self.names
-            .iter()
-            .map(|name| match &self.carried {
-                Some(carried) => Variant::Typed(name.clone(), carried.clone()),
-                None => Variant::Bare(name.clone()),
-            })
-            .collect()
+        self.variants.clone()
     }
 }
 
 /// A variant of an enum.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Variant {
-    /// Carrying nothing: `Closed`.
+    /// Carrying the type of its name in scope, or nothing if no type has that name.
     Bare(Name),
     /// Carrying one type: `Acquire.LockRequest`.
     Typed(Name, Reference),
