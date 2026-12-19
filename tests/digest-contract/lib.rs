@@ -50,10 +50,11 @@ pub mod handwritten {
     )]
     pub struct Kept<C>(pub C);
 
+    pub(super) const KEPT_SOURCE: &str = "Library\n[]\n[ Kept<Kept>.{ Kept } ]\n";
+
     impl<C: ::signal::Contracted> ::signal::Contracted for Kept<C> {
         const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-            ::signal::Handshake::of_source("Library\n[]\n[ Kept<Kept>.{ Kept } ]\n")
-                .contract_digest,
+            ::signal::Handshake::of_source(KEPT_SOURCE).contract_digest,
             &[C::CONTRACT_DIGEST],
         );
     }
@@ -146,17 +147,18 @@ mod tests {
     }
 
     #[test]
-    fn an_applied_head_written_by_hand_enters_by_the_digest_it_bears_before_its_arguments() {
+    fn a_handwritten_head_bears_a_digest_for_each_application() {
+        use super::handwritten::{KEPT_SOURCE, Kept};
         let count = Handshake::composed(own("Count.Integer"), &[]);
         assert_eq!(baseline::applied::Count::CONTRACT_DIGEST, count);
-        let kept =
-            <super::handwritten::Kept<baseline::applied::Count> as Contracted>::CONTRACT_DIGEST;
-        // The hand source is the form a generated declaration is digested
-        // in: the one type of a Library.
-        assert_eq!(
-            kept,
-            Handshake::composed(own("Kept<Kept>.{ Kept }"), &[count])
-        );
+        let label = Handshake::composed(own("Label.String"), &[]);
+        assert_eq!(baseline::applied::Label::CONTRACT_DIGEST, label);
+        let own_kept = ContractDigest(fnv(KEPT_SOURCE.bytes()));
+        let kept = Kept::<baseline::applied::Count>::CONTRACT_DIGEST;
+        let kept_label = Kept::<baseline::applied::Label>::CONTRACT_DIGEST;
+        assert_eq!(kept, Handshake::composed(own_kept, &[count]));
+        assert_eq!(kept_label, Handshake::composed(own_kept, &[label]));
+        assert_ne!(kept, kept_label);
         assert_eq!(
             super::handwritten::Missing::CONTRACT_DIGEST,
             own("Missing.String")

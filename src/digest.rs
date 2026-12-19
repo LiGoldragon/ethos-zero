@@ -1,10 +1,11 @@
 //! The digest of a type: the FNV-1a digest of its declaration as it prints,
 //! composed with the digest of each type it names, in the order written. A
-//! type applied to arguments names its head, then its arguments: a head
-//! declared in Ethos or written by hand gives the digest it bears, of its own
-//! declaration and the same whatever it is given; a head built in, or of a
-//! layer below signal, stands in the print by its name. A type already
-//! entered on the way is named, not entered again. Each type a
+//! type applied to arguments names its instantiated head, then its arguments.
+//! A handwritten head bears the digest of the applied type, including what
+//! it takes in through its arguments; a head built in or below signal stands
+//! in the print by its name. A type already entered on the way is named,
+//! not entered again. A handwritten head cannot do that for its argument,
+//! so a cycle through such a head is refused where the head is applied. Each type a
 //! Library, Signal, Matrix or Emission generates bears its digest as
 //! `::signal::Contracted::CONTRACT_DIGEST`; a type brought in bears its own,
 //! made where it is declared, and a type written by hand bears its digest by
@@ -18,19 +19,21 @@
 //! rewrite an imported payload.
 use std::collections::BTreeMap;
 use std::hash::Hasher;
+use std::rc::Rc;
 
-use datom_codec::Integer;
+use datom_codec::{Integer, Path};
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::checking::{Identified, Titled, Uniting};
+use crate::checking::{Identified, Spanning, Titled, Uniting};
 use crate::generation::{Emitting, Parametrizing, Tokening};
 use crate::nexus::{Importing, Providing};
 use crate::sectioning::{Hoisting, Sectioning};
 use crate::{
-    Association, Capability, ConceptualErroring, Constraint, Entry, Error, File, Identity, Library,
-    Name, Position, Printable, Problem, Reference, Refusal, Resolution, Resolving, Scope,
-    Signature, Source, Spelled, TraitBody, TraitDeclaration, TypeDeclaration, Variant,
+    Association, Capability, ConceptualErroring, Constraint, Entry, Error, File, Identity,
+    Intrinsic, Library, Name, NamedReference, Position, Printable, Problem, Reference, Refusal,
+    Resolution, Resolving, Scope, Signature, Source, Spelled, TraitBody, TraitDeclaration,
+    TypeDeclaration, Variant,
 };
 
 /// Namespace edges, in first source order. Repeated imports and qualified
@@ -310,7 +313,10 @@ struct Site {
 #[derive(Clone)]
 enum Child {
     Node(usize, Option<TokenStream>, Option<TokenStream>),
-    External(TokenStream),
+    External {
+        tokens: TokenStream,
+        handwritten: bool,
+    },
 }
 
 pub(crate) struct DigestPlan {
@@ -363,81 +369,120 @@ impl DeclarationPrinting for TypeDeclaration {
     }
 }
 
-/// A name a declaration names: the namespace it is written from, if any, the
-/// name, and the arguments it is given, where it is the head of a type
-/// applied to them.
-type Named = (Option<Source>, Name, Vec<Reference>);
+/// An authored use. The angle enclosure is beside the node, not in it.
+enum Named<'a> {
+    Bare(&'a Name),
+    Reference(&'a NamedReference, Path, Path),
+}
 
 /// The trait whose capability collects the names a declaration names, in the
 /// order written. A type declared in place is named; a variant's payload
 /// declared in place is walked, as the type it is part of.
 trait Naming {
-    fn named(&self, scope: &Scope, found: &mut Vec<Named>);
+    fn named<'a>(
+        &'a self,
+        scope: &Scope,
+        node: &[Integer],
+        beside: &[Integer],
+        found: &mut Vec<Named<'a>>,
+    );
 }
 
-impl<T: Naming> Naming for [T] {
-    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
+impl<T: Naming + Spanning> Naming for [T] {
+    fn named<'a>(
+        &'a self,
+        scope: &Scope,
+        node: &[Integer],
+        _: &[Integer],
+        found: &mut Vec<Named<'a>>,
+    ) {
+        let mut at = 0;
         for item in self {
-            item.named(scope, found);
+            item.named(
+                scope,
+                &[node, &[at]].concat(),
+                &[node, &[at + 1]].concat(),
+                found,
+            );
+            at += item.span();
         }
     }
 }
 
 impl Naming for Reference {
-    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
+    fn named<'a>(
+        &'a self,
+        scope: &Scope,
+        node: &[Integer],
+        beside: &[Integer],
+        found: &mut Vec<Named<'a>>,
+    ) {
         match self {
             Self::Named(named) => {
-                // A type applied to arguments is named by its head, then by
-                // its arguments. The head bears the digest of its own
-                // declaration, the same whatever it is given; a head built
-                // in, or of a layer below signal, stands in the print.
-                found.push((
-                    named.source.clone(),
-                    named.name.clone(),
-                    named.arguments.clone(),
-                ));
-                named.arguments.named(scope, found);
+                found.push(Named::Reference(named, node.to_vec(), beside.to_vec()));
             }
             Self::Inline(inline) => {
-                found.push((None, inline.declaration.identity().name.clone(), vec![]));
+                found.push(Named::Bare(&inline.declaration.identity().name));
             }
-            Self::Map(entry) => entry.named(scope, found),
-            Self::Vector(element) => element.named(scope, found),
+            Self::Map(entry) => entry.named(scope, node, &[], found),
+            Self::Vector(element) => {
+                std::slice::from_ref(element.as_ref()).named(scope, node, &[], found)
+            }
         }
     }
 }
 
 impl Naming for Position {
-    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
+    fn named<'a>(
+        &'a self,
+        scope: &Scope,
+        node: &[Integer],
+        beside: &[Integer],
+        found: &mut Vec<Named<'a>>,
+    ) {
         match self {
-            Self::Referenced(r) => r.named(scope, found),
-            Self::Declared(d) => found.push((None, d.identity().name.clone(), vec![])),
+            Self::Referenced(r) => r.named(scope, node, beside, found),
+            Self::Declared(d) => found.push(Named::Bare(&d.identity().name)),
         }
     }
 }
 
 impl Naming for Variant {
-    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
+    fn named<'a>(
+        &'a self,
+        scope: &Scope,
+        node: &[Integer],
+        beside: &[Integer],
+        found: &mut Vec<Named<'a>>,
+    ) {
         use crate::checking::Carrying;
+        let body = &[node, &[1]].concat();
         match self {
-            Self::Bare(name) if scope.carries(name) => found.push((None, name.clone(), vec![])),
+            Self::Bare(name) if scope.carries(name) => found.push(Named::Bare(name)),
             Self::Bare(_) => {}
-            Self::Typed(_, r) => r.named(scope, found),
-            Self::Struct(_, ps) => ps.named(scope, found),
-            Self::Enum(_, vs) => vs.named(scope, found),
+            Self::Typed(_, r) => r.named(scope, body, beside, found),
+            Self::Struct(_, ps) => ps.named(scope, body, &[], found),
+            Self::Enum(_, vs) => vs.named(scope, body, &[], found),
         }
     }
 }
 
 impl Naming for TypeDeclaration {
-    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
+    fn named<'a>(
+        &'a self,
+        scope: &Scope,
+        node: &[Integer],
+        beside: &[Integer],
+        found: &mut Vec<Named<'a>>,
+    ) {
+        let body = &[node, &[1]].concat();
         match self {
-            Self::Alias(_, r) => r.named(scope, found),
-            Self::Struct(_, ps) => ps.named(scope, found),
-            Self::Enum(_, vs) => vs.named(scope, found),
+            Self::Alias(_, r) => r.named(scope, body, beside, found),
+            Self::Struct(_, ps) => ps.named(scope, body, &[], found),
+            Self::Enum(_, vs) => vs.named(scope, body, &[], found),
             Self::OpenEnum(_, e) => {
                 if let Some(first) = e.variants.first() {
-                    first.named(scope, found);
+                    std::slice::from_ref(first).named(scope, body, &[], found);
                 }
             }
         }
@@ -557,6 +602,18 @@ impl Planning for [(&str, &File)] {
                 }
             }
         }
+        let mut through_handwritten = Vec::new();
+        let reference_paths = |path: &[Integer], headed: bool| {
+            let mut node = path.to_vec();
+            if headed {
+                node.pop();
+            }
+            let mut beside = node.clone();
+            if let Some(index) = beside.last_mut() {
+                *index += 1;
+            }
+            (node, beside)
+        };
         for n in 0..nodes.len() {
             let file = self[nodes[n].file].1;
             let identity = match &nodes[n].body {
@@ -579,14 +636,17 @@ impl Planning for [(&str, &File)] {
             match &nodes[n].body {
                 Body::Declared(declaration) => {
                     let mut names = Vec::new();
-                    declaration.named(&scope, &mut names);
+                    let (node, beside) = reference_paths(&own.path, true);
+                    declaration.named(&scope, &node, &beside, &mut names);
                     named.extend(names.into_iter().map(|name| (own.clone(), name)));
                 }
                 Body::Unit => {}
                 Body::Implied(variants, sites) => {
                     for (variant, path) in variants.iter().zip(sites) {
                         let mut names = Vec::new();
-                        variant.named(&scope, &mut names);
+                        let (node, beside) =
+                            reference_paths(path, !matches!(variant, Variant::Bare(_)));
+                        variant.named(&scope, &node, &beside, &mut names);
                         let site = Site {
                             path: path.clone(),
                             name: variant.title().clone(),
@@ -595,11 +655,12 @@ impl Planning for [(&str, &File)] {
                     }
                 }
             }
-            let mut children = Vec::new();
-            for (site, (source, name, arguments)) in named {
+            let resolve = |source: Option<&Source>,
+                           name: &Name,
+                           arguments: &[Reference]|
+             -> Result<Option<Child>, Refusal> {
                 // The arguments an applied head is given, as the namer's
-                // fields write them: a generic head bears its digest for any.
-                // Written only for a head that gives a digest.
+                // fields write them. Written only for a digest-bearing head.
                 let give = || {
                     (!arguments.is_empty()).then(|| {
                         let arguments = arguments
@@ -609,21 +670,17 @@ impl Planning for [(&str, &File)] {
                         quote! { < #( #arguments ),* > }
                     })
                 };
-                let imported = match source {
-                    Some(source) => Some((source, name)),
-                    None => match scope.resolve(&name) {
+                let (source, emitted) = match source {
+                    Some(source) => (source.clone(), name.clone()),
+                    None => match scope.resolve(name) {
                         Resolution::Type(_) => {
-                            if let Some(&m) = index.get(&(nodes[n].file, name.0.clone())) {
-                                children.push((Child::Node(m, None, give()), site.clone()));
-                            }
-                            None
+                            return Ok(index
+                                .get(&(nodes[n].file, name.0.clone()))
+                                .map(|&m| Child::Node(m, None, give())));
                         }
-                        Resolution::Imported(source, emitted) => Some((source, emitted)),
-                        _ => None,
+                        Resolution::Imported(source, emitted) => (source, emitted),
+                        _ => return Ok(None),
                     },
-                };
-                let Some((source, emitted)) = imported else {
-                    continue;
                 };
                 // A layer below signal bears no digest: the type's name, in
                 // its namer's print, stands for it.
@@ -632,7 +689,7 @@ impl Planning for [(&str, &File)] {
                         matches!(s.0.as_str(), "std" | "core" | "protos" | "datom_codec")
                     })
                 {
-                    continue;
+                    return Ok(None);
                 }
                 let given = give();
                 let module = source.module();
@@ -647,11 +704,10 @@ impl Planning for [(&str, &File)] {
                     // its digest by hand: reached as any type of another
                     // crate is, it does not build where it bears none.
                     let Some(m) = providers.next() else {
-                        children.push((
-                            Child::External(quote! { #module::#ident #given }),
-                            site.clone(),
-                        ));
-                        continue;
+                        return Ok(Some(Child::External {
+                            tokens: quote! { #module::#ident #given },
+                            handwritten: true,
+                        }));
                     };
                     if providers.any(|other| other != m) {
                         return Err(Refusal {
@@ -666,22 +722,91 @@ impl Planning for [(&str, &File)] {
                             ),
                         });
                     }
-                    children.push((Child::Node(m, Some(module), given), site.clone()));
+                    Ok(Some(Child::Node(m, Some(module), given)))
                 } else if let Some(&j) = source.sibling().and_then(|s| siblings.get(s)) {
-                    if let Some(&m) = index.get(&(j, emitted.0.clone())) {
-                        children.push((Child::Node(m, Some(module), given), site.clone()));
-                    }
+                    Ok(index
+                        .get(&(j, emitted.0.clone()))
+                        .map(|&m| Child::Node(m, Some(module), given)))
                 } else {
-                    children.push((
-                        Child::External(quote! { #module::#ident #given }),
-                        site.clone(),
-                    ));
+                    Ok(Some(Child::External {
+                        tokens: quote! { #module::#ident #given },
+                        // A named sibling not supplied here may yet be generated.
+                        handwritten: source.rooted(),
+                    }))
+                }
+            };
+            let mut children = Vec::new();
+            let mut pending: Vec<_> = named
+                .into_iter()
+                .rev()
+                .map(|(site, name)| (site, name, None::<Rc<Site>>))
+                .collect();
+            while let Some((site, named, mut hand)) = pending.pop() {
+                let (source, name, arguments, paths) = match named {
+                    Named::Bare(name) => (None, name, &[][..], None),
+                    Named::Reference(reference, node, beside) => (
+                        reference.source.as_ref(),
+                        &reference.name,
+                        reference.arguments.as_slice(),
+                        Some((node, beside)),
+                    ),
+                };
+                let child = resolve(source, name, arguments)?;
+                // Keep the existing digest walk. Separately record which
+                // visible dependency a handwritten head would enter.
+                if let Some(hand) = &hand {
+                    if let Some(Child::Node(target, _, _)) = &child {
+                        through_handwritten.push((n, *target, Rc::clone(hand)));
+                    } else if source.is_none()
+                        && scope.resolve(name) == Resolution::Intrinsic(Intrinsic::Itself)
+                    {
+                        through_handwritten.push((n, n, Rc::clone(hand)));
+                    }
+                }
+                if let Some((node, beside)) = paths
+                    && !arguments.is_empty()
+                {
+                    if hand.is_none()
+                        && matches!(
+                            child,
+                            Some(Child::External {
+                                handwritten: true,
+                                ..
+                            })
+                        )
+                    {
+                        hand = Some(Rc::new(Site {
+                            path: node,
+                            name: name.clone(),
+                        }));
+                    }
+                    let mut nested = Vec::new();
+                    arguments.named(&scope, &beside, &[], &mut nested);
+                    pending.extend(
+                        nested
+                            .into_iter()
+                            .rev()
+                            .map(|name| (site.clone(), name, hand.clone())),
+                    );
+                }
+                if let Some(child) = child {
+                    children.push((child, site));
                 }
             }
             nodes[n].children = children;
         }
 
         let group = nodes.components();
+        for (n, target, hand) in through_handwritten {
+            if group[n] == group[target] {
+                let mut path = vec![1];
+                path.extend_from_slice(&hand.path);
+                return Err(Refusal {
+                    module: nodes[n].file,
+                    error: Error::conceptual(path, Problem::Cycle(hand.name.0.clone())),
+                });
+            }
+        }
         // Types that reach each other stand in one file, where the cycle is
         // seen whole and closed: a group across two files is refused, at the
         // first type that names across, or at the variant of an implied enum
@@ -803,7 +928,9 @@ impl Expressing for [Node<'_>] {
         let mut children = Vec::with_capacity(self[n].children.len());
         for (child, _) in &self[n].children {
             children.push(match child {
-                Child::External(p) => quote! { <#p as ::signal::Contracted>::CONTRACT_DIGEST },
+                Child::External { tokens, .. } => {
+                    quote! { <#tokens as ::signal::Contracted>::CONTRACT_DIGEST }
+                }
                 Child::Node(m, reached, given) => {
                     let module = match reached {
                         Some(reached) => &Some(reached.clone()),
@@ -859,7 +986,7 @@ impl Components for [Node<'_>] {
                     .iter()
                     .filter_map(|(c, _)| match c {
                         Child::Node(m, _, _) => Some(*m),
-                        Child::External(_) => None,
+                        Child::External { .. } => None,
                     })
                     .collect()
             })

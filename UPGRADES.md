@@ -2,6 +2,17 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.6: a visible digest cycle through a handwritten head is refused
+
+An application such as `Kept<Chain>` in `Chain` is rejected before generation,
+at `Kept`. Cycles visible only to Rust are still left to Rust. Generated
+digests for admitted contracts are unchanged.
+
+A handwritten applied type includes its wire arguments' digests in its own
+digest, as the 52.0.5 fixture shows. The fixed-head guidance in 52.0.2 below is
+historical. The generator still takes in the arguments separately; removing
+that duplicate entry and updating Nexus's head together is a separate move.
+
 ## 52.0.5: nothing to upgrade
 
 The compiled digest fixture gives `Kept<C>` a digest of its Library declaration

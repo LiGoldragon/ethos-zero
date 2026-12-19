@@ -1,6 +1,6 @@
 use ethos_zero::{
-    Actualizing, Assembled, Assembling, DigestBinding, Error, File, Generating, Module, Nexus,
-    Potential, Printable, Problem, Source, Verifying,
+    Actualizing, Assembled, Assembling, DigestBinding, Error, File, Generating, Locating, Module,
+    Nexus, Potential, Printable, Problem, Source, Validating, Verifying,
 };
 
 fn file(source: &str) -> File {
@@ -284,6 +284,67 @@ fn types_that_reach_each_other_across_two_files_are_refused_when_read_together()
     ])
     .assemble()
     .expect("imports both ways without a cycle of types assemble");
+}
+
+#[test]
+fn a_cycle_through_a_handwritten_application_is_refused_at_that_reference() {
+    for (text, head, token) in [
+        (
+            "Library [ :crate:handwritten:[ Kept ] ] [ Chain.{ Option<Kept<Chain>> Tally } Tally.Integer ]",
+            "Kept",
+            "Kept<",
+        ),
+        (
+            "Library [ :external:[ Wrapped.Kept ] ] [ A.{ Option<Wrapped<B>> } B.{ ⟦ A ⟧ } ]",
+            "Wrapped",
+            "Wrapped<",
+        ),
+        (
+            "Signal [ :crate:handwritten:[ Kept ] ] [ First.Result<String String> Ask.⟦ Kept<Input> ⟧ ] [ FirstDone Told ]",
+            "Kept",
+            "Kept<",
+        ),
+        (
+            "Library [] [ A.{ Option<:external:Kept<Self>> } ]",
+            "Kept",
+            ":external:Kept<",
+        ),
+    ] {
+        let potential = Potential::<File>::from(text);
+        let file = file(text);
+        let error = file
+            .generate()
+            .expect_err("a handwritten head enters its argument");
+        assert_eq!(file.validate().unwrap_err(), error, "{text}");
+        let location = potential.locate(&error);
+        let Error::Conceptual(conceptual) = error else {
+            panic!("expected a conceptual refusal");
+        };
+        assert_eq!(conceptual.problem, Problem::Cycle(head.to_owned()));
+        assert_eq!(
+            (location.line.0, location.column.0),
+            (
+                1,
+                text[..text.find(token).unwrap()].chars().count() as i64 + 1
+            ),
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn ordinary_recursion_does_not_taint_an_unrelated_handwritten_application() {
+    let rust = generated(
+        "Library [ :crate:handwritten:[ Kept ] ] [ A.{ Kept<Leaf> Option<A> } Leaf.Integer ]",
+    );
+    let digest = borne(&rust, "A");
+    in_order(
+        &digest,
+        &[
+            reference("crate::handwritten::Kept<Leaf>"),
+            reference("Leaf"),
+        ],
+    );
 }
 
 #[test]

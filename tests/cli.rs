@@ -319,6 +319,52 @@ fn check_reads_the_sibling_a_file_imports_from_beside_it() {
 }
 
 #[test]
+fn a_handwritten_digest_cycle_is_located_in_a_root_or_its_discovered_sibling() {
+    let directory = "handwritten-cycle".scratch();
+    let chain = directory.write_source(
+        "chain",
+        "Library\n[ :crate:handwritten:[ Kept ] ]\n[ Chain.{ Option<Kept<Chain>> Tally } Tally.Integer ]\n",
+    );
+    let root = directory.write_source("library", "Library\n[ chain:[ Chain ] ]\n[ Root.Chain ]\n");
+    let unwritten = format!("{directory}/unwritten");
+    let expected =
+        format!("Rejected.{{ {chain} {{ 3 18 }} Conceptual.{{ [ 1 1 0 1 1 0 ] Cycle.Kept }} }}\n");
+    for request in [
+        check(&chain),
+        check(&root),
+        format!("Verify.[ {} {} ]", opaque(&root), opaque(&chain)),
+        generate(&root, &unwritten),
+    ] {
+        assert_eq!(
+            [request.as_str()].invoke(),
+            (false, expected.clone()),
+            "{request}"
+        );
+    }
+    assert!(!std::path::Path::new(&unwritten).exists());
+}
+
+#[test]
+fn generate_crate_does_not_check_an_explicit_provider_as_handwritten() {
+    let directory = "handwritten-provider".scratch();
+    // The imported head's Rust arity is not checked here. With a binding,
+    // it is a generated provider, not a handwritten head.
+    let provider = directory.write_source("provider", "Library [] [ Kept.String ]");
+    let consumer = directory.write_source(
+        "consumer",
+        "Library [ :crate:[ Kept ] ] [ A.{ Option<Kept<A>> } ]",
+    );
+    let ordinary = generate_all(&[&provider, &consumer], &directory);
+    let (success, out) = [ordinary.as_str()].invoke();
+    assert!(!success && out.contains("Cycle.Kept"), "{out}");
+    let bound = format!(
+        "GenerateCrate.{{ {{ [ «{provider}» «{consumer}» ] «{directory}» }} [ {{ provider «:crate» }} ] }}"
+    );
+    let (success, out) = [bound.as_str()].invoke();
+    assert!(success && !out.contains("Kept"), "{out}");
+}
+
+#[test]
 fn check_refuses_a_sibling_not_beside_the_file() {
     let directory = "missing-sibling".scratch();
     let library = directory.write_source(

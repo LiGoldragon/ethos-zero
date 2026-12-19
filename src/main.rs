@@ -50,13 +50,14 @@ trait Erroring<T> {
 }
 /// An ethos source file read for structure: its text, kept to situate an error in it.
 type Read = (EthosPotential<File>, File);
+type LocatedSource = (String, EthosPotential<File>);
 /// The trait whose capability reads an ethos source file into its checked-for-structure File.
 trait Sourcing {
     fn source(&self) -> Result<Read, Response>;
 }
 /// The trait whose capability reads the root files of a Nexus, together.
 trait Gathering {
-    fn gather(&self) -> Result<(Nexus, Vec<EthosPotential<File>>), Response>;
+    fn gather(&self) -> Result<(Nexus, Vec<LocatedSource>), Response>;
 }
 /// The trait whose capability turns an error in a read source into a located rejection.
 trait Rejecting {
@@ -64,7 +65,7 @@ trait Rejecting {
 }
 /// The trait whose capability turns a Nexus's refusal into a rejection of the file it lies in.
 trait Refusing {
-    fn refuse(&self, sources: &[String], texts: &[EthosPotential<File>]) -> Response;
+    fn refuse(&self, sources: &[LocatedSource]) -> Response;
 }
 /// The trait whose capability checks a Nexus whole, finding each sibling a
 /// root names that the set does not hold from the file that imports it: the
@@ -72,11 +73,11 @@ trait Refusing {
 /// sought where the check finds it unknown, and the check is made again with
 /// it; one that is not there is refused as unknown.
 trait Besiding {
-    fn verified(
+    fn with_beside<T>(
         &mut self,
-        sources: &[String],
-        texts: &[EthosPotential<File>],
-    ) -> Result<(), Response>;
+        sources: &mut Vec<LocatedSource>,
+        read: impl Fn(&Self) -> Result<T, Refusal>,
+    ) -> Result<T, Response>;
 }
 
 impl<Datom: Datomizable> Texting for Datom {
@@ -131,7 +132,7 @@ impl Sourcing for String {
 }
 
 impl Gathering for [String] {
-    fn gather(&self) -> Result<(Nexus, Vec<EthosPotential<File>>), Response> {
+    fn gather(&self) -> Result<(Nexus, Vec<LocatedSource>), Response> {
         let mut modules = Vec::with_capacity(self.len());
         let mut texts = Vec::with_capacity(self.len());
         for source in self {
@@ -142,7 +143,7 @@ impl Gathering for [String] {
                 .to_string_lossy()
                 .into_owned();
             modules.push(Module { stem, file });
-            texts.push(potential);
+            texts.push((source.clone(), potential));
         }
         Ok((
             Nexus {
@@ -155,20 +156,22 @@ impl Gathering for [String] {
 }
 
 impl Refusing for Refusal {
-    fn refuse(&self, sources: &[String], texts: &[EthosPotential<File>]) -> Response {
-        sources[self.module].reject(&texts[self.module], self.error.clone())
+    fn refuse(&self, sources: &[LocatedSource]) -> Response {
+        let (path, text) = &sources[self.module];
+        path.reject(text, self.error.clone())
     }
 }
 
 impl Besiding for Nexus {
-    fn verified(
+    fn with_beside<T>(
         &mut self,
-        sources: &[String],
-        texts: &[EthosPotential<File>],
-    ) -> Result<(), Response> {
+        sources: &mut Vec<LocatedSource>,
+        read: impl Fn(&Self) -> Result<T, Refusal>,
+    ) -> Result<T, Response> {
         loop {
-            let Err(refusal) = self.verify() else {
-                return Ok(());
+            let refusal = match read(self) {
+                Ok(value) => return Ok(value),
+                Err(refusal) => refusal,
             };
             if let ethos_zero::Error::Conceptual(data) = &refusal.error
                 && let Problem::UnknownNamespace(stem) = &data.problem
@@ -177,18 +180,20 @@ impl Besiding for Nexus {
                 for module in &self.beside {
                     read |= &module.stem == stem;
                 }
-                let path =
-                    FilePath::new(&sources[refusal.module]).with_file_name(format!("{stem}.ethos"));
+                let path = FilePath::new(&sources[refusal.module].0)
+                    .with_file_name(format!("{stem}.ethos"));
                 if !read && path.is_file() {
-                    let (_, file) = path.to_string_lossy().into_owned().source()?;
+                    let path = path.to_string_lossy().into_owned();
+                    let (text, file) = path.source()?;
                     self.beside.push(Module {
                         stem: stem.clone(),
                         file,
                     });
+                    sources.push((path, text));
                     continue;
                 }
             }
-            return Err(refusal.refuse(sources, texts));
+            return Err(refusal.refuse(sources));
         }
     }
 }
@@ -236,16 +241,13 @@ impl GenerationServing for Generation {
     fn serve_with(&mut self, bindings: &[CoreDigestBinding]) -> Response {
         let sources = &self.string_vector;
         let directory = &self.string;
-        let (mut nexus, texts) = match sources.gather() {
+        let (mut nexus, mut texts) = match sources.gather() {
             Ok(read) => read,
             Err(response) => return response,
         };
-        if let Err(response) = nexus.verified(sources, &texts) {
-            return response;
-        }
-        let assembled = match nexus.assemble_in(bindings) {
+        let assembled = match nexus.with_beside(&mut texts, |nexus| nexus.assemble_in(bindings)) {
             Ok(assembled) => assembled,
-            Err(refusal) => return refusal.refuse(sources, &texts),
+            Err(response) => return response,
         };
         if let Err(error) = std::fs::create_dir_all(directory) {
             return Response::Unwritable(Unwritable_Data {
@@ -282,11 +284,11 @@ impl GenerationServing for Generation {
 impl Serving for String {
     fn serve(&mut self) -> Response {
         let sources = std::slice::from_ref(self);
-        let (mut nexus, texts) = match sources.gather() {
+        let (mut nexus, mut texts) = match sources.gather() {
             Ok(read) => read,
             Err(response) => return response,
         };
-        match nexus.verified(sources, &texts) {
+        match nexus.with_beside(&mut texts, Nexus::verify) {
             Ok(()) => Response::Checked(vec![self.clone()]),
             Err(response) => response,
         }
@@ -296,11 +298,11 @@ impl Serving for String {
 impl Serving for Vec<String> {
     fn serve(&mut self) -> Response {
         let sources = &self[..];
-        let (mut nexus, texts) = match sources.gather() {
+        let (mut nexus, mut texts) = match sources.gather() {
             Ok(read) => read,
             Err(response) => return response,
         };
-        match nexus.verified(sources, &texts) {
+        match nexus.with_beside(&mut texts, Nexus::verify) {
             Ok(()) => Response::Verified(self.clone()),
             Err(response) => response,
         }

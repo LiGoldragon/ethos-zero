@@ -2691,11 +2691,17 @@ impl Neighbouring for File {
 
 impl Validating for File {
     fn validate(&self) -> Result<(), Error> {
+        use crate::digest::Planning;
         self.check(&Scope {
             file: self,
             identity: None,
             associated: &[],
             siblings: None,
-        })
+        })?;
+        [("", self)]
+            .as_slice()
+            .plan(&[])
+            .map_err(|refusal| refusal.error)?;
+        Ok(())
     }
 }

@@ -22,7 +22,8 @@ use proc_macro2::{Ident, Span, TokenStream};
 use quote::quote;
 
 use crate::checking::{
-    ADDED, Carrying, Chaining, Declaring, Inlining, NamingCarried, Streaming, Titled, Uniting,
+    ADDED, Carrying, Chaining, Checkable, Declaring, Inlining, NamingCarried, Streaming, Titled,
+    Uniting,
 };
 use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
@@ -2059,13 +2060,13 @@ pub(crate) trait Projecting {
 
 impl Projecting for File {
     fn project(&self, digest: Vec<TokenStream>) -> Result<String, crate::Error> {
-        crate::Validating::validate(self)?;
         let scope = Scope {
             file: self,
             identity: None,
             associated: &[],
             siblings: None,
         };
+        self.check(&scope)?;
         let mut items = self.items(&scope);
         items.extend(digest);
         Ok(items.render())

@@ -1359,8 +1359,20 @@ impl Stripping for Nexus {
 // Verifying and assembling
 // ---------------------------------------------------------------------------
 
-impl Verifying for Nexus {
-    fn verify(&self) -> Result<(), Refusal> {
+/// Check the roots and plan their authored digests with the same providers
+/// assembly will use.
+trait PlanningNexus {
+    fn plans(
+        &self,
+        bindings: &[crate::DigestBinding],
+    ) -> Result<Vec<crate::digest::DigestPlan>, Refusal>;
+}
+
+impl PlanningNexus for Nexus {
+    fn plans(
+        &self,
+        bindings: &[crate::DigestBinding],
+    ) -> Result<Vec<crate::digest::DigestPlan>, Refusal> {
         let mut processes: Option<usize> = None;
         for (index, module) in self.modules.iter().enumerate() {
             for earlier in &self.modules[..index] {
@@ -1397,22 +1409,20 @@ impl Verifying for Nexus {
             .chain(&self.beside)
             .map(|m| (m.stem.as_str(), &m.file))
             .collect();
-        files.as_slice().plan(&[])?;
-        Ok(())
+        files.as_slice().plan(bindings)
+    }
+}
+
+impl Verifying for Nexus {
+    fn verify(&self) -> Result<(), Refusal> {
+        self.plans(&[]).map(|_| ())
     }
 }
 
 impl Assembling for Nexus {
     fn assemble_in(&self, bindings: &[crate::DigestBinding]) -> Result<Vec<Assembled>, Refusal> {
-        use crate::digest::{DigestItems, Planning};
-        self.verify()?;
-        let files: Vec<_> = self
-            .modules
-            .iter()
-            .chain(&self.beside)
-            .map(|m| (m.stem.as_str(), &m.file))
-            .collect();
-        let plans = files.as_slice().plan(bindings)?;
+        use crate::digest::DigestItems;
+        let plans = self.plans(bindings)?;
 
         let mut assembled = Vec::with_capacity(self.modules.len());
         for (index, module) in self.modules.iter().enumerate() {
