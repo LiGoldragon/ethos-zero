@@ -13,6 +13,7 @@
 use std::collections::BTreeMap;
 use std::hash::Hasher;
 
+use datom_codec::Integer;
 use proc_macro2::TokenStream;
 use quote::quote;
 
@@ -271,6 +272,8 @@ enum Body<'a> {
 /// One type that bears a digest, in the file that declares it.
 struct Node<'a> {
     file: usize,
+    /// Where it is declared in its file: the path of its name.
+    path: Vec<Integer>,
     name: Name,
     body: Body<'a>,
     /// The digest of its declaration as it prints.
@@ -455,22 +458,25 @@ impl Planning for [(&str, &File)] {
             if !file.digested() {
                 continue;
             }
-            let mut declared: Vec<(Name, Body)> = Vec::new();
+            let mut declared: Vec<(Name, Body, Vec<Integer>)> = Vec::new();
             for placed in file.declarations() {
+                let mut path = placed.path;
+                path.push(0);
                 declared.push((
                     placed.declaration.identity().name.clone(),
                     Body::Declared(placed.declaration),
+                    path,
                 ));
             }
             for unit in file.units() {
-                declared.push((unit.name, Body::Unit));
+                declared.push((unit.name, Body::Unit, unit.path));
             }
             for implied in file.implied_enums() {
                 if !implied.variants.is_empty() {
-                    declared.push((implied.name, Body::Implied(implied.variants)));
+                    declared.push((implied.name, Body::Implied(implied.variants), vec![]));
                 }
             }
-            for (name, body) in declared {
+            for (name, body, path) in declared {
                 let printed = match &body {
                     Body::Declared(declaration) => declaration.printed(),
                     Body::Unit => {
@@ -487,6 +493,7 @@ impl Planning for [(&str, &File)] {
                 index.insert((i, name.0.clone()), nodes.len());
                 nodes.push(Node {
                     file: i,
+                    path,
                     name,
                     body,
                     own: printed.digest(),
@@ -598,6 +605,25 @@ impl Planning for [(&str, &File)] {
         }
 
         let group = nodes.components();
+        // Types that reach each other stand in one file, where the cycle is
+        // seen whole and closed: a group across two files is refused, at the
+        // first type that names across.
+        for (n, node) in nodes.iter().enumerate() {
+            for child in &node.children {
+                if let Child::Node(m, _) = child
+                    && nodes[*m].file != node.file
+                    && group[*m] == group[n]
+                {
+                    return Err(Refusal {
+                        module: node.file,
+                        error: Error::conceptual(
+                            node.path.clone(),
+                            Problem::Cycle(node.name.0.clone()),
+                        ),
+                    });
+                }
+            }
+        }
         let mut items: Vec<Vec<TokenStream>> = vec![Vec::new(); self.len()];
         for (n, node) in nodes.iter().enumerate() {
             let file = self[node.file].1;

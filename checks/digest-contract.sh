@@ -27,7 +27,8 @@ done
 
 # Compile the same pair of mutually naming types twice. The second generation
 # changes only Beta's declaration; Marker, which neither names, stays. The
-# pair shares a file, as a by-value cycle across files does not yet archive.
+# pair shares a file: types that reach each other stand in one file, and
+# across two files they are refused when read together (ethos-cycle 0.1.0).
 for peer in baseline_cycle revision_cycle; do
   modules="$out/src/$peer"
   mkdir -p "$modules"

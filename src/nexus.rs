@@ -1387,6 +1387,16 @@ impl Verifying for Nexus {
         if let Some(process) = processes {
             self.describe(process)?;
         }
+        // Read together, types that reach each other across two files are
+        // refused: the digest plan sees every type the files declare.
+        use crate::digest::Planning;
+        let files: Vec<_> = self
+            .modules
+            .iter()
+            .chain(&self.beside)
+            .map(|m| (m.stem.as_str(), &m.file))
+            .collect();
+        files.as_slice().plan(&[])?;
         Ok(())
     }
 }

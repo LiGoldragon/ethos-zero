@@ -533,7 +533,14 @@ reaches the owner by value; in `Twin.{ Twig Twig }  Twig.[ Tip  Grow.Twin ]`
 only `Grow` is boxed. Every position that reaches its owner by
 any path, `Vector` included, carries `#[rkyv(omit_bounds)]`, and its type
 states the serializer, deserializer and validator bounds once, so a
-recursive contract archives and restores. The generated Rust writes
+recursive contract archives and restores. Boxing is decided one file at a
+time, so types that reach each other stand in one file, where the cycle is
+seen whole and closed: read together, by Generate or Verify, two files whose
+types reach each other are refused as `Cycle.<name>` at the first type that
+names across (`alpha.ethos` holding `A.{ Option<B> }` with `B` from
+`beta.ethos` holding `B.{ ⟦ A ⟧ }` is `Conceptual.{ [ 1 0 0 ] Cycle.A }` in
+`alpha.ethos`). Two files may still import from each other where no cycle of
+types runs between them. The generated Rust writes
 every standard name by its core or alloc path, `alloc::string::String`,
 `alloc::vec::Vec`, `core::option::Option`, `core::result::Result` and
 `alloc::boxed::Box`, so a declaration cannot capture those names and the

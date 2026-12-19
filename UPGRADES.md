@@ -2,6 +2,16 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 48.0.0: types that reach each other across two files are refused
+
+Read together, by Generate, GenerateCrate or Verify, two files whose types
+reach each other (`A.{ Option<B> }` in one, `B.{ ⟦ A ⟧ }` in the other) are
+refused as `Conceptual.{ <path> Cycle.<name> }`, at the first type that names
+across (ethos-cycle 0.1.0). Before, they generated and overflowed rkyv's
+bounds at compile time. Move the types of such a cycle into one file. Two
+files that import from each other with no cycle of types between them are
+still read.
+
 ## 47.0.0: a type of a layer below Signal bears no digest
 
 A type imported rooted from `:protos:` or `:datom_codec:` is no longer reached

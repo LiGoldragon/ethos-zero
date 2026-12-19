@@ -1,6 +1,6 @@
 use ethos_zero::{
-    Actualizing, Assembled, Assembling, DigestBinding, File, Generating, Module, Nexus, Potential,
-    Printable, Source,
+    Actualizing, Assembled, Assembling, DigestBinding, Error, File, Generating, Module, Nexus,
+    Potential, Printable, Problem, Source, Verifying,
 };
 
 fn file(source: &str) -> File {
@@ -201,28 +201,38 @@ fn a_type_brought_in_from_a_sibling_bears_its_own_digest() {
 }
 
 #[test]
-fn two_files_whose_types_name_each_other_enter_each_other_in_any_order() {
+fn types_that_reach_each_other_across_two_files_are_refused_when_read_together() {
     let alpha = "Library [ beta:[ B ] ] [ A.{ Option<B> } ]";
     let beta = "Library [ alpha:[ A ] ] [ B.{ ⟦ A ⟧ } ]";
-    let forward = nexus(&[("alpha", alpha), ("beta", beta)])
-        .assemble()
-        .expect("the files assemble");
-    let reversed = nexus(&[("beta", beta), ("alpha", alpha)])
-        .assemble()
-        .expect("the files assemble");
-    for stem in ["alpha", "beta"] {
-        assert_eq!(assembled(&forward, stem), assembled(&reversed, stem));
+    for (order, first) in [
+        ([("alpha", alpha), ("beta", beta)], "A"),
+        ([("beta", beta), ("alpha", alpha)], "B"),
+    ] {
+        let refusal = match nexus(&order).assemble() {
+            Ok(_) => panic!("a cycle across two files assembles"),
+            Err(refusal) => refusal,
+        };
+        assert_eq!(refusal.module, 0);
+        let Error::Conceptual(conceptual) = refusal.error else {
+            panic!("a conceptual refusal");
+        };
+        assert_eq!(conceptual.problem, Problem::Cycle(first.to_owned()));
+        assert_eq!(conceptual.integer_vector, vec![1, 0, 0]);
+        // Verify, which writes nothing, reads them together and refuses too.
+        assert!(nexus(&order).verify().is_err());
     }
-    let a = borne(&assembled(&forward, "alpha").rust, "A");
-    assert!(!a.contains("super::beta::B"), "{a}");
-    // Changing B changes A.
-    let changed = nexus(&[
-        ("alpha", alpha),
-        ("beta", "Library [ alpha:[ A ] ] [ B.{ ⟦ A ⟧ Integer } ]"),
+    // In one file, the cycle is seen whole and closed.
+    let one = "Library [] [ A.{ Option<B> } B.{ ⟦ A ⟧ } ]";
+    nexus(&[("alpha", one)])
+        .assemble()
+        .expect("a cycle in one file assembles");
+    // Two files that import each other without a cycle of types are read.
+    nexus(&[
+        ("alpha", "Library [ beta:[ B ] ] [ A.{ B } C.Integer ]"),
+        ("beta", "Library [ alpha:[ C ] ] [ B.{ C } ]"),
     ])
     .assemble()
-    .unwrap();
-    assert_ne!(borne(&assembled(&changed, "alpha").rust, "A"), a);
+    .expect("imports both ways without a cycle of types assemble");
 }
 
 #[test]
