@@ -35,8 +35,8 @@ Library
   Generation.{ ⟦ String ⟧ String }
   GenerationCrate.{ Generation ⟦ DigestBinding ⟧ }
   DigestBinding.{ String String }
-  OmittedImport.{ String String String }
-  Generated_Data.{ ⟦ String ⟧ ⟦ OmittedImport ⟧ }
+  Handwritten.{ String String String }
+  Generated_Data.{ ⟦ String ⟧ ⟦ Handwritten ⟧ }
   InputLimits.{ RequestNodes ReaderNodes MaximumDepth }
   RequestNodes.Integer
   ReaderNodes.Integer

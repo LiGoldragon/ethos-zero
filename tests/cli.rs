@@ -185,7 +185,7 @@ fn generate_crate_rejects_a_malformed_digest_inventory() {
 }
 
 #[test]
-fn both_generation_operations_return_the_source_and_the_omitted_names() {
+fn both_generation_operations_return_the_source_and_the_handwritten_names() {
     let directory = "reported-generation".scratch();
     std::fs::create_dir_all(&directory).unwrap();
     let root = format!("{directory}/root.ethos");

@@ -250,6 +250,25 @@ fn types_that_reach_each_other_across_two_files_are_refused_when_read_together()
         // Verify, which writes nothing, reads them together and refuses too.
         assert!(nexus(&order).verify().is_err());
     }
+    // A cycle through a Signal's implied Input is refused at the input that
+    // names across, by its own name, not at the file's head.
+    let signal = "Signal [ beta:[ Beta ] ] [ Ask.Beta ] [ Told ]";
+    let beta = "Library [ signal:[ Input ] ] [ Beta.{ Option<Input> } ]";
+    for (order, first) in [
+        ([("signal", signal), ("beta", beta)], "Ask"),
+        ([("beta", beta), ("signal", signal)], "Beta"),
+    ] {
+        let refusal = match nexus(&order).assemble() {
+            Ok(_) => panic!("a cycle through Input across two files assembles"),
+            Err(refusal) => refusal,
+        };
+        assert_eq!(refusal.module, 0);
+        let Error::Conceptual(conceptual) = refusal.error else {
+            panic!("a conceptual refusal");
+        };
+        assert_eq!(conceptual.problem, Problem::Cycle(first.to_owned()));
+        assert_eq!(conceptual.integer_vector, vec![1, 0, 0]);
+    }
     // In one file, the cycle is seen whole and closed.
     let one = "Library [] [ A.{ Option<B> } B.{ ⟦ A ⟧ } ]";
     nexus(&[("alpha", one)])
@@ -280,13 +299,13 @@ fn handwritten_names_are_listed_once_each_and_bear_their_digest_by_hand() {
     .assemble()
     .expect("missing Ethos declarations are reports, not refusals");
     let consumer = assembled(&roots, "consumer");
-    let omissions: Vec<(&str, &str)> = consumer
-        .omitted
+    let handwritten: Vec<(&str, &str)> = consumer
+        .handwritten
         .iter()
         .map(|item| (item.namespace.as_str(), item.name.as_str()))
         .collect();
     assert_eq!(
-        omissions,
+        handwritten,
         [
             (":crate:placement", "Missing"),
             (":crate:placement:deeper", "Absent"),
@@ -313,7 +332,7 @@ fn hyphenated_payload_stems_supply_their_rust_namespaces() {
     ]);
     let modules = files.assemble().unwrap();
     let call = assembled(&modules, "public-call");
-    assert!(call.omitted.is_empty());
+    assert!(call.handwritten.is_empty());
     assert!(
         borne(&call.rust, "Call").contains(&reference("crate::public_payload::Output")),
         "{}",
@@ -326,7 +345,7 @@ fn hyphenated_payload_stems_supply_their_rust_namespaces() {
             namespace: source(":crate:public_payload"),
         }])
         .unwrap();
-    assert!(assembled(&rebound, "public-call").omitted.is_empty());
+    assert!(assembled(&rebound, "public-call").handwritten.is_empty());
 }
 
 #[test]
@@ -349,9 +368,9 @@ fn a_crate_named_anatomy_can_supply_the_crate_root() {
     .expect("the crate root is backed by its crate-named anatomy");
     let kinds = assembled(&roots, "protos-kinds");
     assert!(borne(&kinds.rust, "Bounded").contains(&reference("crate::Protos")));
-    assert_eq!(kinds.omitted.len(), 1);
-    assert_eq!(kinds.omitted[0].namespace, ":crate");
-    assert_eq!(kinds.omitted[0].name, "Handwritten");
+    assert_eq!(kinds.handwritten.len(), 1);
+    assert_eq!(kinds.handwritten[0].namespace, ":crate");
+    assert_eq!(kinds.handwritten[0].name, "Handwritten");
 }
 
 #[test]

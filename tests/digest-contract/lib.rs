@@ -29,7 +29,7 @@ cycle_peer!(baseline_cycle);
 cycle_peer!(revision_cycle);
 
 // A hand-written type no Ethos file declares: the generated Beta carries it,
-// reported as an omission, and it bears its digest by hand, which Beta's
+// reported as Handwritten, and it bears its digest by hand, which Beta's
 // digest takes in. Without this impl the crate does not build.
 pub mod handwritten {
     #[derive(

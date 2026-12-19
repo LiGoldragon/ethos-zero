@@ -78,8 +78,9 @@ pub struct Assembled {
     pub stem: String,
     /// The module's Rust text.
     pub rust: String,
-    /// Local names with no Ethos digest, in first authored order.
-    pub omitted: Vec<crate::OmittedImport>,
+    /// Local names written by hand, which bear their digests by hand, in
+    /// first authored order.
+    pub handwritten: Vec<crate::Handwritten>,
 }
 
 /// The trait whose capability checks a Nexus whole: each root, then the roots among one another.
@@ -1453,7 +1454,7 @@ impl Assembling for Nexus {
             assembled.push(Assembled {
                 stem: module.stem.clone(),
                 rust,
-                omitted: plans[index].omitted.clone(),
+                handwritten: plans[index].handwritten.clone(),
             });
         }
         Ok(assembled)

@@ -2,6 +2,25 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.0: a bare emission named for a built-in is refused; `OmittedImport` is `Handwritten`
+
+- A bare emission named for a built-in type, `Emission [] [ Integer ]
+  [ Counted ]`, is refused as `Conceptual.{ [ 1 1 0 ] Import.Integer }`, as
+  one named for a type brought in is (ethos-emission 0.5.0). It generated
+  `Emission::Integer(i64)` and `impl Emitted for i64`; give it a head of its
+  own, `Count.Integer`, which generates `pub struct Count(pub i64)` bearing
+  `Emitted`, and rename its datom head.
+- The Rust names of the hand-written list change: `OmittedImport` is
+  `Handwritten`, and the `omitted` field of `Generated` and of an assembled
+  `Module` is `handwritten`. In the CLI contract, `OmittedImport` is
+  `Handwritten` and `Generated_Data`'s second field is `handwritten_vector`;
+  its datom text is unchanged. A name in the list is a type written by hand,
+  which bears its `Contracted` by hand, as since 51.0.0.
+- A type cycle across two files that runs through a Signal's implied `Input`
+  or `Output`, or an Emission's, is refused at the variant that names across,
+  `Cycle.Ask` at `[ 1 0 0 ]`, where it was refused at the file's head as
+  `Cycle.Input` at `[]`.
+
 ## 51.0.0: every type bears its own digest; the greeting is borne apart
 
 ethos-digest 0.3.0, on Signal 17.0.0 (signal 2289bed), which splits the

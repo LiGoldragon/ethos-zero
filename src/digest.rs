@@ -19,7 +19,7 @@ use datom_codec::Integer;
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::checking::{Identified, Uniting};
+use crate::checking::{Identified, Titled, Uniting};
 use crate::generation::{Parametrizing, Tokening};
 use crate::nexus::{Importing, Providing};
 use crate::sectioning::{Hoisting, Sectioning};
@@ -194,10 +194,11 @@ pub struct DigestBinding {
     pub namespace: Source,
 }
 
-/// A literal rooted local name no Ethos file of the generation declares, so
-/// no digest of it exists: its name alone stands in the digest.
+/// A literal rooted local name no Ethos file of the generation declares: a
+/// type written by hand. It bears its digest by hand, so the generated code
+/// needs its `::signal::Contracted` impl to build.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OmittedImport {
+pub struct Handwritten {
     /// Authored namespace, e.g. `:crate:placement`.
     pub namespace: String,
     /// Original name in the source namespace, before any alias.
@@ -268,7 +269,7 @@ impl AuthoredEdges for File {
 enum Body<'a> {
     Declared(&'a TypeDeclaration),
     Unit,
-    Implied(Vec<Variant>),
+    Implied(Vec<Variant>, Vec<Vec<Integer>>),
 }
 
 /// One type that bears a digest, in the file that declares it.
@@ -280,11 +281,20 @@ struct Node<'a> {
     body: Body<'a>,
     /// The digest of its declaration as it prints.
     own: i64,
-    /// The types it names, in the order written.
-    children: Vec<Child>,
+    /// The types it names, in the order written, each with where it is
+    /// named from.
+    children: Vec<(Child, Site)>,
     /// Whether it is a Signal's `Input`, which bears the Signal's greeting
     /// apart from its own digest.
     input: bool,
+}
+
+/// Where a type is named from in its file: the path of the name that names
+/// it, and that name.
+#[derive(Clone)]
+struct Site {
+    path: Vec<Integer>,
+    name: Name,
 }
 
 /// A type a declaration names: one of the generation, reached by the module
@@ -298,7 +308,7 @@ enum Child {
 
 pub(crate) struct DigestPlan {
     items: Vec<TokenStream>,
-    pub(crate) omitted: Vec<OmittedImport>,
+    pub(crate) handwritten: Vec<Handwritten>,
 }
 
 pub(crate) trait Planning {
@@ -476,7 +486,11 @@ impl Planning for [(&str, &File)] {
             }
             for implied in file.implied_enums() {
                 if !implied.variants.is_empty() {
-                    declared.push((implied.name, Body::Implied(implied.variants), vec![]));
+                    declared.push((
+                        implied.name,
+                        Body::Implied(implied.variants, implied.sites),
+                        vec![],
+                    ));
                 }
             }
             for (name, body, path) in declared {
@@ -485,13 +499,13 @@ impl Planning for [(&str, &File)] {
                     Body::Unit => {
                         TypeDeclaration::Struct(Identity::unparametrized(&name), vec![]).printed()
                     }
-                    Body::Implied(variants) => {
+                    Body::Implied(variants, _) => {
                         TypeDeclaration::Enum(Identity::unparametrized(&name), variants.clone())
                             .printed()
                     }
                 };
                 let input = matches!(file, File::Signal(_))
-                    && matches!(body, Body::Implied(_))
+                    && matches!(body, Body::Implied(..))
                     && name.0 == "Input";
                 index.insert((i, name.0.clone()), nodes.len());
                 nodes.push(Node {
@@ -507,7 +521,7 @@ impl Planning for [(&str, &File)] {
         }
 
         // What each type names, and the local names no file declares.
-        let mut omitted: Vec<Vec<OmittedImport>> = vec![Vec::new(); self.len()];
+        let mut handwritten: Vec<Vec<Handwritten>> = vec![Vec::new(); self.len()];
         for (i, &(_, file)) in self.iter().enumerate() {
             for (source, name) in file.uses() {
                 let Some(name) = name else { continue };
@@ -519,12 +533,12 @@ impl Planning for [(&str, &File)] {
                     .into_iter()
                     .flatten()
                     .any(|j| self[*j].1.provides(name));
-                let missing = OmittedImport {
+                let missing = Handwritten {
                     namespace: source.spelling(),
                     name: name.as_ref().into(),
                 };
-                if !provided && !omitted[i].contains(&missing) {
-                    omitted[i].push(missing);
+                if !provided && !handwritten[i].contains(&missing) {
+                    handwritten[i].push(missing);
                 }
             }
         }
@@ -532,7 +546,7 @@ impl Planning for [(&str, &File)] {
             let file = self[nodes[n].file].1;
             let identity = match &nodes[n].body {
                 Body::Declared(declaration) => Some(declaration.identity()),
-                Body::Unit | Body::Implied(_) => None,
+                Body::Unit | Body::Implied(..) => None,
             };
             let scope = Scope {
                 file,
@@ -540,20 +554,40 @@ impl Planning for [(&str, &File)] {
                 associated: &[],
                 siblings: None,
             };
+            // Where each name is named from: a declaration, from its own
+            // name; an implied enum, from the variant that names it.
+            let own = Site {
+                path: nodes[n].path.clone(),
+                name: nodes[n].name.clone(),
+            };
             let mut named = Vec::new();
             match &nodes[n].body {
-                Body::Declared(declaration) => declaration.named(&scope, &mut named),
+                Body::Declared(declaration) => {
+                    let mut names = Vec::new();
+                    declaration.named(&scope, &mut names);
+                    named.extend(names.into_iter().map(|name| (own.clone(), name)));
+                }
                 Body::Unit => {}
-                Body::Implied(variants) => variants.named(&scope, &mut named),
+                Body::Implied(variants, sites) => {
+                    for (variant, path) in variants.iter().zip(sites) {
+                        let mut names = Vec::new();
+                        variant.named(&scope, &mut names);
+                        let site = Site {
+                            path: path.clone(),
+                            name: variant.title().clone(),
+                        };
+                        named.extend(names.into_iter().map(|name| (site.clone(), name)));
+                    }
+                }
             }
             let mut children = Vec::new();
-            for (source, name) in named {
+            for (site, (source, name)) in named {
                 let imported = match source {
                     Some(source) => Some((source, name)),
                     None => match scope.resolve(&name) {
                         Resolution::Type(_) => {
                             if let Some(&m) = index.get(&(nodes[n].file, name.0.clone())) {
-                                children.push(Child::Node(m, None));
+                                children.push((Child::Node(m, None), site.clone()));
                             }
                             None
                         }
@@ -585,7 +619,7 @@ impl Planning for [(&str, &File)] {
                     // its digest by hand: reached as any type of another
                     // crate is, it does not build where it bears none.
                     let Some(m) = providers.next() else {
-                        children.push(Child::External(quote! { #module::#ident }));
+                        children.push((Child::External(quote! { #module::#ident }), site.clone()));
                         continue;
                     };
                     if providers.any(|other| other != m) {
@@ -601,13 +635,13 @@ impl Planning for [(&str, &File)] {
                             ),
                         });
                     }
-                    children.push(Child::Node(m, Some(module)));
+                    children.push((Child::Node(m, Some(module)), site.clone()));
                 } else if let Some(&j) = source.sibling().and_then(|s| siblings.get(s)) {
                     if let Some(&m) = index.get(&(j, emitted.0.clone())) {
-                        children.push(Child::Node(m, Some(module)));
+                        children.push((Child::Node(m, Some(module)), site.clone()));
                     }
                 } else {
-                    children.push(Child::External(quote! { #module::#ident }));
+                    children.push((Child::External(quote! { #module::#ident }), site.clone()));
                 }
             }
             nodes[n].children = children;
@@ -616,9 +650,10 @@ impl Planning for [(&str, &File)] {
         let group = nodes.components();
         // Types that reach each other stand in one file, where the cycle is
         // seen whole and closed: a group across two files is refused, at the
-        // first type that names across.
+        // first type that names across, or at the variant of an implied enum
+        // that does.
         for (n, node) in nodes.iter().enumerate() {
-            for child in &node.children {
+            for (child, site) in &node.children {
                 if let Child::Node(m, _) = child
                     && nodes[*m].file != node.file
                     && group[*m] == group[n]
@@ -626,8 +661,8 @@ impl Planning for [(&str, &File)] {
                     return Err(Refusal {
                         module: node.file,
                         error: Error::conceptual(
-                            node.path.clone(),
-                            Problem::Cycle(node.name.0.clone()),
+                            site.path.clone(),
+                            Problem::Cycle(site.name.0.clone()),
                         ),
                     });
                 }
@@ -650,7 +685,7 @@ impl Planning for [(&str, &File)] {
                     };
                     (identity.parameters(&scope), identity.arguments(&scope))
                 }
-                Body::Unit | Body::Implied(_) => (TokenStream::new(), TokenStream::new()),
+                Body::Unit | Body::Implied(..) => (TokenStream::new(), TokenStream::new()),
             };
             items[node.file].push(quote! {
                 #[rustfmt::skip]
@@ -678,8 +713,8 @@ impl Planning for [(&str, &File)] {
         }
         Ok(items
             .into_iter()
-            .zip(omitted)
-            .map(|(items, omitted)| DigestPlan { items, omitted })
+            .zip(handwritten)
+            .map(|(items, handwritten)| DigestPlan { items, handwritten })
             .collect())
     }
 }
@@ -726,7 +761,7 @@ impl Expressing for [Node<'_>] {
         let own = self[n].own;
         let root = group[n];
         let mut children = Vec::with_capacity(self[n].children.len());
-        for child in &self[n].children {
+        for (child, _) in &self[n].children {
             children.push(match child {
                 Child::External(p) => quote! { <#p as ::signal::Contracted>::CONTRACT_DIGEST },
                 Child::Node(m, reached) => {
@@ -777,7 +812,7 @@ impl Components for [Node<'_>] {
             .map(|node| {
                 node.children
                     .iter()
-                    .filter_map(|c| match c {
+                    .filter_map(|(c, _)| match c {
                         Child::Node(m, _) => Some(*m),
                         Child::External(_) => None,
                     })

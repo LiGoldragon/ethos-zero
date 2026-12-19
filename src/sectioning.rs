@@ -17,10 +17,12 @@ use crate::{
     Entry, File, Import, Name, NamedReference, Position, Reference, TypeDeclaration, Variant,
 };
 
-/// An enum a root implies: its name and its variants.
+/// An enum a root implies: its name, its variants, and where each variant
+/// is written in its file, the path of its name.
 pub(crate) struct Implied {
     pub(crate) name: Name,
     pub(crate) variants: Vec<Variant>,
+    pub(crate) sites: Vec<Path>,
 }
 
 /// A section of the file that lists type declarations: its index, and each
@@ -138,11 +140,12 @@ impl Sectioning for File {
     }
 
     fn implied_enums(&self) -> Vec<Implied> {
-        let (request, requests, reply, replies) = match self {
+        let (request, requests, requested, reply, replies) = match self {
             File::Library(_) | File::Matrix(_) | File::Process(_) => return vec![],
             File::Signal(signal) => (
                 "Input",
                 signal.inputs.clone(),
+                signal.inputs.sites(1),
                 "Output",
                 signal.outputs.clone(),
             ),
@@ -152,6 +155,7 @@ impl Sectioning for File {
             File::Emission(emission) => (
                 "Emission",
                 emission.emissions.bare(),
+                emission.emissions.sites(1),
                 "Outcome",
                 emission.outcomes.clone(),
             ),
@@ -160,12 +164,51 @@ impl Sectioning for File {
             Implied {
                 name: Name::try_from(request).expect("static identifier"),
                 variants: requests,
+                sites: requested,
             },
             Implied {
                 name: Name::try_from(reply).expect("static identifier"),
+                sites: replies.sites(2),
                 variants: replies,
             },
         ]
+    }
+}
+
+/// The trait whose capability gives where each element of a section is
+/// written: the path of its name, `[ section at 0 ]` under a head and
+/// `[ section at ]` where it is bare.
+trait Siting {
+    fn sites(&self, section: Integer) -> Vec<Path>;
+}
+
+impl Siting for [Variant] {
+    fn sites(&self, section: Integer) -> Vec<Path> {
+        let mut at = 0;
+        let mut sites = Vec::with_capacity(self.len());
+        for variant in self {
+            sites.push(match variant {
+                Variant::Bare(_) => vec![section, at],
+                _ => vec![section, at, 0],
+            });
+            at += variant.span();
+        }
+        sites
+    }
+}
+
+impl Siting for [Entry] {
+    fn sites(&self, section: Integer) -> Vec<Path> {
+        let mut at = 0;
+        let mut sites = Vec::with_capacity(self.len());
+        for entry in self {
+            sites.push(match entry {
+                Entry::Named(_) => vec![section, at],
+                Entry::Declared(_) => vec![section, at, 0],
+            });
+            at += entry.span();
+        }
+        sites
     }
 }
 

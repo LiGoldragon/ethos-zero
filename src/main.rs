@@ -20,8 +20,8 @@ mod configuration;
 use configuration::Configured as _;
 use contract::{
     Conceptual_Data as Generation_Conceptual_Data, ConfigurationRefusal, Generated_Data,
-    Generation, Generation_Error, OmittedImport as ContractOmitted, Query, Rejected_Data, Response,
-    Unreadable_Data, Unwritable_Data,
+    Generation, Generation_Error, Handwritten as ContractHandwritten, Query, Rejected_Data,
+    Response, Unreadable_Data, Unwritable_Data,
 };
 
 const ETHOS: &str = include_str!("../ethos-zero.ethos");
@@ -254,7 +254,7 @@ impl GenerationServing for Generation {
             });
         }
         let mut written = Vec::with_capacity(assembled.len());
-        let mut omissions = Vec::new();
+        let mut handwritten = Vec::new();
         for (source, module) in sources.iter().zip(assembled) {
             let target = FilePath::new(directory).join(format!("{}.rs", module.stem));
             if let Err(error) = std::fs::write(&target, module.rust) {
@@ -264,17 +264,17 @@ impl GenerationServing for Generation {
                 });
             }
             written.push(target.to_string_lossy().into_owned());
-            for omitted in module.omitted {
-                omissions.push(ContractOmitted {
+            for name in module.handwritten {
+                handwritten.push(ContractHandwritten {
                     first_string: source.clone(),
-                    second_string: omitted.namespace,
-                    third_string: omitted.name,
+                    second_string: name.namespace,
+                    third_string: name.name,
                 });
             }
         }
         Response::Generated(Generated_Data {
             string_vector: written,
-            omitted_import_vector: omissions,
+            handwritten_vector: handwritten,
         })
     }
 }

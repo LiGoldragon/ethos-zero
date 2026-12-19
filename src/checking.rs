@@ -1327,14 +1327,16 @@ impl Checkable for Emission {
         entered.distinct()?;
         self.outcomes.names_in(2).distinct()?;
         // A bare emission is a unit of its own or the type its own file
-        // declares under that name; one named for a type brought in is
-        // refused, since that type is another contract's: `Print.Output`
-        // carries it under a head of its own.
+        // declares under that name; one named for a type that is not its
+        // file's, brought in or built in, is refused: `Print.Output` and
+        // `Count.Integer` carry it under a head of its own.
         let mut at = 0;
         for entry in &self.emissions {
             if let Entry::Named(name) = entry
                 && scope.file.declaration(name).is_none()
-                && scope.file.imports().resolve(name) != Resolution::Undeclared
+                && (scope.file.imports().resolve(name) != Resolution::Undeclared
+                    || Intrinsic::identify(&name.0)
+                        .is_some_and(|intrinsic| intrinsic.role() == Role::Type))
             {
                 return Err(Error::conceptual(
                     vec![1, at],

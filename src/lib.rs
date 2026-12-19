@@ -1027,16 +1027,18 @@ impl Declaring for Vec<Name> {
     }
 }
 
-pub use digest::{DigestBinding, OmittedImport};
+pub use digest::{DigestBinding, Handwritten};
 
-/// The generated module and the local names for which no Ethos digest exists.
+/// The generated module and the local names written by hand, which bear
+/// their digests by hand.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[must_use]
 pub struct Generated {
     /// Formatted Rust text.
     pub rust: String,
-    /// Omissions in first authored order, one per distinct imported name.
-    pub omitted: Vec<OmittedImport>,
+    /// The names written by hand, in first authored order, one per distinct
+    /// imported name.
+    pub handwritten: Vec<Handwritten>,
 }
 
 pub use nexus::{Assembled, Assembling, Module, Nexus, Refusal, Verifying};

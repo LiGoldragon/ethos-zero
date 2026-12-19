@@ -113,7 +113,7 @@ file digest exists, and `DIGEST` is no longer reserved.
 For literal rooted `:crate:` names the provider is the Ethos file that
 declares the source name in that namespace, by default `:crate:<stem>`, or
 the namespace a `GenerateCrate` binding `{ stem namespace }` gives its file.
-If none does, the name is written by hand and appears in the typed omission
+If none does, the name is written by hand and appears in the typed `Handwritten`
 list: it bears its digest by hand, as a type of another crate does, and is
 reached by it, `<crate::clock::Instant as ::signal::Contracted>::CONTRACT_DIGEST`,
 so one that bears none does not build. A type of a layer below Signal bears no digest, and its name
@@ -197,10 +197,12 @@ is that declaration: `Resolve.{ Git Repository Reference }` is the struct
 `Print`, carrying a type of the file or of another contract under its own
 head. One named bare is the type its own file declares under that name, or
 else a unit of its own, a struct of no fields. One named bare for a type
-brought in is refused as `Import.<name>`: that type is another contract's,
-and `Print.Output` is the one way to carry it (`Emission [ :flow:signal:[
-Output ] ] [ Output ] [ Printed.Integer ]` is `Conceptual.{ [ 1 1 0 ]
-Import.Output }`). `Emission` is the enum of the
+that is not its file's, brought in or built in, is refused as
+`Import.<name>`: that type is another contract's, or the language's, and a
+head of its own is the one way to carry it, `Print.Output` or `Count.Integer`
+(`Emission [ :flow:signal:[ Output ] ] [ Output ] [ Printed.Integer ]` is
+`Conceptual.{ [ 1 1 0 ] Import.Output }`, and `Emission [] [ Integer ]
+[ Counted ]` is `Conceptual.{ [ 1 1 0 ] Import.Integer }`). `Emission` is the enum of the
 emissions, each variant named for its type and carrying it; a unit's variant
 carries nothing, so its datom is written bare.
 

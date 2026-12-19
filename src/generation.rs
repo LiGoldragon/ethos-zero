@@ -2082,7 +2082,7 @@ impl Generating for File {
             .remove(0);
         Ok(crate::Generated {
             rust: self.project(plan.items(self))?,
-            omitted: plan.omitted,
+            handwritten: plan.handwritten,
         })
     }
 }

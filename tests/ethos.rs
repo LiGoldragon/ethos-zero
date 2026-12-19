@@ -186,6 +186,22 @@ fn each_emission_is_a_type_of_its_own_name_and_each_outcome_a_variant() {
     let (_, problem) =
         "Emission [ :flow:signal:[ Output ] ] [ Output ] [ Printed.Integer ]".refusal();
     assert_eq!(problem, Problem::Import("Output".to_owned()));
+    // So is one named for a built-in, which is no type of its file either
+    // (ethos-emission 0.5.0): a head of its own carries it.
+    for builtin in ["Integer", "String"] {
+        let (path, problem) = format!("Emission [] [ {builtin} ] [ Counted ]").refusal();
+        assert_eq!(problem, Problem::Import(builtin.to_owned()));
+        assert_eq!(path, vec![1, 1, 0]);
+    }
+    let rust = "Emission [] [ Count.Integer ] [ Counted ]".compact();
+    for expected in [
+        "pubstructCount(pubi64);",
+        "pubenumEmission{Count(Count),}",
+        "implEmittedforCount{typeOutcome=();}",
+    ] {
+        assert!(rust.contains(expected), "{expected} in {rust}");
+    }
+    assert!(!rust.contains("Emittedfori64"), "{rust}");
     // A type of another contract is carried bare by an emission of its own,
     // and its outcome is the variant's payload.
     let rust =
@@ -1281,13 +1297,16 @@ fn a_bare_variant_uses_a_builtin_type_but_not_a_trait() {
     ));
     let rust = "Library [] [ Value.[ Option.Option<Integer> Pending ] ] [] []".compact();
     assert!(rust.contains("Option(core::option::Option<i64>)"), "{rust}");
-    let rust = "Emission [] [ String ] [ Integer ] []".compact();
-    assert!(
-        rust.contains("pubenumEmission{String(alloc::string::String),}"),
-        "{rust}"
+    // An emission is a type of its own: one named bare for a built-in is
+    // refused (ethos-emission 0.5.0), and a head of its own carries it.
+    assert_eq!(
+        "Emission [] [ String ] [ Integer ] []".refusal().1,
+        Problem::Import("String".to_owned())
     );
+    let rust = "Emission [] [ Say.String ] [ Integer ] []".compact();
+    assert!(rust.contains("pubenumEmission{Say(Say),}"), "{rust}");
     assert!(
-        rust.contains("implEmittedforalloc::string::String{typeOutcome=i64;}"),
+        rust.contains("implEmittedforSay{typeOutcome=i64;}"),
         "{rust}"
     );
 }

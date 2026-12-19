@@ -103,7 +103,7 @@ pub struct DigestBinding {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
-pub struct OmittedImport {
+pub struct Handwritten {
     pub first_string: alloc::string::String,
     pub second_string: alloc::string::String,
     pub third_string: alloc::string::String,
@@ -116,7 +116,7 @@ pub struct OmittedImport {
 )]
 pub struct Generated_Data {
     pub string_vector: alloc::vec::Vec<alloc::string::String>,
-    pub omitted_import_vector: alloc::vec::Vec<OmittedImport>,
+    pub handwritten_vector: alloc::vec::Vec<Handwritten>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
