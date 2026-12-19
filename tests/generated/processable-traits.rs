@@ -13,6 +13,6 @@ pub trait Processable<A: core::clone::Clone + core::marker::Send, B: serde::Seri
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-6659345463036537771i64),
+    ::signal::ContractDigest(523737447746162333i64),
     &[::serde::DIGEST],
 );

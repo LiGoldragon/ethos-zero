@@ -33,6 +33,6 @@ pub enum ReadFrom {
 pub struct RowCount(pub i64);
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(6303730631235724746i64),
+    ::signal::ContractDigest(1745746847948031978i64),
     &[],
 );

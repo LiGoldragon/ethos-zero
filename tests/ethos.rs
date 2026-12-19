@@ -48,18 +48,45 @@ fn signal_generates_input_output_and_optional_datom_derives() {
 }
 
 #[test]
+fn the_empty_sections_at_a_files_end_are_not_written() {
+    for (written, whole) in [
+        (
+            "Matrix [ signal:[ Git Repository Reference Revision ] ] [ Git Pins.⟦ Pin ⟧ Pin.{ Repository Reference Revision } ]",
+            "Matrix [ signal:[ Git Repository Reference Revision ] ] [ Git Pins.⟦ Pin ⟧ Pin.{ Repository Reference Revision } ] [] [] []",
+        ),
+        (
+            "Emission [ signal:[ Git Repository Reference Revision ] ] [ Resolve.{ Git Repository Reference } ] [ Resolution.[ Resolved.Revision Unresolved.Integer ] ]",
+            "Emission [ signal:[ Git Repository Reference Revision ] ] [ Resolve.{ Git Repository Reference } ] [ Resolution.[ Resolved.Revision Unresolved.Integer ] ] []",
+        ),
+        (
+            "Library [] [ RowCount.Integer ]",
+            "Library [] [ RowCount.Integer ] [] []",
+        ),
+    ] {
+        let file = read(written);
+        assert_eq!(file, read(whole));
+        assert_eq!(read(whole).print(), file.print());
+        assert!(!file.print().trim_end().ends_with("[]"), "{}", file.print());
+    }
+    // An empty section before a written one holds its place.
+    assert_eq!(
+        read("Library [] [ RowCount.Integer ]").print(),
+        "Library\n[]\n[ RowCount.Integer ]\n"
+    );
+}
+
+#[test]
 fn memory_has_five_sections_imports_records_changes_answers_and_types() {
     let file = read("Matrix [ :crate:[ Handle ] ] [ Record.{ Handle String } ] [] [] []");
     assert_eq!(file, read(&file.protosize().textualize()));
     assert!(
-        Potential::<File>::from("Matrix [] [] []")
+        Potential::<File>::from("Matrix [] [] [] [] [] []")
             .actualize()
             .is_err()
     );
-    assert!(
-        Potential::<File>::from("Matrix [] [ Record.{ String } ]")
-            .actualize()
-            .is_err()
+    assert_eq!(
+        read("Matrix [] [ Record.{ String } ]"),
+        read("Matrix [] [ Record.{ String } ] [] [] []")
     );
 }
 
@@ -2216,7 +2243,7 @@ fn an_open_enum_generates_no_name_beside_its_own() {
 #[test]
 fn an_error_inside_a_parenthesis_is_located_where_it_lies() {
     use ethos_zero::Locating;
-    let source = "Library\n[]\n[ Domain.( System )\n  Role.( Direction.Domain\n         Design.String ) ]\n[]\n[]\n";
+    let source = "Library\n[]\n[ Domain.( System )\n  Role.( Direction.Domain\n         Design.String ) ]\n";
     let potential = Potential::<File>::from(source);
     let Err(error) = potential
         .actualize()
@@ -2387,7 +2414,7 @@ fn a_map_key_refusal_lies_at_the_key_and_a_value_error_at_the_value() {
     let (path, problem) = "Library [] [ Alias.⦃ Option<String> Missing ⦄ ] [] []".refusal();
     assert_eq!(path, vec![1, 1, 0, 1, 0]);
     assert_eq!(problem, Problem::MapKey("Option".to_owned()));
-    let source = "Library\n[]\n[ Alias.⦃ Integer\n         String ⦄ ]\n[]\n[]\n";
+    let source = "Library\n[]\n[ Alias.⦃ Integer\n         String ⦄ ]\n";
     let potential = Potential::<File>::from(source);
     let Err(error) = potential
         .actualize()

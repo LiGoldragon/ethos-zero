@@ -34,6 +34,6 @@ impl datom_codec::Keying for Handle {
 pub struct Held(pub alloc::collections::BTreeMap<Handle, i64>);
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(976689500536169494i64),
+    ::signal::ContractDigest(1252180066444678630i64),
     &[super::keys::DIGEST],
 );

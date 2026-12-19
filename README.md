@@ -87,6 +87,12 @@ Emission   [ imports ] [ emissions ] [ outcomes ] [ types ]    ; Emission and Ou
 Process    [ imports ] [ processes ] [ types ]                 ; Process, Gift, Taken and Outcome held
 ```
 
+The empty sections at a file's end are not written, and are read as empty;
+an empty section before a written one is written `[]`, holding its place.
+The canonical print omits them, so `Library [] [ RowCount.Integer ] [] []`
+prints as `Library [] [ RowCount.Integer ]`. More sections than the root has
+are refused as `Arity`.
+
 The roots of one Nexus are generated together: see Nexus below.
 
 Every Library and Signal exports a `pub const DIGEST: ::signal::ContractDigest`.
@@ -303,13 +309,12 @@ Matrix
   Recall.{} ]
 [ Observation.⟦Changed⟧
   Recollection.⟦Observed⟧ ]
-[]
 ```
 
 What returns for a record kept is the standard `Answer`; what returns for a
 change is the `Result` of its answer or `Unremembered`, as what returns for an
-emission is the `Result` of its outcome or `Unobserved`. A Matrix of two
-sections is refused as `Arity.{ 5 2 }`.
+emission is the `Result` of its outcome or `Unobserved`. A Matrix that keeps
+records and makes no change is written with its imports and records alone.
 
 ## Process
 
@@ -680,7 +685,7 @@ which Datom Codec writes, is each key's one word headed on its value,
 `⦃ build.42 deploy.43 ⦄`.
 
 ```
-Library [] [ Locks.⦃ LockName.String LockId.Integer ⦄ ] [] []
+Library [] [ Locks.⦃ LockName.String LockId.Integer ⦄ ]
 ```
 
 ```rust

@@ -30,6 +30,6 @@ pub struct Score {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(4729319885553040634i64),
+    ::signal::ContractDigest(4896605749571416474i64),
     &[],
 );

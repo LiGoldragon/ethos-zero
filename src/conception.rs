@@ -23,7 +23,7 @@ impl Ethosizable<File> for Protos {
         self.conceive()
     }
 }
-trait Children {
+pub(crate) trait Children {
     fn children(&self, enclosure: Enclosure) -> Option<&[Protos]>;
 }
 impl Children for Protos {
@@ -116,6 +116,36 @@ impl Sections for Protos {
             ));
         };
         Ok(parts)
+    }
+}
+/// A file's sections, each as the children of its bracket: the empty ones at
+/// its end may be left unwritten, and read as empty.
+trait FileSections {
+    fn file_sections(&self, count: usize) -> Result<Vec<&[Protos]>, Error>;
+}
+impl FileSections for Protos {
+    fn file_sections(&self, count: usize) -> Result<Vec<&[Protos]>, Error> {
+        let Some(parts) = self.children(Enclosure::Articulated) else {
+            return Err(Error::conceptual(vec![], Problem::Expected(Form::File)));
+        };
+        if parts.len() > count {
+            return Err(Error::conceptual(
+                vec![],
+                Problem::arity(count as Integer, parts.len() as Integer),
+            ));
+        };
+        let mut sections: Vec<&[Protos]> = Vec::with_capacity(count);
+        for (index, part) in parts.iter().enumerate() {
+            let Some(children) = part.children(Enclosure::Orderly) else {
+                return Err(Error::conceptual(
+                    vec![index as Integer],
+                    Problem::Expected(Form::Section),
+                ));
+            };
+            sections.push(children);
+        }
+        sections.resize(count, &[]);
+        Ok(sections)
     }
 }
 trait Brackets {
@@ -414,71 +444,44 @@ impl AssociatedTypes for [Protos] {
 }
 impl Conceiving<Library> for Protos {
     fn conceive(&self) -> Result<Library, Error> {
-        let s = self.sections(4)?;
-        let Some(declarations) = s[1].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
-        };
+        let s = self.file_sections(4)?;
         Ok(Library {
             imports: s[0].imports().place(0)?,
-            types: declarations.declarations().place(1)?,
-            traits: s[2].bracket().place(2)?,
-            associations: s[3].bracket().place(3)?,
+            types: s[1].declarations().place(1)?,
+            traits: Protos::list(s[2]).place(2)?,
+            associations: Protos::list(s[3]).place(3)?,
         })
     }
 }
 impl Conceiving<Signal> for Protos {
     fn conceive(&self) -> Result<Signal, Error> {
-        let s = self.sections(4)?;
-        let Some(inputs) = s[1].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
-        };
-        let Some(outputs) = s[2].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
-        };
-        let Some(declarations) = s[3].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![3], Problem::Expected(Form::Section)));
-        };
+        let s = self.file_sections(4)?;
         Ok(Signal {
             imports: s[0].imports().place(0)?,
-            inputs: inputs.variants().place(1)?,
-            outputs: outputs.variants().place(2)?,
-            types: declarations.declarations().place(3)?,
+            inputs: s[1].variants().place(1)?,
+            outputs: s[2].variants().place(2)?,
+            types: s[3].declarations().place(3)?,
         })
     }
 }
 impl Conceiving<Emission> for Protos {
     fn conceive(&self) -> Result<Emission, Error> {
-        let s = self.sections(4)?;
-        let Some(emissions) = s[1].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
-        };
-        let Some(outcomes) = s[2].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
-        };
-        let Some(declarations) = s[3].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![3], Problem::Expected(Form::Section)));
-        };
+        let s = self.file_sections(4)?;
         Ok(Emission {
             imports: s[0].imports().place(0)?,
-            emissions: emissions.variants().place(1)?,
-            outcomes: outcomes.variants().place(2)?,
-            types: declarations.declarations().place(3)?,
+            emissions: s[1].variants().place(1)?,
+            outcomes: s[2].variants().place(2)?,
+            types: s[3].declarations().place(3)?,
         })
     }
 }
 impl Conceiving<Process> for Protos {
     fn conceive(&self) -> Result<Process, Error> {
-        let s = self.sections(3)?;
-        let Some(processes) = s[1].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
-        };
-        let Some(declarations) = s[2].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
-        };
+        let s = self.file_sections(3)?;
         Ok(Process {
             imports: s[0].imports().place(0)?,
-            processes: Protos::list(processes).place(1)?,
-            types: declarations.declarations().place(2)?,
+            processes: Protos::list(s[1]).place(1)?,
+            types: s[2].declarations().place(2)?,
         })
     }
 }
@@ -541,25 +544,13 @@ impl Conceiving<ProcessDeclaration> for Protos {
 }
 impl Conceiving<Matrix> for Protos {
     fn conceive(&self) -> Result<Matrix, Error> {
-        let s = self.sections(5)?;
-        let Some(records) = s[1].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![1], Problem::Expected(Form::Section)));
-        };
-        let Some(changes) = s[2].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![2], Problem::Expected(Form::Section)));
-        };
-        let Some(answers) = s[3].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![3], Problem::Expected(Form::Section)));
-        };
-        let Some(types) = s[4].children(Enclosure::Orderly) else {
-            return Err(Error::conceptual(vec![4], Problem::Expected(Form::Section)));
-        };
+        let s = self.file_sections(5)?;
         Ok(Matrix {
             imports: s[0].imports().place(0)?,
-            records: records.entries().place(1)?,
-            changes: changes.entries().place(2)?,
-            answers: answers.entries().place(3)?,
-            types: types.declarations().place(4)?,
+            records: s[1].entries().place(1)?,
+            changes: s[2].entries().place(2)?,
+            answers: s[3].entries().place(3)?,
+            types: s[4].declarations().place(4)?,
         })
     }
 }

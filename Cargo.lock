@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "ethos-zero"
-version = "42.0.0"
+version = "43.0.0"
 dependencies = [
  "datom-codec 0.41.0",
  "fnv",

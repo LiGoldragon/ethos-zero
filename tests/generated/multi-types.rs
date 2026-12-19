@@ -46,6 +46,6 @@ pub enum SinkError {
 pub struct LockId(pub i64);
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-6588712798703949506i64),
+    ::signal::ContractDigest(-7105101827373899378i64),
     &[],
 );

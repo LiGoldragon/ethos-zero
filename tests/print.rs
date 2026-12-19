@@ -77,7 +77,7 @@ fn a_one_line_layout_expands_to_the_canonical_print() {
         "Library [] [ Flow.{ FlowId Voice State.[ Running Ended ] Vector<Event> } ] [] []";
     assert_eq!(
         written.reprint(),
-        "Library\n[]\n[ Flow.{\n    FlowId\n    Voice\n    State.[ Running Ended ]\n    Vector<Event> } ]\n[]\n[]\n"
+        "Library\n[]\n[ Flow.{\n    FlowId\n    Voice\n    State.[ Running Ended ]\n    Vector<Event> } ]\n"
     );
 }
 
@@ -86,7 +86,7 @@ fn leaves_stay_on_one_line_and_angles_stay_tight() {
     assert_eq!(
         "Matrix [ handle:[ Handle ] ] [ Pair.{ Vector<Option<String>> Result<String Integer> } ] [] [] []"
             .reprint(),
-        "Matrix\n[ handle:[ Handle ] ]\n[ Pair.{ Vector<Option<String>> Result<String Integer> } ]\n[]\n[]\n[]\n"
+        "Matrix\n[ handle:[ Handle ] ]\n[ Pair.{ Vector<Option<String>> Result<String Integer> } ]\n"
     );
 }
 
@@ -94,16 +94,16 @@ fn leaves_stay_on_one_line_and_angles_stay_tight() {
 fn a_capability_puts_its_inputs_and_yield_beneath_their_heads() {
     assert_eq!(
         "Library [] [] [ Fillable.[ push!{ [ Summarizable ] [ Result<Integer SinkError> ] } create:[ Self ] ] ] []".reprint(),
-        "Library\n[]\n[]\n[ Fillable.[\n    push!{\n      [ Summarizable ]\n      [ Result<Integer SinkError> ] }\n    create:[ Self ] ] ]\n[]\n"
+        "Library\n[]\n[]\n[ Fillable.[\n    push!{\n      [ Summarizable ]\n      [ Result<Integer SinkError> ] }\n    create:[ Self ] ] ]\n"
     );
 }
 
 #[test]
 fn a_badly_hung_layout_is_realigned() {
-    let written = "Library\n[]\n[ E.[ A.String\n          B.String ] ]\n[]\n[]\n";
+    let written = "Library\n[]\n[ E.[ A.String\n          B.String ] ]\n";
     assert_eq!(
         written.reprint(),
-        "Library\n[]\n[ E.[\n    A.String\n    B.String ] ]\n[]\n[]\n"
+        "Library\n[]\n[ E.[\n    A.String\n    B.String ] ]\n"
     );
 }
 
@@ -148,7 +148,7 @@ fn every_fixture_prints_to_a_text_that_reads_back_to_it_and_prints_the_same() {
 
 #[test]
 fn vector_positions_print_white_while_other_angles_stay_tight() {
-    let source = "Library\n[]\n[ Lock.String\n  Locks.⟦ Lock ⟧\n  Reply.[ Many.⟦ Lock ⟧\n          Nothing ] ]\n[ Holding.{ [ Fillable ]\n            [ Item<Fillable> ]\n            [ LIMIT.Integer ]\n            [ take![ Option<Item> ] ] }\n  Fillable.[ fill![ ⟦ Lock ⟧ ] ] ]\n[]\n";
+    let source = "Library\n[]\n[ Lock.String\n  Locks.⟦ Lock ⟧\n  Reply.[ Many.⟦ Lock ⟧\n          Nothing ] ]\n[ Holding.{ [ Fillable ]\n            [ Item<Fillable> ]\n            [ LIMIT.Integer ]\n            [ take![ Option<Item> ] ] }\n  Fillable.[ fill![ ⟦ Lock ⟧ ] ] ]\n";
     let file = match Potential::<File>::from(source).actualize() {
         Ok(file) => file,
         Err(error) => panic!("the Library reads: {error:?}"),
@@ -235,7 +235,7 @@ fn a_map_prints_as_it_reads_and_reads_back_to_the_same_file() {
     let printed = file.print();
     assert_eq!(
         printed,
-        "Library\n[]\n[ Locks.⦃\n    LockName.String\n    LockId.Integer ⦄\n  Registry.{\n    Locks\n    ⦃ String Locks ⦄\n    Option<⦃ Host Port ⦄> } ]\n[]\n[]\n"
+        "Library\n[]\n[ Locks.⦃\n    LockName.String\n    LockId.Integer ⦄\n  Registry.{\n    Locks\n    ⦃ String Locks ⦄\n    Option<⦃ Host Port ⦄> } ]\n"
     );
     let reread = Potential::<File>::from(printed.as_str())
         .actualize()
@@ -252,6 +252,6 @@ fn a_map_prints_as_it_reads_and_reads_back_to_the_same_file() {
 fn a_map_of_leaves_prints_on_one_line_with_its_spaces() {
     assert_eq!(
         "Library [] [ Table.⦃ String Integer ⦄ ] [] []".reprint(),
-        "Library\n[]\n[ Table.⦃ String Integer ⦄ ]\n[]\n[]\n"
+        "Library\n[]\n[ Table.⦃ String Integer ⦄ ]\n"
     );
 }

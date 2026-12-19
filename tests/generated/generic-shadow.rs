@@ -28,6 +28,6 @@ pub struct Holder {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-1755845803075227152i64),
+    ::signal::ContractDigest(-8911430624602845872i64),
     &[],
 );

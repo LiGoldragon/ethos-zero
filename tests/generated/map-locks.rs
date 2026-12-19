@@ -119,6 +119,6 @@ pub struct Branches {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-1741017957577535214i64),
+    ::signal::ContractDigest(-8301377453392229870i64),
     &[],
 );

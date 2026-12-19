@@ -263,10 +263,10 @@ fn the_roots_of_a_nexus_are_generated_together_each_into_a_module_of_its_files_n
 #[test]
 fn a_refusal_of_a_nexus_names_the_file_it_lies_in() {
     let directory = "refusal".scratch();
-    let signal = directory.write_source("signal", "Signal\n[]\n[ Ask ]\n[ Told ]\n[]\n");
+    let signal = directory.write_source("signal", "Signal\n[]\n[ Ask ]\n[ Told ]\n");
     let process = directory.write_source(
         "process",
-        "Process\n[ signal:[ Ask Told ] :other:signal:[ Seen ] ]\n[ Ask.{ [] [ Told Seen ] } ]\n[]\n",
+        "Process\n[ signal:[ Ask Told ] :other:signal:[ Seen ] ]\n[ Ask.{ [] [ Told Seen ] } ]\n",
     );
     let unwritten = format!("{directory}/out");
     let argument = generate_all(&[&signal, &process], &unwritten);
@@ -290,7 +290,7 @@ fn check_reads_the_sibling_a_file_imports_from_beside_it() {
     );
     let library = directory.write_source(
         "library",
-        "Library\n[ signal:[ Input Total ] ]\n[ Exchange.{ Input Total } ]\n[]\n[]\n",
+        "Library\n[ signal:[ Input Total ] ]\n[ Exchange.{ Input Total } ]\n",
     );
     let argument = check(&library);
     assert_eq!(
@@ -299,7 +299,7 @@ fn check_reads_the_sibling_a_file_imports_from_beside_it() {
     );
     // A name the sibling does not have is refused at that name.
     let unknown =
-        directory.write_source("unknown", "Library\n[ signal:[ Input Sum ] ]\n[]\n[]\n[]\n");
+        directory.write_source("unknown", "Library\n[ signal:[ Input Sum ] ]\n");
     let argument = check(&unknown);
     assert_eq!(
         [argument.as_str()].invoke(),
@@ -317,7 +317,7 @@ fn check_refuses_a_sibling_not_beside_the_file() {
     let directory = "missing-sibling".scratch();
     let library = directory.write_source(
         "library",
-        "Library\n[ signal:[ Input Output ] ]\n[ Exchange.{ Input Output } ]\n[]\n[]\n",
+        "Library\n[ signal:[ Input Output ] ]\n[ Exchange.{ Input Output } ]\n",
     );
     let argument = check(&library);
     assert_eq!(
@@ -379,10 +379,10 @@ fn verify_answers_the_paths_of_a_nexus_of_two_libraries_in_input_order_and_write
     // Not beside the importer: the import only resolves through the supplied set.
     let first_directory = format!("{directory}/first");
     let second_directory = format!("{directory}/second");
-    let first = first_directory.write_source("first", "Library\n[]\n[ Name.String ]\n[]\n[]\n");
+    let first = first_directory.write_source("first", "Library\n[]\n[ Name.String ]\n");
     let second = second_directory.write_source(
         "second",
-        "Library\n[ first:[ Name ] ]\n[ Wrapper.{ Name } ]\n[]\n[]\n",
+        "Library\n[ first:[ Name ] ]\n[ Wrapper.{ Name } ]\n",
     );
     for sources in [[&first, &second], [&second, &first]] {
         let argument = verify(&sources.map(String::as_str));
@@ -427,8 +427,8 @@ fn verify_refuses_two_files_of_one_stem_which_two_checks_cannot_see() {
 #[test]
 fn verify_refuses_a_second_process_root() {
     let directory = "verify-processes".scratch();
-    let first = directory.write_source("first", "Process\n[]\n[]\n[]\n");
-    let second = directory.write_source("second", "Process\n[]\n[]\n[]\n");
+    let first = directory.write_source("first", "Process\n");
+    let second = directory.write_source("second", "Process\n");
     for source in [&first, &second] {
         let argument = check(source);
         assert_eq!(
@@ -451,7 +451,7 @@ fn a_bad_ethos_file_is_rejected_at_its_line_and_column_and_nothing_is_written() 
     let directory = "erroneous".scratch();
     let source = directory.write_source(
         "erroneous",
-        "Library\n[]\n[ Record.{ String Bogus } ]\n[]\n[]\n",
+        "Library\n[]\n[ Record.{ String Bogus } ]\n",
     );
     let target = format!("{directory}/out");
     let argument = generate(&source, &target);
@@ -504,7 +504,7 @@ fn check_locates_an_undeclared_name_below_a_comment() {
     let directory = "undeclared".scratch();
     let source = directory.write_source(
         "undeclared",
-        "; The comment and the sweet form's seam are counted too.\nLibrary\n[]\n[ Record.{ String\n           ⟦ Option<Bogus> ⟧ } ]\n[]\n[]\n",
+        "; The comment and the sweet form's seam are counted too.\nLibrary\n[]\n[ Record.{ String\n           ⟦ Option<Bogus> ⟧ } ]\n",
     );
     let argument = check(&source);
     let (success, output) = [argument.as_str()].invoke();
@@ -539,7 +539,7 @@ fn check_refuses_a_capitalized_inner_segment_at_its_name() {
         // A source opening with a word reads every segment, `std:sync:Mutex`,
         // before two words are refused; a capitalized one, `Sync`, is the
         // refusal, at that segment.
-        "Library\n[]\n[ Holder.{ std:Sync:Mutex String } ]\n[]\n[]\n",
+        "Library\n[]\n[ Holder.{ std:Sync:Mutex String } ]\n",
     );
     let argument = check(&source);
     let (success, output) = [argument.as_str()].invoke();
@@ -557,7 +557,7 @@ fn check_locates_a_collision_at_its_second_declaration() {
     let directory = "collision".scratch();
     let source = directory.write_source(
         "collision",
-        "Library\n[]\n[ Record.{ String }\n  Record.{ Integer } ]\n[]\n[]\n",
+        "Library\n[]\n[ Record.{ String }\n  Record.{ Integer } ]\n",
     );
     let argument = check(&source);
     let (success, output) = [argument.as_str()].invoke();
@@ -575,7 +575,7 @@ fn check_locates_an_arity_error_at_the_reference() {
     let directory = "arity".scratch();
     let source = directory.write_source(
         "arity",
-        "Library\n[]\n[ Pair.{ Integer\n         Result<String> } ]\n[]\n[]\n",
+        "Library\n[]\n[ Pair.{ Integer\n         Result<String> } ]\n",
     );
     let argument = check(&source);
     let (success, output) = [argument.as_str()].invoke();
@@ -591,7 +591,7 @@ fn check_locates_an_arity_error_at_the_reference() {
 #[test]
 fn check_locates_a_structural_error_at_its_extent() {
     let directory = "structural".scratch();
-    let source = directory.write_source("structural", "Library\n[]\n[ Record.{ String ]\n[]\n[]\n");
+    let source = directory.write_source("structural", "Library\n[]\n[ Record.{ String ]\n");
     let argument = check(&source);
     let (success, output) = [argument.as_str()].invoke();
     assert!(!success);
@@ -629,7 +629,7 @@ fn check_locates_a_lone_inline_variant_naming_the_file_and_the_enum() {
     let directory = "single".scratch();
     let refused = directory.write_source(
         "refused",
-        "Library\n[]\n[ Reply.[ Accepted\n          Refused.[ Busy ] ] ]\n[]\n[]\n",
+        "Library\n[]\n[ Reply.[ Accepted\n          Refused.[ Busy ] ] ]\n",
     );
     let argument = check(&refused);
     let (success, output) = [argument.as_str()].invoke();
@@ -647,7 +647,7 @@ fn check_and_generate_refuse_a_variant_repeating_its_name_at_the_payload() {
     let directory = "redundant-variant".scratch();
     let source = directory.write_source(
         "held",
-        "Library\n[]\n[ Lock.{ Integer }\n  Held.[ Lock.Lock Free ] ]\n[]\n[]\n",
+        "Library\n[]\n[ Lock.{ Integer }\n  Held.[ Lock.Lock Free ] ]\n",
     );
     let checked = check(&source);
     let generated = generate(&source, &directory);
@@ -669,7 +669,7 @@ fn check_locates_positions_whose_fields_would_meet_naming_the_file_and_the_field
     let directory = "fields".scratch();
     let refused = directory.write_source(
         "refused",
-        "Library\n[]\n[ FirstString.String\n  Pair.{ String\n         String\n         FirstString } ]\n[]\n[]\n",
+        "Library\n[]\n[ FirstString.String\n  Pair.{ String\n         String\n         FirstString } ]\n",
     );
     let argument = check(&refused);
     let (success, output) = [argument.as_str()].invoke();
@@ -687,7 +687,7 @@ fn check_takes_a_trait_and_a_concrete_type_in_an_input() {
     let directory = "traits".scratch();
     let taken = directory.write_source(
         "taken",
-        "Library\n[]\n[]\n[ Textualizable.[ textualize.[ String ] ]\n  Resolvable.[ resolve.{ [ Textualizable ]\n                         [ Self ] } ] ]\n[]\n",
+        "Library\n[]\n[]\n[ Textualizable.[ textualize.[ String ] ]\n  Resolvable.[ resolve.{ [ Textualizable ]\n                         [ Self ] } ] ]\n",
     );
     let argument = check(&taken);
     let (success, output) = [argument.as_str()].invoke();
@@ -696,7 +696,7 @@ fn check_takes_a_trait_and_a_concrete_type_in_an_input() {
 
     let typed = directory.write_source(
         "typed",
-        "Library\n[]\n[ Rec.String ]\n[ Resolvable.[ resolve.{ [ Rec ]\n                         [ Self ] } ] ]\n[]\n",
+        "Library\n[]\n[ Rec.String ]\n[ Resolvable.[ resolve.{ [ Rec ]\n                         [ Self ] } ] ]\n",
     );
     let argument = check(&typed);
     let (success, output) = [argument.as_str()].invoke();

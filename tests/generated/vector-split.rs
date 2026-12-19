@@ -95,6 +95,6 @@ pub struct Tags(pub alloc::vec::Vec<Tag>);
 pub struct Nodes(pub alloc::vec::Vec<Node>);
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-7451567366154223903i64),
+    ::signal::ContractDigest(-2259437383177654191i64),
     &[],
 );

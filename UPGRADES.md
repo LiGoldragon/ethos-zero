@@ -2,6 +2,15 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 43.0.0: the empty sections at a file's end are not written
+
+A file may leave its trailing empty sections unwritten; they read as empty.
+Nothing a consumer wrote stops reading. The canonical print omits them, so
+a Library or Signal whose file ends in `[]` prints differently, and its
+contract digest, and so the greeting of a Signal that reaches it, moves.
+Both ends of a connection move together. Reprint a source checked as
+canonical (`Library [] [ T.Integer ] [] []` becomes `Library [] [ T.Integer ]`).
+
 ## 42.0.0: a variant takes its type by name
 
 Replace an explicit self-spelling such as `Lock.Lock` with bare `Lock`.

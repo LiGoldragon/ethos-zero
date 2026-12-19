@@ -97,6 +97,6 @@ pub struct Record {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-2296077695893737338i64),
+    ::signal::ContractDigest(8936917692655414294i64),
     &[::flow::DIGEST],
 );

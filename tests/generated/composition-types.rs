@@ -71,6 +71,6 @@ pub enum Nested {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(4737772370769953888i64),
+    ::signal::ContractDigest(-5560213270005625280i64),
     &[],
 );

@@ -15,6 +15,6 @@ pub trait Publishing {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-1780682316582058246i64),
+    ::signal::ContractDigest(1524767544231513312i64),
     &[],
 );

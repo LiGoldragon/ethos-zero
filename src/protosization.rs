@@ -4,6 +4,7 @@ use protos::{
     Canonicalizable, Enclosure, Extent, ExtentAccess, Protos, Protosizable, Separator, Symbol,
 };
 
+use crate::conception::Children;
 use crate::{
     AssociatedConstant, AssociatedType, Association, Capability, Constraint, Emission, Entry, File,
     Identity, Import, Imported, Library, Matrix, Position, Process, ProcessDeclaration, Receiver,
@@ -467,41 +468,35 @@ impl Protosizing for Association {
 }
 impl Protosizing for Library {
     fn protos(&self) -> Protos {
-        "".enclosed(
-            Enclosure::Articulated,
-            vec![
-                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
-                "".enclosed(Enclosure::Orderly, self.traits.protos_list()),
-                "".enclosed(Enclosure::Orderly, self.associations.protos_list()),
-            ],
-        )
+        vec![
+            "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+            "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
+            "".enclosed(Enclosure::Orderly, self.traits.protos_list()),
+            "".enclosed(Enclosure::Orderly, self.associations.protos_list()),
+        ]
+        .sectioned()
     }
 }
 impl Protosizing for Signal {
     fn protos(&self) -> Protos {
-        "".enclosed(
-            Enclosure::Articulated,
-            vec![
-                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Orderly, self.inputs.variant_nodes()),
-                "".enclosed(Enclosure::Orderly, self.outputs.variant_nodes()),
-                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
-            ],
-        )
+        vec![
+            "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+            "".enclosed(Enclosure::Orderly, self.inputs.variant_nodes()),
+            "".enclosed(Enclosure::Orderly, self.outputs.variant_nodes()),
+            "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
+        ]
+        .sectioned()
     }
 }
 impl Protosizing for Emission {
     fn protos(&self) -> Protos {
-        "".enclosed(
-            Enclosure::Articulated,
-            vec![
-                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Orderly, self.emissions.variant_nodes()),
-                "".enclosed(Enclosure::Orderly, self.outcomes.variant_nodes()),
-                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
-            ],
-        )
+        vec![
+            "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+            "".enclosed(Enclosure::Orderly, self.emissions.variant_nodes()),
+            "".enclosed(Enclosure::Orderly, self.outcomes.variant_nodes()),
+            "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
+        ]
+        .sectioned()
     }
 }
 impl Protosizing for ProcessDeclaration {
@@ -520,28 +515,24 @@ impl Protosizing for ProcessDeclaration {
 }
 impl Protosizing for Process {
     fn protos(&self) -> Protos {
-        "".enclosed(
-            Enclosure::Articulated,
-            vec![
-                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Orderly, self.processes.protos_list()),
-                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
-            ],
-        )
+        vec![
+            "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+            "".enclosed(Enclosure::Orderly, self.processes.protos_list()),
+            "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
+        ]
+        .sectioned()
     }
 }
 impl Protosizing for Matrix {
     fn protos(&self) -> Protos {
-        "".enclosed(
-            Enclosure::Articulated,
-            vec![
-                "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
-                "".enclosed(Enclosure::Orderly, self.records.entry_nodes()),
-                "".enclosed(Enclosure::Orderly, self.changes.entry_nodes()),
-                "".enclosed(Enclosure::Orderly, self.answers.entry_nodes()),
-                "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
-            ],
-        )
+        vec![
+            "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
+            "".enclosed(Enclosure::Orderly, self.records.entry_nodes()),
+            "".enclosed(Enclosure::Orderly, self.changes.entry_nodes()),
+            "".enclosed(Enclosure::Orderly, self.answers.entry_nodes()),
+            "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
+        ]
+        .sectioned()
     }
 }
 /// The trait whose capability writes the entries of a Matrix section: a name
@@ -561,6 +552,24 @@ impl EntriesProtosizing for [Entry] {
             }
         }
         nodes
+    }
+}
+/// The trait whose capability writes a file's sections: the empty ones at its
+/// end are not written, and an empty one before a written one holds its place.
+trait Sectioned {
+    fn sectioned(self) -> Protos;
+}
+impl Sectioned for Vec<Protos> {
+    fn sectioned(mut self) -> Protos {
+        while self.len() > 1
+            && self
+                .last()
+                .and_then(|section| section.children(Enclosure::Orderly))
+                .is_some_and(|children| children.is_empty())
+        {
+            self.pop();
+        }
+        "".enclosed(Enclosure::Articulated, self)
     }
 }
 impl Protosizing for File {

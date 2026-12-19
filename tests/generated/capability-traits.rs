@@ -24,6 +24,6 @@ pub trait Fillable {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(2148394364284426501i64),
+    ::signal::ContractDigest(-8858365638382850131i64),
     &[super::DIGEST],
 );

@@ -31,6 +31,6 @@ pub trait Lookup {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-4486692338762206919i64),
+    ::signal::ContractDigest(-8704844657219015615i64),
     &[super::keys::DIGEST],
 );

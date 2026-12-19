@@ -105,7 +105,7 @@ impl Answerable for Input {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-192913471783476548i64),
+    ::signal::ContractDigest(-4839671907663476362i64),
     &[::flow::DIGEST],
 );
 #[rustfmt::skip]

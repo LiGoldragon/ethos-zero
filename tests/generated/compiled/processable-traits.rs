@@ -16,6 +16,6 @@ pub trait Processable<
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-1767111676351088409i64),
+    ::signal::ContractDigest(1121201528910341899i64),
     &[super::DIGEST],
 );

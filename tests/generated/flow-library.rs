@@ -49,6 +49,6 @@ pub enum Event {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-6737928200062244011i64),
+    ::signal::ContractDigest(-5233957846606433563i64),
     &[],
 );

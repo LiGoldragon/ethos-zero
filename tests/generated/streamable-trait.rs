@@ -15,6 +15,6 @@ pub trait Streamable: super::Fillable {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-3509030702149391430i64),
+    ::signal::ContractDigest(-1810048316716614368i64),
     &[super::DIGEST],
 );

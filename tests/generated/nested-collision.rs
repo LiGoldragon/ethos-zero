@@ -77,6 +77,6 @@ pub enum Rejection {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-7388271301637877394i64),
+    ::signal::ContractDigest(-1316579428228009922i64),
     &[],
 );

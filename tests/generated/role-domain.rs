@@ -54,6 +54,6 @@ pub struct Faculty {
 }
 #[rustfmt::skip]
 pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(1635948532434615395i64),
+    ::signal::ContractDigest(169291877212079707i64),
     &[],
 );
