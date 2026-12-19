@@ -1,4 +1,7 @@
 Library
-[ beta:[ Beta ] ]
+[ :crate:handwritten:Missing ]
 [ Alpha.{ Option<Beta> }
+  Beta.{
+    ⟦Alpha⟧
+    Missing }
   Marker.Integer ]

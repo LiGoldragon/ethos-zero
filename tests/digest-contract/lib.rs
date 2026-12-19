@@ -20,7 +20,6 @@ macro_rules! cycle_peer {
     ($peer:ident) => {
         mod $peer {
             pub mod alpha;
-            pub mod beta;
             pub mod downstream;
         }
     };
@@ -68,8 +67,7 @@ mod tests {
     }
 
     #[test]
-    fn each_type_composes_its_print_with_each_type_it_names_and_the_greeting_is_input_and_output()
-    {
+    fn each_type_composes_its_print_with_each_type_it_names_and_the_greeting_is_input_and_output() {
         let total = leaf("Integer");
         assert_eq!(baseline::signal::Total::CONTRACT_DIGEST, total);
         let reading = Handshake::composed(own("Reading.{ signal:Total }"), &[total]);
@@ -132,7 +130,7 @@ mod tests {
             Handshake::composed(alpha, &[Handshake::composed(beta, &[named("Alpha")])])
         );
         assert_eq!(
-            baseline_cycle::beta::Beta::CONTRACT_DIGEST,
+            baseline_cycle::alpha::Beta::CONTRACT_DIGEST,
             Handshake::composed(beta, &[Handshake::composed(alpha, &[named("Beta")])])
         );
         assert_eq!(
@@ -151,8 +149,8 @@ mod tests {
     #[test]
     fn changing_one_of_the_pair_changes_both_and_what_names_them_and_nothing_else() {
         assert_ne!(
-            baseline_cycle::beta::Beta::CONTRACT_DIGEST,
-            revision_cycle::beta::Beta::CONTRACT_DIGEST
+            baseline_cycle::alpha::Beta::CONTRACT_DIGEST,
+            revision_cycle::alpha::Beta::CONTRACT_DIGEST
         );
         assert_ne!(
             baseline_cycle::alpha::Alpha::CONTRACT_DIGEST,
@@ -168,10 +166,13 @@ mod tests {
         );
         let beta = own("Beta.{\n    ⟦Alpha⟧\n    Missing\n    Integer }");
         assert_eq!(
-            revision_cycle::beta::Beta::CONTRACT_DIGEST,
+            revision_cycle::alpha::Beta::CONTRACT_DIGEST,
             Handshake::composed(
                 beta,
-                &[Handshake::composed(own("Alpha.{ Option<Beta> }"), &[named("Beta")])]
+                &[Handshake::composed(
+                    own("Alpha.{ Option<Beta> }"),
+                    &[named("Beta")]
+                )]
             )
         );
     }

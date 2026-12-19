@@ -263,9 +263,8 @@ fn a_crate_named_anatomy_can_supply_the_crate_root() {
 #[test]
 fn compiled_cycle_oracle_sources_are_canonical_digest_input() {
     let alpha = include_str!("digest-contract/cycle/alpha.ethos");
-    let beta = include_str!("digest-contract/cycle/beta.ethos");
     let downstream = include_str!("digest-contract/cycle/downstream.ethos");
-    for source in [alpha, beta, downstream] {
+    for source in [alpha, downstream] {
         assert_eq!(file(source).print(), source);
     }
     let revised = alpha.replace("Marker.Integer", "Marker.String");

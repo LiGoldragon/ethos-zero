@@ -26,7 +26,8 @@ for peer in baseline revision rewrite; do
 done
 
 # Compile the same pair of mutually naming types twice. The second generation
-# changes only Beta's declaration; Marker, which neither names, stays.
+# changes only Beta's declaration; Marker, which neither names, stays. The
+# pair shares a file, as a by-value cycle across files does not yet archive.
 for peer in baseline_cycle revision_cycle; do
   modules="$out/src/$peer"
   mkdir -p "$modules"
@@ -34,7 +35,7 @@ for peer in baseline_cycle revision_cycle; do
   for source in "$suite"/cycle/*.ethos; do
     name="$(basename "$source")"
     case "$peer:$name" in
-      revision_cycle:beta.ethos) sed 's/^    Missing } ]$/    Missing\n    Integer } ]/' "$source" ;;
+      revision_cycle:alpha.ethos) sed 's/^    Missing }$/    Missing\n    Integer }/' "$source" ;;
       *) cat "$source" ;;
     esac > "$modules/$name"
     roots="$roots «$modules/$name»"

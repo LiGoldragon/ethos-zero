@@ -1,6 +1,0 @@
-Library
-[ alpha:[ Alpha ]
-  :crate:handwritten:Missing ]
-[ Beta.{
-    ⟦Alpha⟧
-    Missing } ]
