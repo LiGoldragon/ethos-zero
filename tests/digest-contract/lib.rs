@@ -43,20 +43,19 @@ pub mod handwritten {
             ::signal::Handshake::of_source("Library\n[]\n[ Missing.String ]\n").contract_digest;
     }
 
-    // A generic head written by hand: the generated Applied gives it
-    // arguments, and it bears a digest of its own declaration, the same
-    // whatever it is given, with no bound on what that is. Each hand source
-    // is written as a generated declaration is digested: the one type of a
-    // Library.
+    // Kept carries C on the wire, so Kept<C> bears a digest that composes
+    // its Library declaration with C's digest.
     #[derive(
         rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash,
     )]
     pub struct Kept<C>(pub C);
 
-    impl<C> ::signal::Contracted for Kept<C> {
-        const CONTRACT_DIGEST: ::signal::ContractDigest =
+    impl<C: ::signal::Contracted> ::signal::Contracted for Kept<C> {
+        const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
             ::signal::Handshake::of_source("Library\n[]\n[ Kept<Kept>.{ Kept } ]\n")
-                .contract_digest;
+                .contract_digest,
+            &[C::CONTRACT_DIGEST],
+        );
     }
 }
 
@@ -154,11 +153,16 @@ mod tests {
             <super::handwritten::Kept<baseline::applied::Count> as Contracted>::CONTRACT_DIGEST;
         // The hand source is the form a generated declaration is digested
         // in: the one type of a Library.
-        assert_eq!(kept, own("Kept<Kept>.{ Kept }"));
+        assert_eq!(
+            kept,
+            Handshake::composed(own("Kept<Kept>.{ Kept }"), &[count])
+        );
         assert_eq!(
             super::handwritten::Missing::CONTRACT_DIGEST,
             own("Missing.String")
         );
+        // Applied still takes in the instantiated head, its argument, and
+        // the separate Count field, in that order.
         assert_eq!(
             baseline::applied::Applied::CONTRACT_DIGEST,
             Handshake::composed(own("Applied.{ Kept<Count> Count }"), &[kept, count, count])

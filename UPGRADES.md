@@ -2,6 +2,12 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.5: nothing to upgrade
+
+The compiled digest fixture gives `Kept<C>` a digest of its Library declaration
+with `C`'s digest inside, following Design Ethos's applied-type-digest 0.3.0.
+Ethos Zero's generated composition has not changed.
+
 ## 52.0.4: nothing to upgrade
 
 The generated Rust is 52.0.2's. The compiled digest check writes each digest
