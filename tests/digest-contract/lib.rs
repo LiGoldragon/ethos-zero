@@ -163,11 +163,10 @@ mod tests {
             super::handwritten::Missing::CONTRACT_DIGEST,
             own("Missing.String")
         );
-        // Applied still takes in the instantiated head, its argument, and
-        // the separate Count field, in that order.
+        // Applied takes in the instantiated head and the separate Count field.
         assert_eq!(
             baseline::applied::Applied::CONTRACT_DIGEST,
-            Handshake::composed(own("Applied.{ Kept<Count> Count }"), &[kept, count, count])
+            Handshake::composed(own("Applied.{ Kept<Count> Count }"), &[kept, count])
         );
         // Reformatting the file moves nothing.
         assert_eq!(

@@ -1,9 +1,9 @@
 //! The digest of a type: the FNV-1a digest of its declaration as it prints,
-//! composed with the digest of each type it names, in the order written. A
-//! type applied to arguments names its instantiated head, then its arguments.
-//! A handwritten head bears the digest of the applied type, including what
-//! it takes in through its arguments; a head built in or below signal stands
-//! in the print by its name. A type already entered on the way is named,
+//! composed with the digest of each type it names, in the order written. An
+//! applied handwritten head bears one digest, including what it takes in
+//! through its arguments. A head built in or below signal stands in the
+//! print by its name, and the declaration takes in its arguments instead.
+//! A type already entered on the way is named,
 //! not entered again. A handwritten head cannot do that for its argument,
 //! so a cycle through such a head is refused where the head is applied. Each type a
 //! Library, Signal, Matrix or Emission generates bears its digest as
@@ -750,6 +750,7 @@ impl Planning for [(&str, &File)] {
                 .map(|(site, name)| (site, name, None::<Rc<Site>>))
                 .collect();
             while let Some((site, named, mut hand)) = pending.pop() {
+                let in_hand_argument = hand.is_some();
                 let (source, name, arguments, paths) = match named {
                     Named::Bare(name) => (None, name, &[][..], None),
                     Named::Reference(reference, node, beside) => (
@@ -760,8 +761,8 @@ impl Planning for [(&str, &File)] {
                     ),
                 };
                 let child = resolve(source, name, arguments)?;
-                // Keep the existing digest walk. Separately record which
-                // visible dependency a handwritten head would enter.
+                // A handwritten head takes in its arguments itself, but
+                // the cycle check still needs to see those links.
                 if let Some(hand) = &hand {
                     let argument = match &child {
                         Some(Child::Node(target, _, _)) => Some(*target),
@@ -806,7 +807,9 @@ impl Planning for [(&str, &File)] {
                             .map(|name| (site.clone(), name, hand.clone())),
                     );
                 }
-                if let Some(child) = child {
+                if let Some(child) = child
+                    && !in_hand_argument
+                {
                     children.push((child, site));
                 }
             }

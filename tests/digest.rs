@@ -353,13 +353,8 @@ fn ordinary_recursion_does_not_taint_an_unrelated_handwritten_application() {
         "Library [ :crate:handwritten:[ Kept ] ] [ A.{ Kept<Leaf> Option<A> } Leaf.Integer ]",
     );
     let digest = borne(&rust, "A");
-    in_order(
-        &digest,
-        &[
-            reference("crate::handwritten::Kept<Leaf>"),
-            reference("Leaf"),
-        ],
-    );
+    in_order(&digest, &[reference("crate::handwritten::Kept<Leaf>")]);
+    assert_eq!(digest.matches("CONTRACT_DIGEST").count(), 1, "{digest}");
 }
 
 #[test]
@@ -413,7 +408,7 @@ fn in_order(expression: &str, names: &[String]) {
 }
 
 #[test]
-fn an_applied_types_head_gives_the_digest_it_bears_before_its_arguments() {
+fn an_applied_handwritten_head_gives_one_digest_with_its_arguments_inside() {
     // The probe of hoa5's finding 1: a head of another crate, applied.
     let rust = generated(
         "Matrix [ :nexus:[ ConfigurationState ] ]
@@ -424,8 +419,8 @@ fn an_applied_types_head_gives_the_digest_it_bears_before_its_arguments() {
     let head = reference("::nexus::ConfigurationState<Settings>");
     for name in ["Metadata", "Other"] {
         let borne = borne(&rust, name);
-        in_order(&borne, &[head.clone(), reference("Settings")]);
-        assert_eq!(borne.matches("CONTRACT_DIGEST").count(), 2, "{borne}");
+        in_order(&borne, std::slice::from_ref(&head));
+        assert_eq!(borne.matches("CONTRACT_DIGEST").count(), 1, "{borne}");
     }
     // A head built in stands in the print alone.
     let settings = borne(&rust, "Settings");
@@ -451,12 +446,10 @@ fn an_applied_head_written_by_hand_in_this_crate_is_listed_and_gives_the_digest_
         &metadata,
         &[
             reference("crate::kept::Kept<Count>"),
-            reference("Count"),
             reference("crate::kept::Kept<Label>"),
-            reference("Label"),
         ],
     );
-    assert_eq!(metadata.matches("CONTRACT_DIGEST").count(), 4, "{metadata}");
+    assert_eq!(metadata.matches("CONTRACT_DIGEST").count(), 2, "{metadata}");
     // It bears its digest by hand, so the generated code needs it: listed.
     let handwritten: Vec<(&str, &str)> = user
         .handwritten
@@ -475,31 +468,42 @@ fn an_applied_head_under_a_built_in_given_a_vector_or_in_an_implied_variant_give
          [ Settings.Integer
            Count.Integer
            Wrapped.Option<ConfigurationState<Settings>>
-           Listed.ConfigurationState<⟦ Count ⟧> ]",
+           Listed.ConfigurationState<⟦ Count ⟧>
+           Nested.ConfigurationState<ConfigurationState<Settings>>
+           Lower.:core:option:Option<Count> ]",
     );
     let head = reference("::nexus::ConfigurationState<Settings>");
-    // Under a built-in: the built-in stands in the print, then the head,
-    // then its argument.
+    // Under a built-in: the built-in stands in the print, then the applied
+    // head alone supplies its digest.
     let wrapped = borne(&rust, "Wrapped");
     assert!(!wrapped.contains("Option"), "{wrapped}");
-    in_order(&wrapped, &[head.clone(), reference("Settings")]);
-    assert_eq!(wrapped.matches("CONTRACT_DIGEST").count(), 2, "{wrapped}");
-    // Given a vector: the head with the vector, as the field writes it, then
-    // the vector's element.
+    in_order(&wrapped, std::slice::from_ref(&head));
+    assert_eq!(wrapped.matches("CONTRACT_DIGEST").count(), 1, "{wrapped}");
+    // Given a vector: keep the vector as part of the instantiated head.
     let listed = borne(&rust, "Listed");
     in_order(
         &listed,
-        &[
-            reference("::nexus::ConfigurationState<alloc::vec::Vec<Count>>"),
-            reference("Count"),
-        ],
+        &[reference(
+            "::nexus::ConfigurationState<alloc::vec::Vec<Count>>",
+        )],
     );
-    assert_eq!(listed.matches("CONTRACT_DIGEST").count(), 2, "{listed}");
-    // In an implied enum's variant: Output takes in the head, then its
-    // argument, so the greeting moves with the head.
+    assert_eq!(listed.matches("CONTRACT_DIGEST").count(), 1, "{listed}");
+    let nested = borne(&rust, "Nested");
+    in_order(
+        &nested,
+        &[reference(
+            "::nexus::ConfigurationState<nexus::ConfigurationState<Settings>>",
+        )],
+    );
+    assert_eq!(nested.matches("CONTRACT_DIGEST").count(), 1, "{nested}");
+    // Below Signal, the declaration still takes in the head's argument.
+    let lower = borne(&rust, "Lower");
+    in_order(&lower, &[reference("Count")]);
+    assert_eq!(lower.matches("CONTRACT_DIGEST").count(), 1, "{lower}");
+    // In an implied enum's variant, the greeting reaches the head via Output.
     let output = borne(&rust, "Output");
-    in_order(&output, &[head, reference("Settings")]);
-    assert_eq!(output.matches("CONTRACT_DIGEST").count(), 2, "{output}");
+    in_order(&output, &[head]);
+    assert_eq!(output.matches("CONTRACT_DIGEST").count(), 1, "{output}");
 }
 
 #[test]
@@ -517,12 +521,11 @@ fn an_applied_head_given_a_siblings_type_is_reached_by_it_as_the_field_writes_it
     let metadata = borne(&assembled(&roots, "matrix").rust, "Metadata");
     in_order(
         &metadata,
-        &[
-            reference("::nexus::ConfigurationState<super::signal::Settings>"),
-            reference("super::signal::Settings"),
-        ],
+        &[reference(
+            "::nexus::ConfigurationState<super::signal::Settings>",
+        )],
     );
-    assert_eq!(metadata.matches("CONTRACT_DIGEST").count(), 2, "{metadata}");
+    assert_eq!(metadata.matches("CONTRACT_DIGEST").count(), 1, "{metadata}");
 }
 
 #[test]

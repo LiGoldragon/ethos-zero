@@ -2,6 +2,20 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.8: an applied handwritten head enters once
+
+A type that names `ConfigurationState<Settings>` takes in the digest of that
+application alone. The handwritten head takes in the digests of its wire
+arguments; the namer no longer takes them in a second time. Heads built in or
+below Signal still stand in the print, and their arguments enter as before.
+The separate handwritten-argument cycle check is unchanged.
+
+When repinning, bring any handwritten applied head's `Contracted` impl into
+this form in the same move. Regeneration can change the namer's digest, a
+greeting which reaches it, or the digest heading a signal file. A Nexus
+whose Matrix digest moves must carry its Matrix upgrade. Ethos Zero has no
+Matrix of its own.
+
 ## 52.0.7: nothing to upgrade
 
 The cycle check records separately what a handwritten head enters through its
@@ -16,8 +30,8 @@ digests for admitted contracts are unchanged.
 
 A handwritten applied type includes its wire arguments' digests in its own
 digest, as the 52.0.5 fixture shows. The fixed-head guidance in 52.0.2 below is
-historical. The generator still takes in the arguments separately; removing
-that duplicate entry and updating Nexus's head together is a separate move.
+historical. This release still took in the arguments separately; 52.0.8
+removes that duplicate entry.
 
 ## 52.0.5: nothing to upgrade
 

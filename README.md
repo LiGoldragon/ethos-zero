@@ -103,9 +103,10 @@ canonical print of a Library whose only type it is, composed with the digest
 of each type it names, in the order written. A built-in stands in the print
 alone. An applied type is reached by its instantiated head's digest,
 `<::nexus::ConfigurationState<Settings> as ::signal::Contracted>::CONTRACT_DIGEST`,
-which takes in the digests of its wire arguments. This generator still also
-takes in the arguments separately. A built-in head such as `Option<Count>`,
-or a head of a layer below Signal, stands in the print by its name.
+which already takes in the digests of its wire arguments. The declaration
+takes in that one digest, not the arguments separately. A built-in head such
+as `Option<Count>`, or a head of a layer below Signal, stands in the print by
+its name; the declaration takes in its arguments.
 A type it is already inside of, on the current path, is named,
 not entered again: its name's digest stands in. Two types that name each
 other are each entered in the other's digest; any other type, `Input`
