@@ -181,34 +181,40 @@ the refusal is the wire's `Output`, answered whole, however large its
 largest variant, and a capability borrows exactly the type its input
 carries, `&String`, `&Vec<_>` or `&Box<_>` among them.
 
-Each emission and each outcome is a type of its own name. One declared
-where it is listed is that declaration: `Resolve.{ Git Repository Reference }`
-is the struct `Resolve`, `Resolution.[ Resolved.Revision Unresolved.Integer ]`
-the enum `Resolution`, and `Print.Output` the newtype `Print`, carrying a type
-of another contract bare. One named bare is the type the file declares or
-imports under that name, or else a unit of its own, a struct of no fields.
-`Emission` and `Outcome` are the enums of their sections, each variant named
-for its type and carrying it; a unit's variant carries nothing, so its datom
-is written bare.
+Each emission is a type of its own name. One declared where it is listed
+is that declaration: `Resolve.{ Git Repository Reference }` is the struct
+`Resolve`, and `Herdr.HerdrCommand` or `Print.Output` the newtype `Herdr` or
+`Print`, carrying a type of the file or of another contract bare. One named
+bare is the type the file declares or imports under that name, or else a
+unit of its own, a struct of no fields. `Emission` is the enum of the
+emissions, each variant named for its type and carrying it; a unit's variant
+carries nothing, so its datom is written bare.
+
+An outcome is a variant of `Outcome` and no type, as an output is a variant
+of `Output`: `Resolution.[ Resolved.Revision Unresolved.Integer ]` carries
+the enum `Resolution_Data`, `Herdr.ProcessReply` carries `ProcessReply`, and a
+bare outcome carries the type of its name or nothing. So an outcome may bear
+the name of its emission, or of a trait written by hand.
 
 An Emission pairs its sections by position: the n-th outcome is the n-th
 emission's, and an outcome past the last emission pairs with none. An
 emission left without an outcome is refused as `Unpaired.<emission>` at its
 path (`Emission [] [ Go Stop ] [ Gone ] []` is
 `Conceptual.{ [ 1 1 1 ] Unpaired.Stop }`). The generated `Emitted` trait binds
-each emission's type to its outcome's. What an emission carries bears no
-outcome, so two emissions may carry one type. The call itself belongs to the
-shared `translator_contract::Emittable` trait, not the generated module.
+each emission's type to what its outcome carries, `()` where it carries
+nothing. What an emission carries bears no outcome, so two emissions may carry
+one type. The call itself belongs to the shared
+`translator_contract::Emittable` trait, not the generated module.
 
 Generated from `fixtures/command-emission.ethos`:
 
 ```rust
 pub struct Command { pub verb: Verb, pub argument_vector: alloc::vec::Vec<Argument> }
-pub enum Observation { Done, Refused(i64) }
 pub enum Emission { Command(Command) }
-pub enum Outcome { Observation(Observation) }
+pub enum Outcome_Data { Done, Refused(i64) }
+pub enum Outcome { Outcome(Outcome_Data) }
 pub trait Emitted { type Outcome; }
-impl Emitted for Command { type Outcome = Observation; }
+impl Emitted for Command { type Outcome = Outcome_Data; }
 ```
 
 Written by hand in the crate that owns the emission type (here, the scripted
@@ -229,23 +235,26 @@ impl translator_contract::Emittable for Command {
 
 The caller imports the shared trait and calls `command.emit()`.
 
-A bare emission or outcome with no type of that name in scope is a unit
-of its own (`fixtures/bare-emission.ethos`):
+A bare emission with no type of that name in scope is a unit of its own
+(`fixtures/bare-emission.ethos`):
 
 ```rust
 pub struct Probe {}                                   // the bare emission Probe
-pub struct Pong {}                                    // the bare outcome Pong
 pub enum Emission { Probe, Consume(Consume), Ping }
-impl Emitted for Probe { type Outcome = Probed; }     // Probed.[ … ], the first outcome
-impl Emitted for Ping { type Outcome = Pong; }
+pub enum Outcome { Probed(Probed_Data), Consumed(Consumed_Data), Pong }
+impl Emitted for Probe { type Outcome = Probed_Data; } // Probed.[ … ], the first outcome
+impl Emitted for Ping { type Outcome = (); }          // the bare outcome Pong carries nothing
 ```
 
-Since each is a type, an emission or an outcome is named once: two of one
-name, one named as a type the file declares in its types while declaring
-itself in place, or one named `Emission`, `Outcome` or `Emitted` is refused
-as `Collision.<name>`; a unit named as an intrinsic, `Sized`, as
-`Intrinsic.Sized`. `fixtures/command-emission.ethos` is the vision's example,
-its import written rooted.
+Since each is a type, an emission is named once: two of one name, one named
+as a type the file declares in its types while declaring itself in place, or
+one named `Emission`, `Outcome` or `Emitted` is refused as
+`Collision.<name>`; a unit named as an intrinsic, `Sized`, as
+`Intrinsic.Sized`. Two outcomes of one name are refused as `Collision`, as two
+variants of one enum are. An emission over a type of the file is no
+`Wrapper`: wrapping what its call carries is what it is for.
+`fixtures/command-emission.ethos` is the vision's example, its import written
+rooted.
 
 ## Open enums
 
@@ -400,7 +409,7 @@ for it is its `Returned`:
 | an output | a type the Process module makes: a newtype over what it carries, `pub struct Summed(pub Total)`, or a struct of no fields where it carries nothing; the payload an output declares in place is its own | nothing |
 | a record | the record's type | `process::Answer` |
 | a change | the change's type | `Result<its answer, process::Unremembered>` |
-| an emission | the type it carries (`Follow_Data`, a unit of its own, a carried type) | `Result<its outcome, process::Unobserved>` |
+| an emission | its own type (`Follow`, a unit of its own, a type named bare) | `Result<what its outcome carries, process::Unobserved>` |
 | a process | the type its root declares | its outcome at its end, nothing where it declares none |
 
 The Process root's module then holds, beyond the types it declares: the struct of

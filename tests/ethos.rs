@@ -109,10 +109,10 @@ fn emission_generates_its_enums_and_binds_each_emission_to_its_outcome() {
     for expected in [
         "pubstructCommand{pubverb:Verb,pubargument_vector:alloc::vec::Vec<Argument>,}",
         "pubenumEmission{Command(Command),}",
-        "pubenumObservation{Done,Refused(i64),}",
-        "pubenumOutcome{Observation(Observation),}",
+        "pubenumOutcome_Data{Done,Refused(i64),}",
+        "pubenumOutcome{Outcome(Outcome_Data),}",
         "pubtraitEmitted{typeOutcome;}",
-        "implEmittedforCommand{typeOutcome=Observation;}",
+        "implEmittedforCommand{typeOutcome=Outcome_Data;}",
     ] {
         assert!(rust.contains(expected), "{expected} in {rust}");
     }
@@ -125,34 +125,30 @@ fn emission_generates_its_enums_and_binds_each_emission_to_its_outcome() {
 #[test]
 fn an_emission_can_import_the_shared_trait_without_reserving_or_copying_it() {
     let rust = "Emission [ :translator_contract:Emittable ] [ Go ] [ Done ] []".compact();
-    assert!(
-        rust.contains("implEmittedforGo{typeOutcome=Done;}"),
-        "{rust}"
-    );
+    assert!(rust.contains("implEmittedforGo{typeOutcome=();}"), "{rust}");
     assert!(!rust.contains("traitEmittable"), "{rust}");
 }
 
 #[test]
-fn an_outcome_past_the_last_emission_pairs_with_none_and_a_bare_outcome_is_a_unit_of_its_own() {
+fn an_outcome_past_the_last_emission_pairs_with_none_and_a_bare_outcome_carries_nothing() {
     let rust = "Emission [] [ Go.⟦ String ⟧ Stop Ask.Question ] [ Gone Stopped.Integer Answer Extra.String ] [ Question.String Answer.Integer ]".compact();
     for expected in [
         "pubstructGo(puballoc::vec::Vec<alloc::string::String>);",
         "pubstructAsk(pubQuestion);",
-        "pubstructGone{}",
-        "pubstructStopped(pubi64);",
-        "pubstructExtra(puballoc::string::String);",
-        "implEmittedforGo{typeOutcome=Gone;}",
-        "implEmittedforStop{typeOutcome=Stopped;}",
+        "pubenumOutcome{Gone,Stopped(i64),Answer(Answer),Extra(alloc::string::String),}",
+        "implEmittedforGo{typeOutcome=();}",
+        "implEmittedforStop{typeOutcome=i64;}",
         "implEmittedforAsk{typeOutcome=Answer;}",
     ] {
         assert!(rust.contains(expected), "{expected} in {rust}");
     }
+    assert!(!rust.contains("pubstructGone"), "{rust}");
     // `Extra` pairs with none.
     assert_eq!(rust.matches("implEmittedfor").count(), 3, "{rust}");
 }
 
 #[test]
-fn each_emission_and_outcome_is_a_type_of_its_own_name() {
+fn each_emission_is_a_type_of_its_own_name_and_each_outcome_a_variant() {
     let source =
         "Emission [] [ Go Stop.{ String } Ask ] [ Gone.[ Fast Slow ] Stopped Told ] [ Ask.String ]";
     let file = read(source);
@@ -161,21 +157,20 @@ fn each_emission_and_outcome_is_a_type_of_its_own_name() {
     for expected in [
         "pubstructGo{}",
         "pubstructStop{pubstring:alloc::string::String,}",
-        "pubenumGone{Fast,Slow,}",
-        "pubstructStopped{}",
-        "pubstructTold{}",
+        "pubenumGone_Data{Fast,Slow,}",
         "pubenumEmission{Go,Stop(Stop),Ask(Ask),}",
-        "pubenumOutcome{Gone(Gone),Stopped,Told,}",
-        "implEmittedforGo{typeOutcome=Gone;}",
-        "implEmittedforStop{typeOutcome=Stopped;}",
-        "implEmittedforAsk{typeOutcome=Told;}",
+        "pubenumOutcome{Gone(Gone_Data),Stopped,Told,}",
+        "implEmittedforGo{typeOutcome=Gone_Data;}",
+        "implEmittedforStop{typeOutcome=();}",
+        "implEmittedforAsk{typeOutcome=();}",
     ] {
         assert!(rust.contains(expected), "{expected} in {rust}");
     }
     // An emission named bare for a declared type is that type, so `Ask`
-    // has no unit.
-    assert!(!rust.contains("pubstructAsk{}"), "{rust}");
-    assert!(!rust.contains("_Data"), "{rust}");
+    // has no unit; an outcome is no type, so `Stopped` and `Told` have none.
+    for unexpected in ["pubstructAsk{}", "pubstructStopped", "pubstructTold"] {
+        assert!(!rust.contains(unexpected), "{unexpected} in {rust}");
+    }
     // An emission named bare for an imported type is the import.
     let rust = "Emission [ :herdr:Pane ] [ Pane ] [ Shown ] []".compact();
     assert!(
@@ -183,32 +178,56 @@ fn each_emission_and_outcome_is_a_type_of_its_own_name() {
         "{rust}"
     );
     assert!(
-        rust.contains("implEmittedforherdr::Pane{typeOutcome=Shown;}"),
+        rust.contains("implEmittedforherdr::Pane{typeOutcome=();}"),
         "{rust}"
     );
     assert!(!rust.contains("pubstructPane"), "{rust}");
-    // A type of another contract is carried bare by an emission of its own.
+    // A type of another contract is carried bare by an emission of its own,
+    // and its outcome is the variant's payload.
     let rust =
         "Emission [ :flow:signal:[ Output ] ] [ Print.Output ] [ Printed.Integer ]".compact();
     for expected in [
         "pubstructPrint(pubflow::signal::Output);",
-        "pubstructPrinted(pubi64);",
-        "implEmittedforPrint{typeOutcome=Printed;}",
+        "pubenumOutcome{Printed(i64),}",
+        "implEmittedforPrint{typeOutcome=i64;}",
     ] {
         assert!(rust.contains(expected), "{expected} in {rust}");
     }
+    assert!(!rust.contains("pubstructPrinted"), "{rust}");
 }
 
 #[test]
-fn an_emission_and_an_outcome_of_one_name_collide() {
-    let (_, problem) = "Emission [] [ Go Halt ] [ Go Halted ] []".refusal();
+fn an_outcome_may_bear_its_emissions_name_and_two_emissions_of_one_name_collide() {
+    // An outcome is a variant of `Outcome` and no type, so it may bear the
+    // name of its emission, as Flow's do.
+    let rust = "Emission [] [ Herdr.HerdrCommand Git.GitCommand ] [ Herdr.ProcessReply Git.ProcessReply ] [ HerdrCommand.[ ListSessions Snapshot ] GitCommand.[ ShowsWorkTree Add ] ProcessReply.[ Succeeded Failed ] ]".compact();
+    for expected in [
+        "pubstructHerdr(pubHerdrCommand);",
+        "pubstructGit(pubGitCommand);",
+        "pubenumEmission{Herdr(Herdr),Git(Git),}",
+        "pubenumOutcome{Herdr(ProcessReply),Git(ProcessReply),}",
+        "implEmittedforHerdr{typeOutcome=ProcessReply;}",
+        "implEmittedforGit{typeOutcome=ProcessReply;}",
+    ] {
+        assert!(rust.contains(expected), "{expected} in {rust}");
+    }
+    let rust = "Emission [] [ Go Halt ] [ Go Halted ] []".compact();
+    assert!(rust.contains("pubenumOutcome{Go,Halted,}"), "{rust}");
+    // An outcome may be named for the enum of the outcomes.
+    let rust = "Emission [] [ Go ] [ Outcome.[ Done Refused ] ]".compact();
+    assert!(
+        rust.contains("implEmittedforGo{typeOutcome=Outcome_Data;}"),
+        "{rust}"
+    );
+    // An emission is a type of its own name: two of one name collide, and
+    // so do an emission and a type.
+    let (_, problem) = "Emission [] [ Go Go ] [ Gone Went ] []".refusal();
     assert_eq!(problem, Problem::Collision("Go".to_owned()));
     let (_, problem) = "Emission [] [ Go.{ String } ] [ Gone ] [ Go.Integer ]".refusal();
     assert_eq!(problem, Problem::Collision("Go".to_owned()));
-    // An outcome is a type of its own name, so it may not be named for the
-    // enum of the outcomes.
-    let (_, problem) = "Emission [] [ Go ] [ Outcome.[ Done Refused ] ]".refusal();
-    assert_eq!(problem, Problem::Collision("Outcome".to_owned()));
+    // Two outcomes of one name are two variants of one name.
+    let (_, problem) = "Emission [] [ Go Stop ] [ Done Done ] []".refusal();
+    assert_eq!(problem, Problem::Collision("Done".to_owned()));
 }
 
 #[test]
@@ -232,10 +251,7 @@ fn self_in_an_emission_is_its_own_type() {
         rust.contains("pubstructGo(puballoc::vec::Vec<Self>);"),
         "{rust}"
     );
-    assert!(
-        rust.contains("implEmittedforGo{typeOutcome=Gone;}"),
-        "{rust}"
-    );
+    assert!(rust.contains("implEmittedforGo{typeOutcome=();}"), "{rust}");
 }
 
 #[test]
@@ -335,18 +351,19 @@ fn an_emission_left_without_an_outcome_is_refused_at_its_path() {
 
 #[test]
 fn two_emissions_may_carry_one_type() {
-    let rust = "Emission [] [ Show.Pane Close.Pane ] [ Shown Closed ] [ Pane.String ]".compact();
+    let rust =
+        "Emission [] [ Show.Pane Close.Pane ] [ Shown Closed.Pane ] [ Pane.String ]".compact();
     for expected in [
         "pubstructShow(pubPane);",
         "pubstructClose(pubPane);",
-        "implEmittedforShow{typeOutcome=Shown;}",
-        "implEmittedforClose{typeOutcome=Closed;}",
+        "implEmittedforShow{typeOutcome=();}",
+        "implEmittedforClose{typeOutcome=Pane;}",
     ] {
         assert!(rust.contains(expected), "{expected} in {rust}");
     }
     let rust = "Emission [] [ Show.Pane Pane ] [ Shown Closed ] [ Pane.String ]".compact();
     assert!(
-        rust.contains("implEmittedforPane{typeOutcome=Closed;}"),
+        rust.contains("implEmittedforPane{typeOutcome=();}"),
         "{rust}"
     );
 }

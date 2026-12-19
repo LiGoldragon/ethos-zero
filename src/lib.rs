@@ -209,7 +209,7 @@ pub enum File {
     Signal(Signal),
     /// Matrix: imports, records, changes and answers, and the types they carry.
     Matrix(Matrix),
-    /// Emission: imports, the emission variants, the outcome variants, the types they carry.
+    /// Emission: imports, the emissions, the outcome variants, the types they carry.
     Emission(Emission),
     /// Process: imports, the processes, the types their outcomes carry.
     Process(Process),
@@ -297,20 +297,23 @@ pub enum Entry {
 
 /// The emission variant of a file: what a Nexus sends into the world, each
 /// emission one external call, and what the translator observed of each.
-/// Each emission and each outcome is a type of its own name, declared where
-/// it is listed, `Resolve.{ Git Repository Reference }`, or named bare: a
-/// type the file declares or imports, or else a unit of its own. The n-th
-/// outcome is the n-th emission's, and the emission's type bears it as its
-/// `Emitted::Outcome`; an outcome past the last emission pairs with none.
-/// `Emission` and `Outcome` are the enums of their sections.
+/// Each emission is a type of its own name, declared where it is listed,
+/// `Resolve.{ Git Repository Reference }`, or named bare: a type the file
+/// declares or imports, or else a unit of its own. An outcome is a variant of
+/// `Outcome` and no type: `Resolution.[ Resolved.Revision Unresolved.Integer ]`
+/// carries the enum `Resolution_Data`, and may bear its emission's name. The
+/// n-th outcome is the n-th emission's, and the emission's type bears what
+/// the outcome carries as its `Emitted::Outcome`, `()` where it carries
+/// nothing; an outcome past the last emission pairs with none. `Emission` and
+/// `Outcome` are the enums of their sections.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Emission {
     /// Where imported names come from.
     pub imports: Vec<Import>,
     /// The emissions, each a type of its own name.
     pub emissions: Vec<Entry>,
-    /// The outcomes, each a type of its own name, in the order of the emissions.
-    pub outcomes: Vec<Entry>,
+    /// The variants of the outcome type `Outcome`, in the order of the emissions.
+    pub outcomes: Vec<Variant>,
     /// The types the emissions and outcomes carry.
     pub types: Vec<TypeDeclaration>,
 }

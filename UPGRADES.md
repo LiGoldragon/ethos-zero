@@ -2,6 +2,29 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 46.0.0: an outcome is a variant of `Outcome` again
+
+Only an emission is a type of its own name (ethos-emission 0.3.0). An
+outcome is a variant of `Outcome`, as before 44.0.0, and generates no type of
+its name: its payload declared in place is the inline type `<Name>_Data`.
+
+- From 44.0.0 or 45.0.x: `Resolution` becomes `Resolution_Data` where it was
+  declared in place (`Resolution.[ … ]`); an outcome written with a payload,
+  `Printed.Integer`, is no longer a newtype: `Emitted::Outcome` and the
+  `Outcome` variant carry the payload itself, `i64`. A bare outcome with no
+  type of its name is no longer a unit struct: its emission's
+  `Emitted::Outcome` is `()` again, and its variant carries nothing.
+- From 43.0.0 or earlier: emissions keep 44.0.0's change, each a type of its
+  own name (`Resolve_Data` becomes `Resolve`, `Herdr.HerdrCommand` the newtype
+  `Herdr(pub HerdrCommand)`, `impl Emitted for Herdr`); outcomes are as they
+  were, `Resolution_Data`.
+- An outcome may bear the name of its emission (Flow's `Herdr.HerdrCommand`
+  with `Herdr.ProcessReply`), of a trait written by hand, or `Outcome`. Two
+  outcomes of one name are still refused as `Collision`.
+- An emission over a type of the file, `Herdr.HerdrCommand`, is no longer
+  refused as `Wrapper`.
+- The Datom of an emission or an outcome does not change.
+
 ## 45.0.0: each type carries its digest
 
 The file-level `pub const DIGEST` is gone. Every type a Library, Signal,

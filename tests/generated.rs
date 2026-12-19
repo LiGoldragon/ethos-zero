@@ -556,17 +556,17 @@ impl translator_contract::Emittable for command_emission::Command {
 
 #[test]
 fn an_emission_yields_the_outcome_its_position_binds() {
-    use command_emission::{Argument, Command, Emission, Emitted, Observation, Verb};
+    use command_emission::{Argument, Command, Emission, Emitted, Outcome_Data, Verb};
     use translator_contract::Emittable;
     let command = Command {
         verb: Verb::Show,
         argument_vector: vec![Argument::Name("pane".to_owned()), Argument::Quiet],
     };
     let outcome: <Command as Emitted>::Outcome = command.emit();
-    assert_eq!(outcome, Observation::Refused(2));
+    assert_eq!(outcome, Outcome_Data::Refused(2));
     assert!(matches!(
-        command_emission::Outcome::Observation(outcome),
-        command_emission::Outcome::Observation(Observation::Refused(2))
+        command_emission::Outcome::Outcome(outcome),
+        command_emission::Outcome::Outcome(Outcome_Data::Refused(2))
     ));
     assert!(matches!(Emission::Command(command), Emission::Command(_)));
 }
@@ -582,19 +582,19 @@ impl translator_contract::Emittable for bare_emission::Probe {
 impl translator_contract::Emittable for bare_emission::Ping {
     type Outcome = <Self as bare_emission::Emitted>::Outcome;
 
-    fn emit(&self) -> Self::Outcome {
-        bare_emission::Pong {}
-    }
+    fn emit(&self) -> Self::Outcome {}
 }
 
 #[test]
 fn a_bare_emission_is_a_unit_of_its_own_and_yields_the_outcome_its_position_binds() {
-    use bare_emission::{Emission, Emitted, Ping, Pong, Probe, Probed};
+    use bare_emission::{Emission, Emitted, Outcome, Ping, Probe, Probed_Data};
     use translator_contract::Emittable;
     let outcome: <Probe as Emitted>::Outcome = Probe {}.emit();
-    assert_eq!(outcome, Probed::Observed(7));
-    let pong: <Ping as Emitted>::Outcome = Ping {}.emit();
-    assert_eq!(pong, Pong {});
+    assert_eq!(outcome, Probed_Data::Observed(7));
+    // A payload-less outcome is a variant carrying nothing, so its emission
+    // yields `()`.
+    let (): <Ping as Emitted>::Outcome = Ping {}.emit();
+    assert!(matches!(Outcome::Pong, Outcome::Pong));
     let emissions = [Emission::Probe, Emission::Ping];
     assert!(matches!(emissions[0], Emission::Probe));
     assert!(matches!(emissions[1], Emission::Ping));

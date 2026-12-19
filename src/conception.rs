@@ -470,7 +470,7 @@ impl Conceiving<Emission> for Protos {
         Ok(Emission {
             imports: s[0].imports().place(0)?,
             emissions: s[1].entries().place(1)?,
-            outcomes: s[2].entries().place(2)?,
+            outcomes: s[2].variants().place(2)?,
             types: s[3].declarations().place(3)?,
         })
     }

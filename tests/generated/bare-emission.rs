@@ -36,26 +36,6 @@ pub struct Consume {
     pub idempotency: Idempotency,
 }
 #[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub enum Probed {
-    Observed(i64),
-    Down,
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub enum Consumed {
-    Done,
-    Nothing,
-}
-#[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(
     feature = "datom",
@@ -82,13 +62,6 @@ pub struct Ping {}
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
-pub struct Pong {}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
 pub enum Emission {
     Probe,
     Consume(Consume),
@@ -100,9 +73,29 @@ pub enum Emission {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
+pub enum Probed_Data {
+    Observed(i64),
+    Down,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub enum Consumed_Data {
+    Done,
+    Nothing,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
 pub enum Outcome {
-    Probed(Probed),
-    Consumed(Consumed),
+    Probed(Probed_Data),
+    Consumed(Consumed_Data),
     Pong,
 }
 #[rustfmt::skip]
@@ -111,15 +104,15 @@ pub trait Emitted {
 }
 #[rustfmt::skip]
 impl Emitted for Probe {
-    type Outcome = Probed;
+    type Outcome = Probed_Data;
 }
 #[rustfmt::skip]
 impl Emitted for Consume {
-    type Outcome = Consumed;
+    type Outcome = Consumed_Data;
 }
 #[rustfmt::skip]
 impl Emitted for Ping {
-    type Outcome = Pong;
+    type Outcome = ();
 }
 #[rustfmt::skip]
 impl ::signal::Contracted for Consume {
@@ -135,20 +128,6 @@ impl ::signal::Contracted for Consume {
 impl ::signal::Contracted for Idempotency {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
         ::signal::ContractDigest(2497504669503052662i64),
-        &[],
-    );
-}
-#[rustfmt::skip]
-impl ::signal::Contracted for Probed {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::ContractDigest(155044501218568284i64),
-        &[],
-    );
-}
-#[rustfmt::skip]
-impl ::signal::Contracted for Consumed {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::ContractDigest(5264947507289664955i64),
         &[],
     );
 }
@@ -174,13 +153,6 @@ impl ::signal::Contracted for Ping {
     );
 }
 #[rustfmt::skip]
-impl ::signal::Contracted for Pong {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::ContractDigest(-2906622264989461496i64),
-        &[],
-    );
-}
-#[rustfmt::skip]
 impl ::signal::Contracted for Emission {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
         ::signal::ContractDigest(4449678020551871273i64),
@@ -190,10 +162,7 @@ impl ::signal::Contracted for Emission {
 #[rustfmt::skip]
 impl ::signal::Contracted for Outcome {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::ContractDigest(-748967403402615082i64),
-        &[
-            <Probed as ::signal::Contracted>::CONTRACT_DIGEST,
-            <Consumed as ::signal::Contracted>::CONTRACT_DIGEST,
-        ],
+        ::signal::ContractDigest(-331212229327499797i64),
+        &[],
     );
 }

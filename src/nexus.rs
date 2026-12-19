@@ -710,24 +710,24 @@ impl Describing for Nexus {
                 let Some(outcome) = emission.outcomes.get(index) else {
                     return Err(Problem::Unpaired(name.0.clone()));
                 };
-                // The emission is a type of its own name, and so is its outcome.
+                // The emission is a type of its own name; its outcome is a
+                // variant, and the process takes what it carries.
                 let given = entry
                     .entered()
                     .referring()
                     .relocated(&spoken, &home)
                     .emit(&scope);
-                let observed = outcome
-                    .entered()
-                    .referring()
-                    .relocated(&spoken, &home)
-                    .emit(&scope);
+                let observed = match outcome.carried(&spoken, &home, "Outcome", false) {
+                    Some(observed) => observed.emit(&scope),
+                    None => quote! { () },
+                };
                 Ok(Given {
                     name: name.clone(),
                     given,
                     carries: true,
                     item: None,
                     taking: Some(Taking {
-                        name: outcome.entered().clone(),
+                        name: outcome.title().clone(),
                         ty: quote! { core::result::Result<#observed, process::Unobserved> },
                     }),
                     path: vec![],

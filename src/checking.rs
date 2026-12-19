@@ -131,7 +131,7 @@ impl Resolving for [TraitDeclaration] {
 
 /// The trait whose capability yields the names a file variant implies: a
 /// Signal's input and output types, an Emission's emission and outcome
-/// types and the units its bare emissions carry ([`Uniting`]).
+/// enums and the units its bare emissions are ([`Uniting`]).
 pub(crate) trait Implying {
     /// The implied type names.
     fn implied(&self) -> Vec<Name>;
@@ -151,10 +151,11 @@ impl Implying for File {
 }
 
 /// The trait whose capability lists the units of an Emission: each emission
-/// and each outcome is a type of its own name, so one named bare with no type
-/// of that name in scope is a struct of no fields named as it is, generated
-/// beside the file's own types, at its entry's path. One naming a declared,
-/// imported or built-in type is that type, and no other root implies a unit.
+/// is a type of its own name, so one named bare with no type of that name in
+/// scope is a struct of no fields named as it is, generated beside the file's
+/// own types, at its entry's path. One naming a declared, imported or
+/// built-in type is that type. An outcome is a variant and no type, and no
+/// other root implies a unit.
 pub(crate) trait Uniting {
     fn units(&self) -> Vec<DeclarationSite>;
 }
@@ -165,22 +166,20 @@ impl Uniting for File {
             return vec![];
         };
         let mut units = Vec::new();
-        for (section, entries) in [(1, &emission.emissions), (2, &emission.outcomes)] {
-            let mut at = 0;
-            for entry in entries {
-                if let Entry::Named(name) = entry
-                    && self.declaration(name).is_none()
-                    && self.imports().resolve(name) == Resolution::Undeclared
-                    && !Intrinsic::identify(&name.0)
-                        .is_some_and(|intrinsic| intrinsic.role() == Role::Type)
-                {
-                    units.push(DeclarationSite {
-                        name: name.clone(),
-                        path: vec![section, at],
-                    });
-                }
-                at += entry.span();
+        let mut at = 0;
+        for entry in &emission.emissions {
+            if let Entry::Named(name) = entry
+                && self.declaration(name).is_none()
+                && self.imports().resolve(name) == Resolution::Undeclared
+                && !Intrinsic::identify(&name.0)
+                    .is_some_and(|intrinsic| intrinsic.role() == Role::Type)
+            {
+                units.push(DeclarationSite {
+                    name: name.clone(),
+                    path: vec![1, at],
+                });
             }
+            at += entry.span();
         }
         units
     }
@@ -1006,17 +1005,21 @@ trait Rooting {
 impl Rooting for File {
     fn inline_roots(&self) -> Vec<InlineRoot<'_>> {
         let mut roots = Vec::new();
-        // An Emission's enums are bare: only a Signal's declare in place.
-        if let File::Signal(signal) = self {
-            for (owner, variants, section) in
-                [("Input", &signal.inputs, 1), ("Output", &signal.outputs, 2)]
-            {
-                roots.push(InlineRoot {
-                    owner: Name::try_from(owner).expect("static identifier"),
-                    variants,
-                    path: vec![section],
-                });
+        // A Signal's enums and an Emission's `Outcome` declare in place; an
+        // Emission's `Emission` is bare, each emission a type of its own.
+        let declaring: Vec<(&str, &[Variant], Integer)> = match self {
+            File::Signal(signal) => {
+                vec![("Input", &signal.inputs, 1), ("Output", &signal.outputs, 2)]
             }
+            File::Emission(emission) => vec![("Outcome", &emission.outcomes, 2)],
+            File::Library(_) | File::Matrix(_) | File::Process(_) => vec![],
+        };
+        for (owner, variants, section) in declaring {
+            roots.push(InlineRoot {
+                owner: Name::try_from(owner).expect("static identifier"),
+                variants,
+                path: vec![section],
+            });
         }
         for placed in self.declarations() {
             if let TypeDeclaration::Enum(identity, variants) = placed.declaration {
@@ -1183,7 +1186,6 @@ impl Declared for Emission {
         }
         names.extend(self.imports.names_in(0));
         names.extend(self.emissions.names_in(1));
-        names.extend(self.outcomes.names_in(2));
         names.extend(self.types.names_in(3));
         names
     }
@@ -1309,40 +1311,41 @@ impl Checkable for Emission {
     fn check(&self, scope: &Scope) -> Result<(), Error> {
         self.declared().distinct()?;
         self.imports.check_each(scope, 0)?;
-        // Each emission and each outcome is a type of its own name: two of
-        // one name are refused, as two types of one name are.
+        // Each emission is a type of its own name: two of one name are
+        // refused, as two types of one name are. An outcome is a variant of
+        // `Outcome`, named once among the outcomes, and may share its name
+        // with its emission.
         let mut entered = Vec::new();
-        for (section, entries) in [(1, &self.emissions), (2, &self.outcomes)] {
-            let mut at = 0;
-            for entry in entries {
-                entered.push(DeclarationSite {
-                    name: entry.title(),
-                    path: vec![section, at],
-                });
-                at += entry.span();
-            }
+        let mut at = 0;
+        for entry in &self.emissions {
+            entered.push(DeclarationSite {
+                name: entry.title(),
+                path: vec![1, at],
+            });
+            at += entry.span();
         }
         entered.distinct()?;
+        self.outcomes.names_in(2).distinct()?;
         let units = scope.file.units();
-        for (section, entries) in [(1, &self.emissions), (2, &self.outcomes)] {
-            let mut at = 0;
-            for entry in entries {
-                if !units.iter().any(|unit| unit.path == [section, at]) {
-                    entry.check(scope).beside(at).place(section)?;
-                }
-                at += entry.span();
+        let mut at = 0;
+        for entry in &self.emissions {
+            if !units.iter().any(|unit| unit.path == [1, at]) {
+                entry.check(scope).beside(at).place(1)?;
             }
+            at += entry.span();
         }
+        self.outcomes.check_each(scope, 2)?;
         self.types.check_each(scope, 3)?;
-        self.emissions.refuse_wrapper(scope).place(1)?;
-        self.outcomes.refuse_wrapper(scope).place(2)?;
+        // An emission wraps what its call carries, `Herdr.HerdrCommand`: a
+        // type of its own name over a type of the file is its purpose, so
+        // only the types section refuses a wrapper.
         self.types.refuse_wrapper(scope).place(3)?;
         // A unit is declared under its entry's name, which must be a name a
         // type may take.
         for unit in units {
             unit.name.declare().under(&unit.path)?;
         }
-        self.emissions.paired_with(&self.outcomes).place(1)
+        self.emissions.paired_with(self.outcomes.len()).place(1)
     }
 }
 
@@ -1392,7 +1395,7 @@ impl Checkable for Matrix {
         self.changes.refuse_wrapper(scope).place(2)?;
         self.answers.refuse_wrapper(scope).place(3)?;
         self.types.refuse_wrapper(scope).place(4)?;
-        self.changes.paired_with(&self.answers).place(2)
+        self.changes.paired_with(self.answers.len()).place(2)
     }
 }
 
@@ -1429,14 +1432,14 @@ impl EntryTitling for Entry {
 /// n-th answer is the n-th change's, as an Emission's n-th outcome is its
 /// n-th emission's.
 trait EntryPairing {
-    fn paired_with(&self, answers: &[Entry]) -> Result<(), Error>;
+    fn paired_with(&self, answers: usize) -> Result<(), Error>;
 }
 
 impl EntryPairing for [Entry] {
-    fn paired_with(&self, answers: &[Entry]) -> Result<(), Error> {
+    fn paired_with(&self, answers: usize) -> Result<(), Error> {
         let mut at = 0;
         for (index, change) in self.iter().enumerate() {
-            if index >= answers.len() {
+            if index >= answers {
                 return Err(Error::conceptual(
                     vec![at],
                     Problem::Unpaired(change.title().0),

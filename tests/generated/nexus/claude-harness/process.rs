@@ -116,7 +116,9 @@ pub struct WatchProcess {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum WatchTaken {
-    Following(core::result::Result<super::emission::Following, process::Unobserved>),
+    Following(
+        core::result::Result<super::emission::Following_Data, process::Unobserved>,
+    ),
     Observation(core::result::Result<super::memory::Observation, process::Unremembered>),
 }
 #[rustfmt::skip]
@@ -158,7 +160,7 @@ pub struct PrepareProcess {
 }
 #[rustfmt::skip]
 pub type PrepareTaken = core::result::Result<
-    super::emission::Installation,
+    super::emission::Installation_Data,
     process::Unobserved,
 >;
 #[rustfmt::skip]
@@ -216,12 +218,14 @@ pub enum Gift {
 pub enum Taken {
     Answer(process::Answer),
     Observation(core::result::Result<super::memory::Observation, process::Unremembered>),
-    Following(core::result::Result<super::emission::Following, process::Unobserved>),
+    Following(
+        core::result::Result<super::emission::Following_Data, process::Unobserved>,
+    ),
     Recollection(
         core::result::Result<super::memory::Recollection, process::Unremembered>,
     ),
     Installation(
-        core::result::Result<super::emission::Installation, process::Unobserved>,
+        core::result::Result<super::emission::Installation_Data, process::Unobserved>,
     ),
 }
 #[rustfmt::skip]
@@ -270,7 +274,7 @@ impl core::convert::From<super::subscription::Changed_Data> for Gift {
 #[rustfmt::skip]
 impl process::Givable for super::emission::Follow {
     type Returned = core::result::Result<
-        super::emission::Following,
+        super::emission::Following_Data,
         process::Unobserved,
     >;
 }
@@ -326,7 +330,7 @@ impl core::convert::From<Configured> for Gift {
 #[rustfmt::skip]
 impl process::Givable for super::emission::Install {
     type Returned = core::result::Result<
-        super::emission::Installation,
+        super::emission::Installation_Data,
         process::Unobserved,
     >;
 }

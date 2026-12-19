@@ -1089,6 +1089,11 @@ impl KeyNewtyping for Scope<'_> {
                 variant.scan_keys(&mut keys);
             }
         }
+        if let File::Emission(emission) = self.file {
+            for variant in &emission.outcomes {
+                variant.scan_keys(&mut keys);
+            }
+        }
         if let File::Library(library) = self.file {
             for declaration in &library.traits {
                 declaration.scan_keys(&mut keys);
@@ -1835,27 +1840,31 @@ trait TraitImplying {
     fn implied_traits(&self, scope: &Scope) -> Vec<TokenStream>;
 }
 
-/// Bind each emission's type to its outcome's with `Emitted`: an emission
-/// and an outcome are each a type of its own name, declared in place, named,
-/// or a unit of its own, and the n-th outcome is the n-th emission's. How the
-/// call is made is a hand-written implementation of
-/// `translator_contract::Emittable`, not part of the generated module.
+/// Bind each emission's type to what its outcome carries with `Emitted`: an
+/// emission is a type of its own name, declared in place, named, or a unit of
+/// its own; an outcome is a variant of `Outcome`, and a payload-less one binds
+/// `()`. The n-th outcome is the n-th emission's. How the call is made is a
+/// hand-written implementation of `translator_contract::Emittable`, not part
+/// of the generated module.
 impl TraitImplying for crate::Emission {
     fn implied_traits(&self, scope: &Scope) -> Vec<TokenStream> {
         use crate::checking::EntryTitling;
         if self.emissions.is_empty() {
             return vec![];
         }
+        let observing = Name::try_from("Outcome").expect("static identifier");
         let mut items = vec![quote! { pub trait Emitted { type Outcome; } }];
         for (emission, outcome) in self.emissions.iter().zip(&self.outcomes) {
-            let [emitted, observed] = [emission, outcome].map(|entry| {
-                Reference::Named(NamedReference {
-                    source: None,
-                    name: entry.title(),
-                    arguments: vec![],
-                })
-                .emit(scope)
-            });
+            let emitted = Reference::Named(NamedReference {
+                source: None,
+                name: emission.title(),
+                arguments: vec![],
+            })
+            .emit(scope);
+            let observed = match outcome.borne(scope, &observing) {
+                Some(observed) => observed,
+                None => quote! { () },
+            };
             items.push(quote! { impl Emitted for #emitted { type Outcome = #observed; } });
         }
         items

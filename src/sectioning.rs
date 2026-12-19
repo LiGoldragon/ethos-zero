@@ -92,7 +92,7 @@ impl Sectioning for File {
                 (2, &memory.changes),
                 (3, &memory.answers),
             ],
-            File::Emission(emission) => vec![(1, &emission.emissions), (2, &emission.outcomes)],
+            File::Emission(emission) => vec![(1, &emission.emissions)],
             File::Library(_) | File::Signal(_) | File::Process(_) => vec![],
         };
         {
@@ -146,14 +146,14 @@ impl Sectioning for File {
                 "Output",
                 signal.outputs.clone(),
             ),
-            // Each emission and outcome is a type of its own name, and its
-            // variant in the enum is written bare: it carries that type, or
-            // nothing where it is a unit of its own.
+            // Each emission is a type of its own name, and its variant in the
+            // enum is written bare: it carries that type, or nothing where it
+            // is a unit of its own. Each outcome is a variant as written.
             File::Emission(emission) => (
                 "Emission",
                 emission.emissions.bare(),
                 "Outcome",
-                emission.outcomes.bare(),
+                emission.outcomes.clone(),
             ),
         };
         vec![
@@ -208,11 +208,14 @@ impl Hoisting for File {
                 declaration.hoist(vec![listed.section, at], &mut placed);
             }
         }
-        // A Signal declares in place within its inputs and outputs; an
-        // Emission's entries are listed above, and its enums' variants bare.
+        // A Signal declares in place within its inputs and outputs, and an
+        // Emission within its outcomes; its emissions are listed above.
         if let File::Signal(signal) = self {
             signal.inputs.hoist_variants(vec![1], &mut placed);
             signal.outputs.hoist_variants(vec![2], &mut placed);
+        }
+        if let File::Emission(emission) = self {
+            emission.outcomes.hoist_variants(vec![2], &mut placed);
         }
         placed
     }

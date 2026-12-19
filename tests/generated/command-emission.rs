@@ -23,16 +23,6 @@ pub struct Command {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
-pub enum Observation {
-    Done,
-    Refused(i64),
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
 pub enum Verb {
     List,
     Show,
@@ -62,8 +52,18 @@ pub enum Emission {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
+pub enum Outcome_Data {
+    Done,
+    Refused(i64),
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
 pub enum Outcome {
-    Observation(Observation),
+    Outcome(Outcome_Data),
 }
 #[rustfmt::skip]
 pub trait Emitted {
@@ -71,7 +71,7 @@ pub trait Emitted {
 }
 #[rustfmt::skip]
 impl Emitted for Command {
-    type Outcome = Observation;
+    type Outcome = Outcome_Data;
 }
 #[rustfmt::skip]
 impl ::signal::Contracted for Command {
@@ -81,13 +81,6 @@ impl ::signal::Contracted for Command {
             <Verb as ::signal::Contracted>::CONTRACT_DIGEST,
             <Argument as ::signal::Contracted>::CONTRACT_DIGEST,
         ],
-    );
-}
-#[rustfmt::skip]
-impl ::signal::Contracted for Observation {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::ContractDigest(5705970556631607134i64),
-        &[],
     );
 }
 #[rustfmt::skip]
@@ -114,7 +107,7 @@ impl ::signal::Contracted for Emission {
 #[rustfmt::skip]
 impl ::signal::Contracted for Outcome {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::ContractDigest(-8644112276732297102i64),
-        &[<Observation as ::signal::Contracted>::CONTRACT_DIGEST],
+        ::signal::ContractDigest(-9052292327791933274i64),
+        &[],
     );
 }
