@@ -2,6 +2,14 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.4: nothing to upgrade
+
+The generated Rust is 52.0.2's. The compiled digest check writes each digest
+borne by hand from a source in the form a generated declaration is digested
+in, the one type of a Library: `of_source("Library\n[]\n[ Kept<Kept>.{ Kept } ]\n")`
+(applied-type-digest 0.2.0). A consumer that bears a digest by hand writes
+its source so, never a bare number.
+
 ## 52.0.3: nothing to upgrade
 
 The generated Rust is 52.0.2's. The arguments of an applied head are written

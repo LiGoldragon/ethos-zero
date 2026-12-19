@@ -40,12 +40,14 @@ pub mod handwritten {
 
     impl ::signal::Contracted for Missing {
         const CONTRACT_DIGEST: ::signal::ContractDigest =
-            ::signal::Handshake::of_source("Missing.String").contract_digest;
+            ::signal::Handshake::of_source("Library\n[]\n[ Missing.String ]\n").contract_digest;
     }
 
     // A generic head written by hand: the generated Applied gives it
     // arguments, and it bears a digest of its own declaration, the same
-    // whatever it is given, with no bound on what that is.
+    // whatever it is given, with no bound on what that is. Each hand source
+    // is written as a generated declaration is digested: the one type of a
+    // Library.
     #[derive(
         rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash,
     )]
@@ -53,7 +55,8 @@ pub mod handwritten {
 
     impl<C> ::signal::Contracted for Kept<C> {
         const CONTRACT_DIGEST: ::signal::ContractDigest =
-            ::signal::Handshake::of_source("Kept<Kept>.{ Kept }").contract_digest;
+            ::signal::Handshake::of_source("Library\n[]\n[ Kept<Kept>.{ Kept } ]\n")
+                .contract_digest;
     }
 }
 
@@ -149,9 +152,12 @@ mod tests {
         assert_eq!(baseline::applied::Count::CONTRACT_DIGEST, count);
         let kept =
             <super::handwritten::Kept<baseline::applied::Count> as Contracted>::CONTRACT_DIGEST;
+        // The hand source is the form a generated declaration is digested
+        // in: the one type of a Library.
+        assert_eq!(kept, own("Kept<Kept>.{ Kept }"));
         assert_eq!(
-            kept,
-            Handshake::of_source("Kept<Kept>.{ Kept }").contract_digest
+            super::handwritten::Missing::CONTRACT_DIGEST,
+            own("Missing.String")
         );
         assert_eq!(
             baseline::applied::Applied::CONTRACT_DIGEST,
