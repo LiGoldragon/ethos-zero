@@ -2,6 +2,29 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 44.0.0: an emission and an outcome is a type of its own name
+
+Each emission and outcome now generates a type of its own name, which bears
+its outcome. Rename in hand-written code: `Resolve_Data` becomes `Resolve`,
+`Resolution_Data` becomes `Resolution`, and `impl Emittable for Resolve_Data`
+becomes `impl Emittable for Resolve`.
+
+- An emission or outcome written with a payload after a dot, `Print.Output`
+  or `Printed.Integer`, is now a newtype: `pub struct Print(pub Output)`.
+  `Emitted` is implemented for `Print`, no longer for the carried type, and
+  an `Outcome` variant carries the newtype: `Outcome::Printed(Printed(7))`.
+- A bare outcome with no type of its name is a unit struct, and an
+  emission's `Emitted::Outcome` is that unit, no longer `()`.
+- An outcome may not be named `Outcome`, the enum of the outcomes: rename it
+  (`Outcome.[ Done Refused.Integer ]` becomes, for example,
+  `Observation.[ Done Refused.Integer ]`). An emission and an outcome may
+  not share a name.
+- Two emissions may carry one type; that is no longer refused.
+- A bare emission naming a type the file declares or imports is still that
+  type, and a unit's variant is still written bare: the Datom of an
+  emission or an outcome does not change, except that a payload-less
+  outcome stays bare and a renamed outcome takes its new head.
+
 ## 43.0.0: the empty sections at a file's end are not written
 
 A file may leave its trailing empty sections unwritten; they read as empty.

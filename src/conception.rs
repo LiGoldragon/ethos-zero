@@ -469,8 +469,8 @@ impl Conceiving<Emission> for Protos {
         let s = self.file_sections(4)?;
         Ok(Emission {
             imports: s[0].imports().place(0)?,
-            emissions: s[1].variants().place(1)?,
-            outcomes: s[2].variants().place(2)?,
+            emissions: s[1].entries().place(1)?,
+            outcomes: s[2].entries().place(2)?,
             types: s[3].declarations().place(3)?,
         })
     }

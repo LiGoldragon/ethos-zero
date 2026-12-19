@@ -492,8 +492,8 @@ impl Protosizing for Emission {
     fn protos(&self) -> Protos {
         vec![
             "".enclosed(Enclosure::Orderly, self.imports.import_nodes()),
-            "".enclosed(Enclosure::Orderly, self.emissions.variant_nodes()),
-            "".enclosed(Enclosure::Orderly, self.outcomes.variant_nodes()),
+            "".enclosed(Enclosure::Orderly, self.emissions.entry_nodes()),
+            "".enclosed(Enclosure::Orderly, self.outcomes.entry_nodes()),
             "".enclosed(Enclosure::Orderly, self.types.declaration_nodes()),
         ]
         .sectioned()

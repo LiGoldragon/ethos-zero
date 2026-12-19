@@ -150,13 +150,11 @@ impl Implying for File {
     }
 }
 
-/// The trait whose capability lists the units an Emission's bare emissions
-/// carry. An emission is Emittable, so each carries a type to bear the
-/// trait: a bare emission with no type of that name in scope
-/// carries a struct of no fields named as it is, generated beside the file's
-/// own types. Each unit is a declaration of the file, at its emission's path.
-/// A bare emission naming a declared, imported or built-in type carries that
-/// type, and no other root implies a unit.
+/// The trait whose capability lists the units of an Emission: each emission
+/// and each outcome is a type of its own name, so one named bare with no type
+/// of that name in scope is a struct of no fields named as it is, generated
+/// beside the file's own types, at its entry's path. One naming a declared,
+/// imported or built-in type is that type, and no other root implies a unit.
 pub(crate) trait Uniting {
     fn units(&self) -> Vec<DeclarationSite>;
 }
@@ -167,20 +165,22 @@ impl Uniting for File {
             return vec![];
         };
         let mut units = Vec::new();
-        let mut at = 0;
-        for variant in &emission.emissions {
-            if let Variant::Bare(name) = variant
-                && self.declaration(name).is_none()
-                && self.imports().resolve(name) == Resolution::Undeclared
-                && !Intrinsic::identify(&name.0)
-                    .is_some_and(|intrinsic| intrinsic.role() == Role::Type)
-            {
-                units.push(DeclarationSite {
-                    name: name.clone(),
-                    path: vec![1, at],
-                });
+        for (section, entries) in [(1, &emission.emissions), (2, &emission.outcomes)] {
+            let mut at = 0;
+            for entry in entries {
+                if let Entry::Named(name) = entry
+                    && self.declaration(name).is_none()
+                    && self.imports().resolve(name) == Resolution::Undeclared
+                    && !Intrinsic::identify(&name.0)
+                        .is_some_and(|intrinsic| intrinsic.role() == Role::Type)
+                {
+                    units.push(DeclarationSite {
+                        name: name.clone(),
+                        path: vec![section, at],
+                    });
+                }
+                at += entry.span();
             }
-            at += variant.span();
         }
         units
     }
@@ -1013,12 +1013,17 @@ trait Rooting {
 impl Rooting for File {
     fn inline_roots(&self) -> Vec<InlineRoot<'_>> {
         let mut roots = Vec::new();
-        for implied in self.implied_enums() {
-            roots.push(InlineRoot {
-                owner: implied.name,
-                variants: implied.variants,
-                path: vec![implied.section],
-            });
+        // An Emission's enums are bare: only a Signal's declare in place.
+        if let File::Signal(signal) = self {
+            for (owner, variants, section) in
+                [("Input", &signal.inputs, 1), ("Output", &signal.outputs, 2)]
+            {
+                roots.push(InlineRoot {
+                    owner: Name::try_from(owner).expect("static identifier"),
+                    variants,
+                    path: vec![section],
+                });
+            }
         }
         for placed in self.declarations() {
             if let TypeDeclaration::Enum(identity, variants) = placed.declaration {
@@ -1184,6 +1189,8 @@ impl Declared for Emission {
             });
         }
         names.extend(self.imports.names_in(0));
+        names.extend(self.emissions.names_in(1));
+        names.extend(self.outcomes.names_in(2));
         names.extend(self.types.names_in(3));
         names
     }
@@ -1309,19 +1316,40 @@ impl Checkable for Emission {
     fn check(&self, scope: &Scope) -> Result<(), Error> {
         self.declared().distinct()?;
         self.imports.check_each(scope, 0)?;
-        self.emissions.names_in(1).distinct()?;
-        self.outcomes.names_in(2).distinct()?;
-        self.emissions.check_each(scope, 1)?;
-        self.outcomes.check_each(scope, 2)?;
+        // Each emission and each outcome is a type of its own name: two of
+        // one name are refused, as two types of one name are.
+        let mut entered = Vec::new();
+        for (section, entries) in [(1, &self.emissions), (2, &self.outcomes)] {
+            let mut at = 0;
+            for entry in entries {
+                entered.push(DeclarationSite {
+                    name: entry.title(),
+                    path: vec![section, at],
+                });
+                at += entry.span();
+            }
+        }
+        entered.distinct()?;
+        let units = scope.file.units();
+        for (section, entries) in [(1, &self.emissions), (2, &self.outcomes)] {
+            let mut at = 0;
+            for entry in entries {
+                if !units.iter().any(|unit| unit.path == [section, at]) {
+                    entry.check(scope).beside(at).place(section)?;
+                }
+                at += entry.span();
+            }
+        }
         self.types.check_each(scope, 3)?;
+        self.emissions.refuse_wrapper(scope).place(1)?;
+        self.outcomes.refuse_wrapper(scope).place(2)?;
         self.types.refuse_wrapper(scope).place(3)?;
-        // A unit is declared under its emission's name, which must be a
-        // name a type may take.
-        for unit in scope.file.units() {
+        // A unit is declared under its entry's name, which must be a name a
+        // type may take.
+        for unit in units {
             unit.name.declare().under(&unit.path)?;
         }
-        self.emissions.paired(&self.outcomes).place(1)?;
-        self.emissions.bound_once(scope).place(1)
+        self.emissions.paired_with(&self.outcomes).place(1)
     }
 }
 
@@ -1389,6 +1417,21 @@ impl Checkable for Entry {
     }
 }
 
+/// The trait whose capability names the type an entry is: the one it
+/// declares, or the one it names.
+pub(crate) trait EntryTitling {
+    fn title(&self) -> Name;
+}
+
+impl EntryTitling for Entry {
+    fn title(&self) -> Name {
+        match self {
+            Entry::Declared(declaration) => declaration.identity().name.clone(),
+            Entry::Named(name) => name.clone(),
+        }
+    }
+}
+
 /// The trait whose capability refuses a change left without an answer: the
 /// n-th answer is the n-th change's, as an Emission's n-th outcome is its
 /// n-th emission's.
@@ -1401,11 +1444,10 @@ impl EntryPairing for [Entry] {
         let mut at = 0;
         for (index, change) in self.iter().enumerate() {
             if index >= answers.len() {
-                let title = match change {
-                    Entry::Declared(declaration) => declaration.identity().name.0.clone(),
-                    Entry::Named(name) => name.0.clone(),
-                };
-                return Err(Error::conceptual(vec![at], Problem::Unpaired(title)));
+                return Err(Error::conceptual(
+                    vec![at],
+                    Problem::Unpaired(change.title().0),
+                ));
             }
             at += change.span();
         }
@@ -2333,33 +2375,6 @@ impl NamingCarried for Variant {
             Variant::Typed(_, reference) => Some(reference.clone()),
             Variant::Bare(_) | Variant::Struct(_, _) | Variant::Enum(_, _) => None,
         }
-    }
-}
-
-/// The trait whose capability refuses two emissions that carry the same
-/// type: each carried type is bound to the one outcome its emission pairs
-/// with, so the second is a `Collision` of the type, at its path.
-trait Binding {
-    fn bound_once(&self, scope: &Scope) -> Result<(), Error>;
-}
-
-impl Binding for [Variant] {
-    fn bound_once(&self, scope: &Scope) -> Result<(), Error> {
-        let mut carried: Vec<Reference> = Vec::new();
-        let mut at = 0;
-        for emission in self {
-            if let Some(reference) = emission.named_carried(scope) {
-                if carried.contains(&reference) {
-                    return Err(Error::conceptual(
-                        vec![at],
-                        Problem::Collision(reference.title().to_owned()),
-                    ));
-                }
-                carried.push(reference);
-            }
-            at += emission.span();
-        }
-        Ok(())
     }
 }
 

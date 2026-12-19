@@ -296,18 +296,21 @@ pub enum Entry {
 }
 
 /// The emission variant of a file: what a Nexus sends into the world, each
-/// emission one external call, whose type is `Emission`, and what the
-/// translator observed of each, whose type is `Outcome`. The n-th outcome is
-/// the n-th emission's; an outcome past the last emission pairs with none.
-/// A bare emission naming no type of the file carries a unit of its own.
+/// emission one external call, and what the translator observed of each.
+/// Each emission and each outcome is a type of its own name, declared where
+/// it is listed, `Resolve.{ Git Repository Reference }`, or named bare: a
+/// type the file declares or imports, or else a unit of its own. The n-th
+/// outcome is the n-th emission's, and the emission's type bears it as its
+/// `Emitted::Outcome`; an outcome past the last emission pairs with none.
+/// `Emission` and `Outcome` are the enums of their sections.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Emission {
     /// Where imported names come from.
     pub imports: Vec<Import>,
-    /// The variants of the emission type `Emission`.
-    pub emissions: Vec<Variant>,
-    /// The variants of the outcome type `Outcome`.
-    pub outcomes: Vec<Variant>,
+    /// The emissions, each a type of its own name.
+    pub emissions: Vec<Entry>,
+    /// The outcomes, each a type of its own name, in the order of the emissions.
+    pub outcomes: Vec<Entry>,
     /// The types the emissions and outcomes carry.
     pub types: Vec<TypeDeclaration>,
 }

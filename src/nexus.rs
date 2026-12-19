@@ -251,7 +251,7 @@ enum Kind<'a> {
     Output(&'a Variant),
     Record(&'a Entry),
     Change(usize, &'a Entry),
-    Emission(usize, &'a Variant),
+    Emission(usize, &'a Entry),
 }
 
 /// The trait whose capability says what a name a root declares is.
@@ -289,9 +289,9 @@ impl Kinding for File {
                 None
             }
             File::Emission(emission) => {
-                for (index, variant) in emission.emissions.iter().enumerate() {
-                    if variant.title() == name {
-                        return Some(Kind::Emission(index, variant));
+                for (index, entry) in emission.emissions.iter().enumerate() {
+                    if entry.entered() == name {
+                        return Some(Kind::Emission(index, entry));
                     }
                 }
                 None
@@ -703,27 +703,31 @@ impl Describing for Nexus {
                     path: vec![],
                 })
             }
-            Some(Kind::Emission(index, variant)) => {
+            Some(Kind::Emission(index, entry)) => {
                 let File::Emission(emission) = origin else {
                     return Err(Problem::Ungivable(name.0.clone()));
                 };
                 let Some(outcome) = emission.outcomes.get(index) else {
                     return Err(Problem::Unpaired(name.0.clone()));
                 };
-                let Some(carried) = variant.carried(&spoken, &home, "Emission", true) else {
-                    return Err(Problem::Ungivable(name.0.clone()));
-                };
-                let observed = match outcome.carried(&spoken, &home, "Outcome", false) {
-                    Some(observed) => observed.emit(&scope),
-                    None => quote! { () },
-                };
+                // The emission is a type of its own name, and so is its outcome.
+                let given = entry
+                    .entered()
+                    .referring()
+                    .relocated(&spoken, &home)
+                    .emit(&scope);
+                let observed = outcome
+                    .entered()
+                    .referring()
+                    .relocated(&spoken, &home)
+                    .emit(&scope);
                 Ok(Given {
                     name: name.clone(),
-                    given: carried.emit(&scope),
+                    given,
                     carries: true,
                     item: None,
                     taking: Some(Taking {
-                        name: outcome.title().clone(),
+                        name: outcome.entered().clone(),
                         ty: quote! { core::result::Result<#observed, process::Unobserved> },
                     }),
                     path: vec![],

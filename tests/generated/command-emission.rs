@@ -13,6 +13,26 @@ extern crate alloc;
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
+pub struct Command {
+    pub verb: Verb,
+    pub argument_vector: alloc::vec::Vec<Argument>,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub enum Observation {
+    Done,
+    Refused(i64),
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
 pub enum Verb {
     List,
     Show,
@@ -33,28 +53,8 @@ pub enum Argument {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
-pub struct Command_Data {
-    pub verb: Verb,
-    pub argument_vector: alloc::vec::Vec<Argument>,
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
 pub enum Emission {
-    Command(Command_Data),
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub enum Outcome_Data {
-    Done,
-    Refused(i64),
+    Command(Command),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -63,13 +63,13 @@ pub enum Outcome_Data {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum Outcome {
-    Outcome(Outcome_Data),
+    Observation(Observation),
 }
 #[rustfmt::skip]
 pub trait Emitted {
     type Outcome;
 }
 #[rustfmt::skip]
-impl Emitted for Command_Data {
-    type Outcome = Outcome_Data;
+impl Emitted for Command {
+    type Outcome = Observation;
 }

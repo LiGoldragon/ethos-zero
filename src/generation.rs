@@ -18,13 +18,11 @@
 //! states the serializer, deserializer and validator bounds once instead, so
 //! a recursive type archives and restores.
 
-use datom_codec::Integer;
 use proc_macro2::{Ident, Span, TokenStream};
 use quote::quote;
 
 use crate::checking::{
-    ADDED, Carrying, Chaining, Declaring, Inlining, NamingCarried, Spanning, Streaming, Titled,
-    Uniting,
+    ADDED, Carrying, Chaining, Declaring, Inlining, NamingCarried, Streaming, Titled, Uniting,
 };
 use crate::sectioning::{Hoisting, Referencing, ReferencingEach, Sectioning};
 use crate::signature::{Place, Stance, Standing};
@@ -1086,8 +1084,8 @@ impl KeyNewtyping for Scope<'_> {
         for placed in self.file.declarations() {
             placed.declaration.scan_keys(&mut keys);
         }
-        for implied in self.file.implied_enums() {
-            for variant in implied.variants {
+        if let File::Signal(signal) = self.file {
+            for variant in signal.inputs.iter().chain(&signal.outputs) {
                 variant.scan_keys(&mut keys);
             }
         }
@@ -1713,7 +1711,7 @@ impl Itemizing for File {
                             name: implied.name,
                             constraints: vec![],
                         },
-                        implied.variants.to_vec(),
+                        implied.variants,
                     );
                     items.push(enumeration.emit(scope));
                 }
@@ -1753,42 +1751,6 @@ impl Rendering for [TokenStream] {
 // ---------------------------------------------------------------------------
 // Root-implied traits: the pairing of requests and replies by position
 // ---------------------------------------------------------------------------
-
-/// The trait whose capability yields a section's variants as the types they
-/// bind: a bare emission that is a unit of its own ([`Uniting`]) binds the
-/// unit by name, as a variant naming a type binds it, and every other variant
-/// is as written. The implied enum itself holds the variants as written, so a
-/// unit's variant carries nothing.
-trait United {
-    fn united(&self, scope: &Scope, section: Integer) -> Vec<Variant>;
-}
-
-impl United for [Variant] {
-    fn united(&self, scope: &Scope, section: Integer) -> Vec<Variant> {
-        let units = scope.file.units();
-        let mut variants = Vec::with_capacity(self.len());
-        let mut at = 0;
-        for variant in self {
-            let unit = units.iter().any(|unit| unit.path == [section, at]);
-            variants.push(match variant {
-                Variant::Bare(name) if unit => Variant::Typed(
-                    name.clone(),
-                    Reference::Named(NamedReference {
-                        source: None,
-                        name: name.clone(),
-                        arguments: vec![],
-                    }),
-                ),
-                Variant::Bare(_)
-                | Variant::Typed(_, _)
-                | Variant::Struct(_, _)
-                | Variant::Enum(_, _) => variant.clone(),
-            });
-            at += variant.span();
-        }
-        variants
-    }
-}
 
 /// The trait whose capability yields the Rust type a variant of an implied
 /// enum carries, as the variant's field holds it, or none where it carries
@@ -1873,28 +1835,28 @@ trait TraitImplying {
     fn implied_traits(&self, scope: &Scope) -> Vec<TokenStream>;
 }
 
-/// Bind each emission's carried type to its outcome with `Emitted`. A
-/// payload-less outcome binds `()`; a bare emission carries its unit
-/// ([`Uniting`]). How the call is made is a hand-written implementation of
+/// Bind each emission's type to its outcome's with `Emitted`: an emission
+/// and an outcome are each a type of its own name, declared in place, named,
+/// or a unit of its own, and the n-th outcome is the n-th emission's. How the
+/// call is made is a hand-written implementation of
 /// `translator_contract::Emittable`, not part of the generated module.
 impl TraitImplying for crate::Emission {
     fn implied_traits(&self, scope: &Scope) -> Vec<TokenStream> {
+        use crate::checking::EntryTitling;
         if self.emissions.is_empty() {
             return vec![];
         }
-        let emitted = Name::try_from("Emission").expect("static identifier");
-        let observed = Name::try_from("Outcome").expect("static identifier");
         let mut items = vec![quote! { pub trait Emitted { type Outcome; } }];
-        let emissions = self.emissions.united(scope, 1);
-        for (emission, outcome) in emissions.iter().zip(&self.outcomes) {
-            let Some(carried) = emission.borne(scope, &emitted) else {
-                continue;
-            };
-            let outcome = match outcome.borne(scope, &observed) {
-                Some(outcome) => outcome,
-                None => quote! { () },
-            };
-            items.push(quote! { impl Emitted for #carried { type Outcome = #outcome; } });
+        for (emission, outcome) in self.emissions.iter().zip(&self.outcomes) {
+            let [emitted, observed] = [emission, outcome].map(|entry| {
+                Reference::Named(NamedReference {
+                    source: None,
+                    name: entry.title(),
+                    arguments: vec![],
+                })
+                .emit(scope)
+            });
+            items.push(quote! { impl Emitted for #emitted { type Outcome = #observed; } });
         }
         items
     }

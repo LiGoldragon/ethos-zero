@@ -17,11 +17,10 @@ use crate::{
     Entry, File, Import, Name, NamedReference, Position, Reference, TypeDeclaration, Variant,
 };
 
-/// An enum a root implies: its name, its variants and the section holding them.
-pub(crate) struct Implied<'a> {
+/// An enum a root implies: its name and its variants.
+pub(crate) struct Implied {
     pub(crate) name: Name,
-    pub(crate) variants: &'a [Variant],
-    pub(crate) section: Integer,
+    pub(crate) variants: Vec<Variant>,
 }
 
 /// A section of the file that lists type declarations: its index, and each
@@ -52,7 +51,7 @@ pub(crate) trait Sectioning {
     /// The declarations the sections list at their top, in section order.
     fn listed_declarations(&self) -> Vec<&TypeDeclaration>;
     /// The enums the root implies, in section order.
-    fn implied_enums(&self) -> Vec<Implied<'_>>;
+    fn implied_enums(&self) -> Vec<Implied>;
 }
 
 impl Sectioning for File {
@@ -87,12 +86,17 @@ impl Sectioning for File {
 
     fn listed(&self) -> Vec<Listed<'_>> {
         let mut sections = Vec::new();
-        if let File::Matrix(memory) = self {
-            for (section, entries) in [
+        let entered = match self {
+            File::Matrix(memory) => vec![
                 (1, &memory.records),
                 (2, &memory.changes),
                 (3, &memory.answers),
-            ] {
+            ],
+            File::Emission(emission) => vec![(1, &emission.emissions), (2, &emission.outcomes)],
+            File::Library(_) | File::Signal(_) | File::Process(_) => vec![],
+        };
+        {
+            for (section, entries) in entered {
                 let mut declarations = Vec::new();
                 let mut at = 0;
                 for entry in entries {
@@ -133,29 +137,56 @@ impl Sectioning for File {
         declarations
     }
 
-    fn implied_enums(&self) -> Vec<Implied<'_>> {
+    fn implied_enums(&self) -> Vec<Implied> {
         let (request, requests, reply, replies) = match self {
             File::Library(_) | File::Matrix(_) | File::Process(_) => return vec![],
-            File::Signal(signal) => ("Input", &signal.inputs, "Output", &signal.outputs),
+            File::Signal(signal) => (
+                "Input",
+                signal.inputs.clone(),
+                "Output",
+                signal.outputs.clone(),
+            ),
+            // Each emission and outcome is a type of its own name, and its
+            // variant in the enum is written bare: it carries that type, or
+            // nothing where it is a unit of its own.
             File::Emission(emission) => (
                 "Emission",
-                &emission.emissions,
+                emission.emissions.bare(),
                 "Outcome",
-                &emission.outcomes,
+                emission.outcomes.bare(),
             ),
         };
         vec![
             Implied {
                 name: Name::try_from(request).expect("static identifier"),
                 variants: requests,
-                section: 1,
             },
             Implied {
                 name: Name::try_from(reply).expect("static identifier"),
                 variants: replies,
-                section: 2,
             },
         ]
+    }
+}
+
+/// The trait whose capability writes the entries of an Emission's section
+/// as the bare variants of its enum, each named for its type.
+trait Baring {
+    fn bare(&self) -> Vec<Variant>;
+}
+
+impl Baring for [Entry] {
+    fn bare(&self) -> Vec<Variant> {
+        self.iter()
+            .map(|entry| match entry {
+                Entry::Declared(declaration) => Variant::Bare(
+                    crate::checking::Identified::identity(declaration)
+                        .name
+                        .clone(),
+                ),
+                Entry::Named(name) => Variant::Bare(name.clone()),
+            })
+            .collect()
     }
 }
 
@@ -177,10 +208,11 @@ impl Hoisting for File {
                 declaration.hoist(vec![listed.section, at], &mut placed);
             }
         }
-        for implied in self.implied_enums() {
-            implied
-                .variants
-                .hoist_variants(vec![implied.section], &mut placed);
+        // A Signal declares in place within its inputs and outputs; an
+        // Emission's entries are listed above, and its enums' variants bare.
+        if let File::Signal(signal) = self {
+            signal.inputs.hoist_variants(vec![1], &mut placed);
+            signal.outputs.hoist_variants(vec![2], &mut placed);
         }
         placed
     }

@@ -13,6 +13,47 @@ extern crate alloc;
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
+pub struct Follow {
+    pub file_path: harness::FilePath,
+    pub read_from: super::library::ReadFrom,
+    pub row_count: super::library::RowCount,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct Install {
+    pub hook_client: super::meta::HookClient,
+    pub hooks: super::meta::Hooks,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct Following {
+    pub row_vector: alloc::vec::Vec<Row>,
+    pub offset: super::library::Offset,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub enum Installation {
+    Installed(harness::FilePath),
+    Uninstalled(i64),
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
 pub enum Row {
     Assistant(harness::Tokens),
     TurnStarted,
@@ -25,50 +66,9 @@ pub enum Row {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
-pub struct Follow_Data {
-    pub file_path: harness::FilePath,
-    pub read_from: super::library::ReadFrom,
-    pub row_count: super::library::RowCount,
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub struct Install_Data {
-    pub hook_client: super::meta::HookClient,
-    pub hooks: super::meta::Hooks,
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
 pub enum Emission {
-    Follow(Follow_Data),
-    Install(Install_Data),
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub struct Following_Data {
-    pub row_vector: alloc::vec::Vec<Row>,
-    pub offset: super::library::Offset,
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
-pub enum Installation_Data {
-    Installed(harness::FilePath),
-    Uninstalled(i64),
+    Follow(Follow),
+    Install(Install),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -77,18 +77,18 @@ pub enum Installation_Data {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum Outcome {
-    Following(Following_Data),
-    Installation(Installation_Data),
+    Following(Following),
+    Installation(Installation),
 }
 #[rustfmt::skip]
 pub trait Emitted {
     type Outcome;
 }
 #[rustfmt::skip]
-impl Emitted for Follow_Data {
-    type Outcome = Following_Data;
+impl Emitted for Follow {
+    type Outcome = Following;
 }
 #[rustfmt::skip]
-impl Emitted for Install_Data {
-    type Outcome = Installation_Data;
+impl Emitted for Install {
+    type Outcome = Installation;
 }

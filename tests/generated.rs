@@ -547,7 +547,7 @@ fn a_complex_trait_carries_its_supertrait_type_and_constant() {
 
 /// The consumer writes the shared contract's impl. The generated pairing
 /// supplies its associated type; the call reads its input from the emission.
-impl translator_contract::Emittable for command_emission::Command_Data {
+impl translator_contract::Emittable for command_emission::Command {
     type Outcome = <Self as command_emission::Emitted>::Outcome;
 
     fn emit(&self) -> Self::Outcome {
@@ -560,18 +560,19 @@ impl translator_contract::Emittable for command_emission::Command_Data {
 
 #[test]
 fn an_emission_yields_the_outcome_its_position_binds() {
-    use command_emission::{Argument, Command_Data, Emitted, Outcome_Data, Verb};
+    use command_emission::{Argument, Command, Emission, Emitted, Observation, Verb};
     use translator_contract::Emittable;
-    let command = Command_Data {
+    let command = Command {
         verb: Verb::Show,
         argument_vector: vec![Argument::Name("pane".to_owned()), Argument::Quiet],
     };
-    let outcome: <Command_Data as Emitted>::Outcome = command.emit();
-    assert_eq!(outcome, Outcome_Data::Refused(2));
+    let outcome: <Command as Emitted>::Outcome = command.emit();
+    assert_eq!(outcome, Observation::Refused(2));
     assert!(matches!(
-        command_emission::Outcome::Outcome(outcome),
-        command_emission::Outcome::Outcome(Outcome_Data::Refused(2))
+        command_emission::Outcome::Observation(outcome),
+        command_emission::Outcome::Observation(Observation::Refused(2))
     ));
+    assert!(matches!(Emission::Command(command), Emission::Command(_)));
 }
 
 impl translator_contract::Emittable for bare_emission::Probe {
@@ -585,16 +586,19 @@ impl translator_contract::Emittable for bare_emission::Probe {
 impl translator_contract::Emittable for bare_emission::Ping {
     type Outcome = <Self as bare_emission::Emitted>::Outcome;
 
-    fn emit(&self) {}
+    fn emit(&self) -> Self::Outcome {
+        bare_emission::Pong {}
+    }
 }
 
 #[test]
-fn a_bare_emission_carries_its_unit_and_yields_the_outcome_its_position_binds() {
-    use bare_emission::{Emission, Emitted, Ping, Probe, Probed_Data};
+fn a_bare_emission_is_a_unit_of_its_own_and_yields_the_outcome_its_position_binds() {
+    use bare_emission::{Emission, Emitted, Ping, Pong, Probe, Probed};
     use translator_contract::Emittable;
     let outcome: <Probe as Emitted>::Outcome = Probe {}.emit();
-    assert_eq!(outcome, Probed_Data::Observed(7));
-    let (): <Ping as Emitted>::Outcome = Ping {}.emit();
+    assert_eq!(outcome, Probed::Observed(7));
+    let pong: <Ping as Emitted>::Outcome = Ping {}.emit();
+    assert_eq!(pong, Pong {});
     let emissions = [Emission::Probe, Emission::Ping];
     assert!(matches!(emissions[0], Emission::Probe));
     assert!(matches!(emissions[1], Emission::Ping));

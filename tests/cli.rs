@@ -298,8 +298,7 @@ fn check_reads_the_sibling_a_file_imports_from_beside_it() {
         (true, format!("Checked.[ {library} ]\n"))
     );
     // A name the sibling does not have is refused at that name.
-    let unknown =
-        directory.write_source("unknown", "Library\n[ signal:[ Input Sum ] ]\n");
+    let unknown = directory.write_source("unknown", "Library\n[ signal:[ Input Sum ] ]\n");
     let argument = check(&unknown);
     assert_eq!(
         [argument.as_str()].invoke(),
@@ -449,10 +448,7 @@ fn verify_refuses_a_second_process_root() {
 #[test]
 fn a_bad_ethos_file_is_rejected_at_its_line_and_column_and_nothing_is_written() {
     let directory = "erroneous".scratch();
-    let source = directory.write_source(
-        "erroneous",
-        "Library\n[]\n[ Record.{ String Bogus } ]\n",
-    );
+    let source = directory.write_source("erroneous", "Library\n[]\n[ Record.{ String Bogus } ]\n");
     let target = format!("{directory}/out");
     let argument = generate(&source, &target);
     let (success, output) = [argument.as_str()].invoke();

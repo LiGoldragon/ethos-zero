@@ -169,7 +169,7 @@ fn a_record_of_an_imported_type_is_a_record_and_a_change_returns_its_answer_or_u
         "implprocess::Givableforsuper::memory::Observe{typeReturned=core::result::Result<super::memory::Observation,process::Unremembered>;}"
     ));
     assert!(rust.contains(
-        "implprocess::Givableforsuper::emission::Follow_Data{typeReturned=core::result::Result<super::emission::Following_Data,process::Unobserved>;}"
+        "implprocess::Givableforsuper::emission::Follow{typeReturned=core::result::Result<super::emission::Following,process::Unobserved>;}"
     ));
     // Where two kinds return to a process, its Taken is an enum of them, named for what each returns.
     assert!(rust.contains(
