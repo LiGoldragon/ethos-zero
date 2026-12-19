@@ -2,6 +2,28 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.2: an applied type's head enters the digest
+
+A type applied to arguments names its head before its arguments
+(ethos-digest 0.3.1, "each type it names"; applied-type-digest 0.1.0). A
+head of another crate, or one written by hand, is reached by the digest it
+bears, given the arguments it is applied to:
+`Metadata.ConfigurationState<Settings>` composes
+`<::nexus::ConfigurationState<Settings> as ::signal::Contracted>::CONTRACT_DIGEST`
+and then Settings's, where 52.0.1 composed Settings's alone. A head built in,
+`Option`, `Result`, `Stream`, or of a layer below Signal, stands in the print
+as before.
+
+To upgrade: the head must bear `::signal::Contracted` for the arguments it is
+given, or the generated code does not build. A generic head bears a digest
+of its own declaration, the same whatever it is given, with no bound on its
+arguments: `impl<C> Contracted for ConfigurationState<C>`. The digest of every
+type that applies such a head moves, and with it the greeting of any Signal
+that reaches it and the digest at the head of any signal file that holds it:
+a Matrix written before is refused, so a Nexus moving to 52.0.2 carries the
+upgrade of its Matrix format. A type that applies no head written by hand or
+of another crate keeps its digest.
+
 ## 52.0.1: a cross-file cycle is located in its file
 
 A type cycle across two files is refused at a path that begins with the

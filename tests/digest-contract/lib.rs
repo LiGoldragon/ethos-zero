@@ -4,6 +4,7 @@
 macro_rules! peer {
     ($peer:ident) => {
         mod $peer {
+            pub mod applied;
             pub mod library;
             pub mod outer;
             pub mod signal;
@@ -40,6 +41,19 @@ pub mod handwritten {
     impl ::signal::Contracted for Missing {
         const CONTRACT_DIGEST: ::signal::ContractDigest =
             ::signal::Handshake::of_source("Missing.String").contract_digest;
+    }
+
+    // A generic head written by hand: the generated Applied gives it
+    // arguments, and it bears a digest of its own declaration, the same
+    // whatever it is given, with no bound on what that is.
+    #[derive(
+        rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash,
+    )]
+    pub struct Kept<C>(pub C);
+
+    impl<C> ::signal::Contracted for Kept<C> {
+        const CONTRACT_DIGEST: ::signal::ContractDigest =
+            ::signal::Handshake::of_source("Kept<Kept>.{ Kept }").contract_digest;
     }
 }
 
@@ -127,6 +141,27 @@ mod tests {
         let greeted = HandshakeReceipt::Greeted(baseline::outer::Input::GREETING);
         assert_eq!(baseline::outer::Input::receipt(&greeting), greeted);
         assert_eq!(rewrite::outer::Input::receipt(&greeting), greeted);
+    }
+
+    #[test]
+    fn an_applied_head_written_by_hand_enters_by_the_digest_it_bears_before_its_arguments() {
+        let count = Handshake::composed(own("Count.Integer"), &[]);
+        assert_eq!(baseline::applied::Count::CONTRACT_DIGEST, count);
+        let kept =
+            <super::handwritten::Kept<baseline::applied::Count> as Contracted>::CONTRACT_DIGEST;
+        assert_eq!(
+            kept,
+            Handshake::of_source("Kept<Kept>.{ Kept }").contract_digest
+        );
+        assert_eq!(
+            baseline::applied::Applied::CONTRACT_DIGEST,
+            Handshake::composed(own("Applied.{ Kept<Count> Count }"), &[kept, count, count])
+        );
+        // Reformatting the file moves nothing.
+        assert_eq!(
+            baseline::applied::Applied::CONTRACT_DIGEST,
+            rewrite::applied::Applied::CONTRACT_DIGEST
+        );
     }
 
     #[test]

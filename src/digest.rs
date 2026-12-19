@@ -1,6 +1,10 @@
 //! The digest of a type: the FNV-1a digest of its declaration as it prints,
 //! composed with the digest of each type it names, in the order written. A
-//! type already entered on the way is named, not entered again. Each type a
+//! type applied to arguments names its head, then its arguments: a head
+//! declared in Ethos or written by hand gives the digest it bears, of its own
+//! declaration and the same whatever it is given; a head built in, or of a
+//! layer below signal, stands in the print by its name. A type already
+//! entered on the way is named, not entered again. Each type a
 //! Library, Signal, Matrix or Emission generates bears its digest as
 //! `::signal::Contracted::CONTRACT_DIGEST`; a type brought in bears its own,
 //! made where it is declared, and a type written by hand bears its digest by
@@ -20,7 +24,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::checking::{Identified, Titled, Uniting};
-use crate::generation::{Parametrizing, Tokening};
+use crate::generation::{Emitting, Parametrizing, Tokening};
 use crate::nexus::{Importing, Providing};
 use crate::sectioning::{Hoisting, Sectioning};
 use crate::{
@@ -300,11 +304,12 @@ struct Site {
 }
 
 /// A type a declaration names: one of the generation, reached by the module
-/// path of the file that declares it where that file is not the namer's, or
-/// one of another crate, by its path.
+/// path of the file that declares it where that file is not the namer's, and
+/// by the arguments it is given where it is the head of an applied type; or
+/// one of another crate, by its path and the arguments it is given.
 #[derive(Clone)]
 enum Child {
-    Node(usize, Option<TokenStream>),
+    Node(usize, Option<TokenStream>, Option<TokenStream>),
     External(TokenStream),
 }
 
@@ -358,16 +363,20 @@ impl DeclarationPrinting for TypeDeclaration {
     }
 }
 
+/// A name a declaration names: the namespace it is written from, if any, the
+/// name, and the arguments it is given, where it is the head of a type
+/// applied to them.
+type Named = (Option<Source>, Name, Vec<Reference>);
+
 /// The trait whose capability collects the names a declaration names, in the
-/// order written, each with the namespace it is written from, if any. A type
-/// declared in place is named; a variant's payload declared in place is
-/// walked, as the type it is part of.
+/// order written. A type declared in place is named; a variant's payload
+/// declared in place is walked, as the type it is part of.
 trait Naming {
-    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>);
+    fn named(&self, scope: &Scope, found: &mut Vec<Named>);
 }
 
 impl<T: Naming> Naming for [T] {
-    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
         for item in self {
             item.named(scope, found);
         }
@@ -375,18 +384,22 @@ impl<T: Naming> Naming for [T] {
 }
 
 impl Naming for Reference {
-    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
         match self {
             Self::Named(named) => {
-                // A type applied to arguments is named by its arguments; the
-                // type itself stands in the print.
-                if named.arguments.is_empty() {
-                    found.push((named.source.clone(), named.name.clone()));
-                }
+                // A type applied to arguments is named by its head, then by
+                // its arguments. The head bears the digest of its own
+                // declaration, the same whatever it is given; a head built
+                // in, or of a layer below signal, stands in the print.
+                found.push((
+                    named.source.clone(),
+                    named.name.clone(),
+                    named.arguments.clone(),
+                ));
                 named.arguments.named(scope, found);
             }
             Self::Inline(inline) => {
-                found.push((None, inline.declaration.identity().name.clone()));
+                found.push((None, inline.declaration.identity().name.clone(), vec![]));
             }
             Self::Map(entry) => entry.named(scope, found),
             Self::Vector(element) => element.named(scope, found),
@@ -395,19 +408,19 @@ impl Naming for Reference {
 }
 
 impl Naming for Position {
-    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
         match self {
             Self::Referenced(r) => r.named(scope, found),
-            Self::Declared(d) => found.push((None, d.identity().name.clone())),
+            Self::Declared(d) => found.push((None, d.identity().name.clone(), vec![])),
         }
     }
 }
 
 impl Naming for Variant {
-    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
         use crate::checking::Carrying;
         match self {
-            Self::Bare(name) if scope.carries(name) => found.push((None, name.clone())),
+            Self::Bare(name) if scope.carries(name) => found.push((None, name.clone(), vec![])),
             Self::Bare(_) => {}
             Self::Typed(_, r) => r.named(scope, found),
             Self::Struct(_, ps) => ps.named(scope, found),
@@ -417,7 +430,7 @@ impl Naming for Variant {
 }
 
 impl Naming for TypeDeclaration {
-    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+    fn named(&self, scope: &Scope, found: &mut Vec<Named>) {
         match self {
             Self::Alias(_, r) => r.named(scope, found),
             Self::Struct(_, ps) => ps.named(scope, found),
@@ -583,13 +596,22 @@ impl Planning for [(&str, &File)] {
                 }
             }
             let mut children = Vec::new();
-            for (site, (source, name)) in named {
+            for (site, (source, name, arguments)) in named {
+                // The arguments an applied head is given, as the namer's
+                // fields write them: a generic head bears its digest for any.
+                let given = (!arguments.is_empty()).then(|| {
+                    let arguments = arguments
+                        .iter()
+                        .map(|argument| argument.emit(&scope))
+                        .collect::<Vec<_>>();
+                    quote! { < #( #arguments ),* > }
+                });
                 let imported = match source {
                     Some(source) => Some((source, name)),
                     None => match scope.resolve(&name) {
                         Resolution::Type(_) => {
                             if let Some(&m) = index.get(&(nodes[n].file, name.0.clone())) {
-                                children.push((Child::Node(m, None), site.clone()));
+                                children.push((Child::Node(m, None, given.clone()), site.clone()));
                             }
                             None
                         }
@@ -621,7 +643,10 @@ impl Planning for [(&str, &File)] {
                     // its digest by hand: reached as any type of another
                     // crate is, it does not build where it bears none.
                     let Some(m) = providers.next() else {
-                        children.push((Child::External(quote! { #module::#ident }), site.clone()));
+                        children.push((
+                            Child::External(quote! { #module::#ident #given }),
+                            site.clone(),
+                        ));
                         continue;
                     };
                     if providers.any(|other| other != m) {
@@ -637,13 +662,16 @@ impl Planning for [(&str, &File)] {
                             ),
                         });
                     }
-                    children.push((Child::Node(m, Some(module)), site.clone()));
+                    children.push((Child::Node(m, Some(module), given), site.clone()));
                 } else if let Some(&j) = source.sibling().and_then(|s| siblings.get(s)) {
                     if let Some(&m) = index.get(&(j, emitted.0.clone())) {
-                        children.push((Child::Node(m, Some(module)), site.clone()));
+                        children.push((Child::Node(m, Some(module), given), site.clone()));
                     }
                 } else {
-                    children.push((Child::External(quote! { #module::#ident }), site.clone()));
+                    children.push((
+                        Child::External(quote! { #module::#ident #given }),
+                        site.clone(),
+                    ));
                 }
             }
             nodes[n].children = children;
@@ -656,7 +684,7 @@ impl Planning for [(&str, &File)] {
         // that does.
         for (n, node) in nodes.iter().enumerate() {
             for (child, site) in &node.children {
-                if let Child::Node(m, _) = child
+                if let Child::Node(m, _, _) = child
                     && nodes[*m].file != node.file
                     && group[*m] == group[n]
                 {
@@ -699,10 +727,10 @@ impl Planning for [(&str, &File)] {
             // The greeting is the Signal's alone, borne apart by its `Input`:
             // Input's own digest composed with Output's.
             if node.input {
-                let input = nodes.reference(n, &None);
+                let input = nodes.reference(n, &None, &None);
                 let output = index
                     .get(&(node.file, "Output".to_owned()))
-                    .map(|&output| nodes.reference(output, &None))
+                    .map(|&output| nodes.reference(output, &None, &None))
                     .into_iter()
                     .collect::<Vec<_>>();
                 items[node.file].push(quote! {
@@ -750,7 +778,12 @@ trait Expressing {
         path: &mut Vec<usize>,
         group: &[usize],
     ) -> TokenStream;
-    fn reference(&self, n: usize, module: &Option<TokenStream>) -> TokenStream;
+    fn reference(
+        &self,
+        n: usize,
+        module: &Option<TokenStream>,
+        given: &Option<TokenStream>,
+    ) -> TokenStream;
 }
 
 impl Expressing for [Node<'_>] {
@@ -767,7 +800,7 @@ impl Expressing for [Node<'_>] {
         for (child, _) in &self[n].children {
             children.push(match child {
                 Child::External(p) => quote! { <#p as ::signal::Contracted>::CONTRACT_DIGEST },
-                Child::Node(m, reached) => {
+                Child::Node(m, reached, given) => {
                     let module = match reached {
                         Some(reached) => &Some(reached.clone()),
                         None => module,
@@ -781,7 +814,7 @@ impl Expressing for [Node<'_>] {
                         path.pop();
                         entered
                     } else {
-                        self.reference(*m, module)
+                        self.reference(*m, module, given)
                     }
                 }
             });
@@ -791,13 +824,18 @@ impl Expressing for [Node<'_>] {
         }
     }
 
-    fn reference(&self, n: usize, module: &Option<TokenStream>) -> TokenStream {
+    fn reference(
+        &self,
+        n: usize,
+        module: &Option<TokenStream>,
+        given: &Option<TokenStream>,
+    ) -> TokenStream {
         let name = self[n].name.tokens();
         match module {
             Some(module) => {
-                quote! { <#module::#name as ::signal::Contracted>::CONTRACT_DIGEST }
+                quote! { <#module::#name #given as ::signal::Contracted>::CONTRACT_DIGEST }
             }
-            None => quote! { <#name as ::signal::Contracted>::CONTRACT_DIGEST },
+            None => quote! { <#name #given as ::signal::Contracted>::CONTRACT_DIGEST },
         }
     }
 }
@@ -816,7 +854,7 @@ impl Components for [Node<'_>] {
                 node.children
                     .iter()
                     .filter_map(|(c, _)| match c {
-                        Child::Node(m, _) => Some(*m),
+                        Child::Node(m, _, _) => Some(*m),
                         Child::External(_) => None,
                     })
                     .collect()

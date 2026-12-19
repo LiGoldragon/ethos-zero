@@ -101,8 +101,12 @@ Each type a Library, Signal, Matrix or Emission generates bears its digest:
 A type's digest is the FNV-1a digest of its declaration as it prints, the
 canonical print of a Library whose only type it is, composed with the digest
 of each type it names, in the order written. A built-in stands in the print
-alone, and so does a type applied to arguments, whose arguments are named in
-its place. A type it is already inside of, on the current path, is named,
+alone. A type applied to arguments names its head, then its arguments: a head
+of another crate, or one written by hand, is reached by the digest it bears,
+`<::nexus::ConfigurationState<Settings> as ::signal::Contracted>::CONTRACT_DIGEST`,
+which is of its own declaration and the same whatever it is given; a head
+built in, `Option<Count>`, or of a layer below Signal, stands in the print by
+its name. A type it is already inside of, on the current path, is named,
 not entered again: its name's digest stands in. Two types that name each
 other are each entered in the other's digest; any other type, `Input`
 among them, is reached by the digest it bears, one digest each time it is

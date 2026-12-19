@@ -49,7 +49,10 @@ fn borne(rust: &str, name: &str) -> String {
         .split_once("::signal::ContractDigest=")
         .expect("a digest constant");
     let end = expression.find(";}").expect("a complete digest constant");
-    expression[..end].replace(",]", "]").replace(",)", ")")
+    expression[..end]
+        .replace(",]", "]")
+        .replace(",)", ")")
+        .replace(",>", ">")
 }
 
 /// The greeting a Signal's `Input` bears apart, squeezed of whitespace.
@@ -319,6 +322,70 @@ fn handwritten_names_are_listed_once_each_and_bear_their_digest_by_hand() {
         borne(&consumer.rust, "Qualified").contains(&reference("crate::placement::deeper::Absent"))
     );
     assert!(borne(&consumer.rust, "Present").contains(&reference("crate::placement::Generated")));
+}
+
+/// The digests an expression takes in, in the order given, each after the one
+/// before it.
+fn in_order(expression: &str, names: &[String]) {
+    let mut at = 0;
+    for name in names {
+        let found = expression[at..]
+            .find(name.as_str())
+            .unwrap_or_else(|| panic!("{name} after {at} in {expression}"));
+        at += found + name.len();
+    }
+}
+
+#[test]
+fn an_applied_types_head_gives_the_digest_it_bears_before_its_arguments() {
+    // The probe of hoa5's finding 1: a head of another crate, applied.
+    let rust = generated(
+        "Matrix [ :nexus:[ ConfigurationState ] ]
+         [ Metadata.ConfigurationState<Settings>
+           Other.{ ConfigurationState<Settings> String } ]
+         [] [] [ Settings.Option<Count> Count.Integer ]",
+    );
+    let head = reference("::nexus::ConfigurationState<Settings>");
+    for name in ["Metadata", "Other"] {
+        let borne = borne(&rust, name);
+        in_order(&borne, &[head.clone(), reference("Settings")]);
+        assert_eq!(borne.matches("CONTRACT_DIGEST").count(), 2, "{borne}");
+    }
+    // A head built in stands in the print alone.
+    let settings = borne(&rust, "Settings");
+    assert!(!settings.contains("Option"), "{settings}");
+    assert_eq!(settings.matches("CONTRACT_DIGEST").count(), 1, "{settings}");
+    in_order(&settings, &[reference("Count")]);
+}
+
+#[test]
+fn an_applied_head_written_by_hand_in_this_crate_is_listed_and_gives_the_digest_it_bears() {
+    let roots = nexus(&[(
+        "user",
+        "Library [ :crate:kept:Kept ]
+         [ Metadata.{ Kept<Count> Kept<Label> }
+           Count.Integer
+           Label.String ]",
+    )])
+    .assemble()
+    .expect("a head no Ethos file declares is a report, not a refusal");
+    let user = assembled(&roots, "user");
+    in_order(
+        &borne(&user.rust, "Metadata"),
+        &[
+            reference("crate::kept::Kept<Count>"),
+            reference("Count"),
+            reference("crate::kept::Kept<Label>"),
+            reference("Label"),
+        ],
+    );
+    // It bears its digest by hand, so the generated code needs it: listed.
+    let handwritten: Vec<(&str, &str)> = user
+        .handwritten
+        .iter()
+        .map(|item| (item.namespace.as_str(), item.name.as_str()))
+        .collect();
+    assert_eq!(handwritten, [(":crate:kept", "Kept")]);
 }
 
 #[test]
