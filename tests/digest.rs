@@ -333,6 +333,21 @@ fn a_cycle_through_a_handwritten_application_is_refused_at_that_reference() {
 }
 
 #[test]
+fn a_handwritten_head_cannot_enter_an_argument_that_reaches_its_namer() {
+    let source = "Library\n[ :crate:handwritten:[ Kept ] ]\n[ A.{ Kept<B> } B.{ Option<A> } ]\n";
+    let error = file(source)
+        .validate()
+        .expect_err("B reaches A through Option");
+    let location = Potential::<File>::from(source).locate(&error);
+    let Error::Conceptual(data) = error else {
+        panic!("expected a conceptual refusal");
+    };
+    assert_eq!(data.problem, Problem::Cycle("Kept".into()));
+    assert_eq!(data.integer_vector, [1, 1, 0, 1, 0]);
+    assert_eq!((location.line.0, location.column.0), (3, 7));
+}
+
+#[test]
 fn ordinary_recursion_does_not_taint_an_unrelated_handwritten_application() {
     let rust = generated(
         "Library [ :crate:handwritten:[ Kept ] ] [ A.{ Kept<Leaf> Option<A> } Leaf.Integer ]",

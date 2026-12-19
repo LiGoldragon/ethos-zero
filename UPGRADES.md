@@ -2,6 +2,12 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.7: nothing to upgrade
+
+The cycle check records separately what a handwritten head enters through its
+arguments. That check does not depend on the separate argument entry in the
+generated digest. Generated Rust is unchanged.
+
 ## 52.0.6: a visible digest cycle through a handwritten head is refused
 
 An application such as `Kept<Chain>` in `Chain` is rejected before generation,

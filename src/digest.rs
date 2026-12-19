@@ -306,6 +306,14 @@ struct Site {
     name: Name,
 }
 
+/// A handwritten head enters an argument even when the namer's digest
+/// does not also take that argument in as a child.
+struct HandLink {
+    namer: usize,
+    argument: usize,
+    head: Rc<Site>,
+}
+
 /// A type a declaration names: one of the generation, reached by the module
 /// path of the file that declares it where that file is not the namer's, and
 /// by the arguments it is given where it is the head of an applied type; or
@@ -602,7 +610,7 @@ impl Planning for [(&str, &File)] {
                 }
             }
         }
-        let mut through_handwritten = Vec::new();
+        let mut hand_links = Vec::new();
         let reference_paths = |path: &[Integer], headed: bool| {
             let mut node = path.to_vec();
             if headed {
@@ -755,12 +763,21 @@ impl Planning for [(&str, &File)] {
                 // Keep the existing digest walk. Separately record which
                 // visible dependency a handwritten head would enter.
                 if let Some(hand) = &hand {
-                    if let Some(Child::Node(target, _, _)) = &child {
-                        through_handwritten.push((n, *target, Rc::clone(hand)));
-                    } else if source.is_none()
-                        && scope.resolve(name) == Resolution::Intrinsic(Intrinsic::Itself)
-                    {
-                        through_handwritten.push((n, n, Rc::clone(hand)));
+                    let argument = match &child {
+                        Some(Child::Node(target, _, _)) => Some(*target),
+                        _ if source.is_none()
+                            && scope.resolve(name) == Resolution::Intrinsic(Intrinsic::Itself) =>
+                        {
+                            Some(n)
+                        }
+                        _ => None,
+                    };
+                    if let Some(argument) = argument {
+                        hand_links.push(HandLink {
+                            namer: n,
+                            argument,
+                            head: Rc::clone(hand),
+                        });
                     }
                 }
                 if let Some((node, beside)) = paths
@@ -796,15 +813,41 @@ impl Planning for [(&str, &File)] {
             nodes[n].children = children;
         }
 
-        let group = nodes.components();
-        for (n, target, hand) in through_handwritten {
-            if group[n] == group[target] {
-                let mut path = vec![1];
-                path.extend_from_slice(&hand.path);
-                return Err(Refusal {
-                    module: nodes[n].file,
-                    error: Error::conceptual(path, Problem::Cycle(hand.name.0.clone())),
-                });
+        let digest_links: Vec<Vec<usize>> = nodes
+            .iter()
+            .map(|node| {
+                node.children
+                    .iter()
+                    .filter_map(|(child, _)| match child {
+                        Child::Node(target, _, _) => Some(*target),
+                        Child::External { .. } => None,
+                    })
+                    .collect()
+            })
+            .collect();
+        let group = digest_links.components();
+        if !hand_links.is_empty() {
+            // These links test what handwritten heads enter; they don't
+            // participate in how the generator composes a digest.
+            let mut validation_links = digest_links;
+            for link in &hand_links {
+                validation_links[link.namer].push(link.argument);
+            }
+            let validation_group = validation_links.components();
+            for HandLink {
+                namer,
+                argument,
+                head,
+            } in hand_links
+            {
+                if validation_group[namer] == validation_group[argument] {
+                    let mut path = vec![1];
+                    path.extend_from_slice(&head.path);
+                    return Err(Refusal {
+                        module: nodes[namer].file,
+                        error: Error::conceptual(path, Problem::Cycle(head.name.0.clone())),
+                    });
+                }
             }
         }
         // Types that reach each other stand in one file, where the cycle is
@@ -977,22 +1020,10 @@ trait Components {
     fn components(&self) -> Vec<usize>;
 }
 
-impl Components for [Node<'_>] {
+impl Components for [Vec<usize>] {
     fn components(&self) -> Vec<usize> {
-        let outgoing: Vec<Vec<usize>> = self
-            .iter()
-            .map(|node| {
-                node.children
-                    .iter()
-                    .filter_map(|(c, _)| match c {
-                        Child::Node(m, _, _) => Some(*m),
-                        Child::External { .. } => None,
-                    })
-                    .collect()
-            })
-            .collect();
         let mut reverse = vec![Vec::new(); self.len()];
-        for (i, targets) in outgoing.iter().enumerate() {
+        for (i, targets) in self.iter().enumerate() {
             for &target in targets {
                 reverse[target].push(i);
             }
@@ -1005,7 +1036,7 @@ impl Components for [Node<'_>] {
             }
             let mut stack = vec![(start, 0)];
             while let Some((i, next)) = stack.last_mut() {
-                if let Some(&j) = outgoing[*i].get(*next) {
+                if let Some(&j) = self[*i].get(*next) {
                     *next += 1;
                     if !std::mem::replace(&mut visited[j], true) {
                         stack.push((j, 0));

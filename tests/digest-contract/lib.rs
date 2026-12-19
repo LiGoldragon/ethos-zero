@@ -50,7 +50,7 @@ pub mod handwritten {
     )]
     pub struct Kept<C>(pub C);
 
-    pub(super) const KEPT_SOURCE: &str = "Library\n[]\n[ Kept<Kept>.{ Kept } ]\n";
+    const KEPT_SOURCE: &str = "Library\n[]\n[ Kept<Kept>.{ Kept } ]\n";
 
     impl<C: ::signal::Contracted> ::signal::Contracted for Kept<C> {
         const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
@@ -148,12 +148,12 @@ mod tests {
 
     #[test]
     fn a_handwritten_head_bears_a_digest_for_each_application() {
-        use super::handwritten::{KEPT_SOURCE, Kept};
+        use super::handwritten::Kept;
         let count = Handshake::composed(own("Count.Integer"), &[]);
         assert_eq!(baseline::applied::Count::CONTRACT_DIGEST, count);
         let label = Handshake::composed(own("Label.String"), &[]);
         assert_eq!(baseline::applied::Label::CONTRACT_DIGEST, label);
-        let own_kept = ContractDigest(fnv(KEPT_SOURCE.bytes()));
+        let own_kept = own("Kept<Kept>.{ Kept }");
         let kept = Kept::<baseline::applied::Count>::CONTRACT_DIGEST;
         let kept_label = Kept::<baseline::applied::Label>::CONTRACT_DIGEST;
         assert_eq!(kept, Handshake::composed(own_kept, &[count]));

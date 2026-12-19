@@ -1,6 +1,6 @@
 [package]
 name         = "ethos-zero"
-version      = "52.0.6"
+version      = "52.0.7"
 edition      = "2024"
 rust-version = "1.89"
 license      = "MIT OR Apache-2.0"
