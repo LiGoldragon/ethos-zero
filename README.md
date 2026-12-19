@@ -90,8 +90,9 @@ Process    [ imports ] [ processes ] [ types ]                 ; Process, Gift, 
 The empty sections at a file's end are not written, and are read as empty;
 an empty section before a written one is written `[]`, holding its place.
 The canonical print omits them, so `Library [] [ RowCount.Integer ] [] []`
-prints as `Library [] [ RowCount.Integer ]`. More sections than the root has
-are refused as `Arity`.
+prints as `Library [] [ RowCount.Integer ]`. A file with every section empty
+is its head alone, `Library`, read and printed. More sections than the root
+has are refused as `Arity`.
 
 The roots of one Nexus are generated together: see Nexus below.
 

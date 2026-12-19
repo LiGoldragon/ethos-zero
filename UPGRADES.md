@@ -2,6 +2,13 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 50.0.0: a file with every section empty prints as its head alone
+
+A file whose sections are all empty now prints as its head alone, `Library`,
+where it printed `Library\n[]` (ethos-trailing-sections 0.1.1). It still
+reads either way. A committed canonical print of such a file, or a test that
+compares one, changes.
+
 ## 49.0.0: a bare emission named for a type brought in is refused
 
 A bare emission is a unit of its own, or the type its own file declares

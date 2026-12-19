@@ -556,12 +556,13 @@ impl EntriesProtosizing for [Entry] {
 }
 /// The trait whose capability writes a file's sections: the empty ones at its
 /// end are not written, and an empty one before a written one holds its place.
+/// A file with every section empty is its head alone.
 trait Sectioned {
     fn sectioned(self) -> Protos;
 }
 impl Sectioned for Vec<Protos> {
     fn sectioned(mut self) -> Protos {
-        while self.len() > 1
+        while !self.is_empty()
             && self
                 .last()
                 .and_then(|section| section.children(Enclosure::Orderly))

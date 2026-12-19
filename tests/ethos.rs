@@ -73,6 +73,13 @@ fn the_empty_sections_at_a_files_end_are_not_written() {
         read("Library [] [ RowCount.Integer ]").print(),
         "Library\n[]\n[ RowCount.Integer ]\n"
     );
+    // A file with every section empty is its head alone, read and printed.
+    for root in ["Library", "Signal", "Matrix", "Emission", "Process"] {
+        let file = read(root);
+        assert_eq!(file, read(&format!("{root} [] []")));
+        assert_eq!(file.print(), format!("{root}\n"));
+        assert_eq!(read(&file.print()), file);
+    }
 }
 
 #[test]
