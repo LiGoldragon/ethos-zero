@@ -599,19 +599,22 @@ impl Planning for [(&str, &File)] {
             for (site, (source, name, arguments)) in named {
                 // The arguments an applied head is given, as the namer's
                 // fields write them: a generic head bears its digest for any.
-                let given = (!arguments.is_empty()).then(|| {
-                    let arguments = arguments
-                        .iter()
-                        .map(|argument| argument.emit(&scope))
-                        .collect::<Vec<_>>();
-                    quote! { < #( #arguments ),* > }
-                });
+                // Written only for a head that gives a digest.
+                let give = || {
+                    (!arguments.is_empty()).then(|| {
+                        let arguments = arguments
+                            .iter()
+                            .map(|argument| argument.emit(&scope))
+                            .collect::<Vec<_>>();
+                        quote! { < #( #arguments ),* > }
+                    })
+                };
                 let imported = match source {
                     Some(source) => Some((source, name)),
                     None => match scope.resolve(&name) {
                         Resolution::Type(_) => {
                             if let Some(&m) = index.get(&(nodes[n].file, name.0.clone())) {
-                                children.push((Child::Node(m, None, given.clone()), site.clone()));
+                                children.push((Child::Node(m, None, give()), site.clone()));
                             }
                             None
                         }
@@ -631,6 +634,7 @@ impl Planning for [(&str, &File)] {
                 {
                     continue;
                 }
+                let given = give();
                 let module = source.module();
                 let ident = emitted.tokens();
                 if source.local() {

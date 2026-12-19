@@ -370,8 +370,9 @@ fn an_applied_head_written_by_hand_in_this_crate_is_listed_and_gives_the_digest_
     .assemble()
     .expect("a head no Ethos file declares is a report, not a refusal");
     let user = assembled(&roots, "user");
+    let metadata = borne(&user.rust, "Metadata");
     in_order(
-        &borne(&user.rust, "Metadata"),
+        &metadata,
         &[
             reference("crate::kept::Kept<Count>"),
             reference("Count"),
@@ -379,6 +380,7 @@ fn an_applied_head_written_by_hand_in_this_crate_is_listed_and_gives_the_digest_
             reference("Label"),
         ],
     );
+    assert_eq!(metadata.matches("CONTRACT_DIGEST").count(), 4, "{metadata}");
     // It bears its digest by hand, so the generated code needs it: listed.
     let handwritten: Vec<(&str, &str)> = user
         .handwritten
@@ -386,6 +388,65 @@ fn an_applied_head_written_by_hand_in_this_crate_is_listed_and_gives_the_digest_
         .map(|item| (item.namespace.as_str(), item.name.as_str()))
         .collect();
     assert_eq!(handwritten, [(":crate:kept", "Kept")]);
+}
+
+#[test]
+fn an_applied_head_under_a_built_in_given_a_vector_or_in_an_implied_variant_gives_its_digest() {
+    let rust = generated(
+        "Signal [ :nexus:[ ConfigurationState ] ]
+         [ Tell ]
+         [ Told.ConfigurationState<Settings> ]
+         [ Settings.Integer
+           Count.Integer
+           Wrapped.Option<ConfigurationState<Settings>>
+           Listed.ConfigurationState<⟦ Count ⟧> ]",
+    );
+    let head = reference("::nexus::ConfigurationState<Settings>");
+    // Under a built-in: the built-in stands in the print, then the head,
+    // then its argument.
+    let wrapped = borne(&rust, "Wrapped");
+    assert!(!wrapped.contains("Option"), "{wrapped}");
+    in_order(&wrapped, &[head.clone(), reference("Settings")]);
+    assert_eq!(wrapped.matches("CONTRACT_DIGEST").count(), 2, "{wrapped}");
+    // Given a vector: the head with the vector, as the field writes it, then
+    // the vector's element.
+    let listed = borne(&rust, "Listed");
+    in_order(
+        &listed,
+        &[
+            reference("::nexus::ConfigurationState<alloc::vec::Vec<Count>>"),
+            reference("Count"),
+        ],
+    );
+    assert_eq!(listed.matches("CONTRACT_DIGEST").count(), 2, "{listed}");
+    // In an implied enum's variant: Output takes in the head, then its
+    // argument, so the greeting moves with the head.
+    let output = borne(&rust, "Output");
+    in_order(&output, &[head, reference("Settings")]);
+    assert_eq!(output.matches("CONTRACT_DIGEST").count(), 2, "{output}");
+}
+
+#[test]
+fn an_applied_head_given_a_siblings_type_is_reached_by_it_as_the_field_writes_it() {
+    let roots = nexus(&[
+        ("signal", "Signal [] [] [] [ Settings.Integer ]"),
+        (
+            "matrix",
+            "Matrix [ signal:[ Settings ] :nexus:[ ConfigurationState ] ]
+             [ Metadata.ConfigurationState<Settings> ]",
+        ),
+    ])
+    .assemble()
+    .expect("the pair assembles");
+    let metadata = borne(&assembled(&roots, "matrix").rust, "Metadata");
+    in_order(
+        &metadata,
+        &[
+            reference("::nexus::ConfigurationState<super::signal::Settings>"),
+            reference("super::signal::Settings"),
+        ],
+    );
+    assert_eq!(metadata.matches("CONTRACT_DIGEST").count(), 2, "{metadata}");
 }
 
 #[test]

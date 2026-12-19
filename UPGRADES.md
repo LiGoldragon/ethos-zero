@@ -2,6 +2,13 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.3: nothing to upgrade
+
+The generated Rust is 52.0.2's. The arguments of an applied head are written
+only for a head that gives a digest, and the tests cover a head under a
+built-in, given a vector or a sibling's type, and in an implied enum's
+variant (audit x79a).
+
 ## 52.0.2: an applied type's head enters the digest
 
 A type applied to arguments names its head before its arguments
