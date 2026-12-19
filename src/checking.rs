@@ -153,9 +153,9 @@ impl Implying for File {
 /// The trait whose capability lists the units of an Emission: each emission
 /// is a type of its own name, so one named bare with no type of that name in
 /// scope is a struct of no fields named as it is, generated beside the file's
-/// own types, at its entry's path. One naming a declared, imported or
-/// built-in type is that type. An outcome is a variant and no type, and no
-/// other root implies a unit.
+/// own types, at its entry's path. One naming a type the file declares is
+/// that type; one naming a type brought in is refused as `Import`. An outcome
+/// is a variant and no type, and no other root implies a unit.
 pub(crate) trait Uniting {
     fn units(&self) -> Vec<DeclarationSite>;
 }
@@ -1326,6 +1326,23 @@ impl Checkable for Emission {
         }
         entered.distinct()?;
         self.outcomes.names_in(2).distinct()?;
+        // A bare emission is a unit of its own or the type its own file
+        // declares under that name; one named for a type brought in is
+        // refused, since that type is another contract's: `Print.Output`
+        // carries it under a head of its own.
+        let mut at = 0;
+        for entry in &self.emissions {
+            if let Entry::Named(name) = entry
+                && scope.file.declaration(name).is_none()
+                && scope.file.imports().resolve(name) != Resolution::Undeclared
+            {
+                return Err(Error::conceptual(
+                    vec![1, at],
+                    Problem::Import(name.0.clone()),
+                ));
+            }
+            at += entry.span();
+        }
         let units = scope.file.units();
         let mut at = 0;
         for entry in &self.emissions {

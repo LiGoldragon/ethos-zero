@@ -31,7 +31,8 @@ Library
             Carrying.String
             MapKey.String
             UnknownNamespace.String
-            UnknownName.{ String String } ]
+            UnknownName.{ String String }
+            Import.String ]
   Form.[ File Section Import Name Declaration Variant Reference Constraint Trait Capability Constant Association Process ]
   Location.{ Line Column }
   Line.Integer

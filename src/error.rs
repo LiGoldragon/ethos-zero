@@ -100,6 +100,7 @@ pub enum Problem {
     MapKey(alloc::string::String),
     UnknownNamespace(alloc::string::String),
     UnknownName(UnknownName_Data),
+    Import(alloc::string::String),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

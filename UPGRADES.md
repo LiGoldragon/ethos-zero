@@ -2,6 +2,16 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 49.0.0: a bare emission named for a type brought in is refused
+
+A bare emission is a unit of its own, or the type its own file declares
+under that name (ethos-emission 0.4.0). One named for an imported type,
+`Emission [ :herdr:Pane ] [ Pane ] [ Shown ]`, is refused as
+`Conceptual.{ [ 1 1 0 ] Import.Pane }`: give it a head of its own,
+`Show.Pane`, which generates `pub struct Show(pub herdr::Pane)` bearing
+`Emitted`, and rename its datom head. `Problem` gains `Import.String`, after
+`UnknownName`.
+
 ## 48.0.0: types that reach each other across two files are refused
 
 Read together, by Generate, GenerateCrate or Verify, two files whose types

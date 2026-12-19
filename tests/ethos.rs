@@ -171,17 +171,14 @@ fn each_emission_is_a_type_of_its_own_name_and_each_outcome_a_variant() {
     for unexpected in ["pubstructAsk{}", "pubstructStopped", "pubstructTold"] {
         assert!(!rust.contains(unexpected), "{unexpected} in {rust}");
     }
-    // An emission named bare for an imported type is the import.
-    let rust = "Emission [ :herdr:Pane ] [ Pane ] [ Shown ] []".compact();
-    assert!(
-        rust.contains("pubenumEmission{Pane(herdr::Pane),}"),
-        "{rust}"
-    );
-    assert!(
-        rust.contains("implEmittedforherdr::Pane{typeOutcome=();}"),
-        "{rust}"
-    );
-    assert!(!rust.contains("pubstructPane"), "{rust}");
+    // An emission named bare for a type brought in is refused: that type is
+    // another contract's, and a head of its own carries it.
+    let (path, problem) = "Emission [ :herdr:Pane ] [ Pane ] [ Shown ] []".refusal();
+    assert_eq!(problem, Problem::Import("Pane".to_owned()));
+    assert_eq!(path, vec![1, 1, 0]);
+    let (_, problem) =
+        "Emission [ :flow:signal:[ Output ] ] [ Output ] [ Printed.Integer ]".refusal();
+    assert_eq!(problem, Problem::Import("Output".to_owned()));
     // A type of another contract is carried bare by an emission of its own,
     // and its outcome is the variant's payload.
     let rust =

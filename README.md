@@ -189,9 +189,13 @@ carries, `&String`, `&Vec<_>` or `&Box<_>` among them.
 Each emission is a type of its own name. One declared where it is listed
 is that declaration: `Resolve.{ Git Repository Reference }` is the struct
 `Resolve`, and `Herdr.HerdrCommand` or `Print.Output` the newtype `Herdr` or
-`Print`, carrying a type of the file or of another contract bare. One named
-bare is the type the file declares or imports under that name, or else a
-unit of its own, a struct of no fields. `Emission` is the enum of the
+`Print`, carrying a type of the file or of another contract under its own
+head. One named bare is the type its own file declares under that name, or
+else a unit of its own, a struct of no fields. One named bare for a type
+brought in is refused as `Import.<name>`: that type is another contract's,
+and `Print.Output` is the one way to carry it (`Emission [ :flow:signal:[
+Output ] ] [ Output ] [ Printed.Integer ]` is `Conceptual.{ [ 1 1 0 ]
+Import.Output }`). `Emission` is the enum of the
 emissions, each variant named for its type and carrying it; a unit's variant
 carries nothing, so its datom is written bare.
 
