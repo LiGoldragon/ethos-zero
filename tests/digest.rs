@@ -37,188 +37,143 @@ fn assembled<'a>(modules: &'a [Assembled], stem: &str) -> &'a Assembled {
         .expect("assembled fixture module")
 }
 
-fn digest(rust: &str) -> &str {
-    rust.split_once("pub const DIGEST:")
-        .expect("generated digest")
-        .1
-        .split_once(";")
-        .expect("complete generated digest")
-        .0
+/// The digest a generated type bears, squeezed of whitespace: the constant
+/// expression of its `Contracted` impl.
+fn borne(rust: &str, name: &str) -> String {
+    let squeezed: String = rust.chars().filter(|c| !c.is_whitespace()).collect();
+    let marker = format!("::signal::Contractedfor{name}{{");
+    let (_, after) = squeezed
+        .split_once(&marker)
+        .unwrap_or_else(|| panic!("{name} bears no digest in {rust}"));
+    let (_, expression) = after
+        .split_once("::signal::ContractDigest=")
+        .expect("a digest constant");
+    let end = expression.find(";}").expect("a complete digest constant");
+    expression[..end].replace(",]", "]").replace(",)", ")")
 }
 
-fn rust_edges(rust: &str) -> Vec<String> {
-    let digest = digest(rust);
-    let Some((_, slice)) = digest.split_once("&[") else {
-        return Vec::new();
-    };
-    slice
-        .split_once(']')
-        .expect("complete digest edge slice")
-        .0
-        .split(',')
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .map(String::from)
-        .collect()
+fn generated(source: &str) -> String {
+    file(source).generate().expect("valid projection").rust
 }
 
-// Inspect just the generated const's ordered import slice. Ignore rustfmt
-// layout and trailing commas, not missing, extra or repeated edges.
-fn edges(source: &str) -> Vec<String> {
-    let rust = file(source).generate().expect("valid projection").rust;
-    rust_edges(&rust)
+fn reference(path: &str) -> String {
+    format!("<{path}as::signal::Contracted>::CONTRACT_DIGEST")
 }
 
 #[test]
-fn library_edges_follow_all_authored_sections_and_nested_type_positions() {
-    let source = r#"Library
-[ :alpha:Known :std:clone:Clone :beta:[ Seen ] :alpha:Again :core:fmt:Debug ]
-[ Word.:alias:Atom
-  Record.{ :field:Value Nested.⟦ Inline.:inline:Value ⟧ }
-  Choices.[ Empty More.[ Left.:nested:Word Right.{ :braced:Word } ] ]
-  Groups.⦃ :key:Word Option<:value:State> ⦄
-  Role.( A.:role:Carried B.:role:Carried ) ]
-[ Readable<[:bound:One :many:Two] :single:Three>.{
-    [ :parent:Base ] [ Item<:item:Bound> ] [ LIMIT.:limit:Counter ]
-    [ take.{ [ :input:Accepted ] [ :output:Outcome ] } ] }
-  Simple.[ item.[ :simple:Result ] ] ]
-[ Word.[ :associated:Trait ] ]
-"#;
-    let expected = [
-        "alpha",
-        "beta",
-        "alias",
-        "field",
-        "inline",
-        "nested",
-        "braced",
-        "key",
-        "value",
-        "role",
-        "bound",
-        "many",
-        "single",
-        "parent",
-        "item",
-        "limit",
-        "input",
-        "output",
-        "simple",
-        "associated",
-    ]
-    .map(|name| format!("::{name}::DIGEST"));
-    assert_eq!(edges(source), expected);
-}
-
-#[test]
-fn signal_orders_inputs_then_outputs_then_types_and_distinguishes_siblings_from_crates() {
-    let source = "Signal [ :first:Used :std:clone:Clone :core:fmt:Debug ]
-        [ Read.{ signal:Key :signal:Id } ] [ ReadBack.⟦ :last:Value ⟧ ]
-        [ Item.:last:Child Repeated.signal:Key Local.std:Item ]";
-    assert_eq!(
-        edges(source),
-        [
-            "::first::DIGEST",
-            "super::signal::DIGEST",
-            "::signal::DIGEST",
-            "::last::DIGEST",
-            "super::std::DIGEST"
-        ]
+fn each_type_bears_its_digest_composed_with_each_type_it_names_in_order() {
+    let rust = generated(
+        "Library [ :other:Thing ] [ LockId.Integer Lock.{ LockId Thing ⟦ String ⟧ :more:Kind } ]",
     );
-}
-
-fn flow_bindings() -> [DigestBinding; 3] {
-    [
-        DigestBinding {
-            stem: "library".to_owned(),
-            namespace: source(":crate"),
-            digest: source(":crate:generated:library"),
-        },
-        DigestBinding {
-            stem: "delivery".to_owned(),
-            namespace: source(":crate"),
-            digest: source(":crate:generated:delivery"),
-        },
-        DigestBinding {
-            stem: "message".to_owned(),
-            namespace: source(":crate:message"),
-            digest: source(":crate:message"),
-        },
-    ]
-}
-
-const FLOW_LIBRARY: &str =
-    "Library [ :crate:[ Delivery Message ] ] [ Request.String FlowId.String ] [] []";
-const FLOW_DELIVERY: &str = "Library [ :crate:Request ] [ Delivery.String Message.String ] [] []";
-const FLOW_MESSAGE: &str = "Library [ :crate:[ FlowId Delivery ] ]
-    [ Request.Integer Message.String Envelope.{ FlowId Delivery } ] [] []";
-
-#[test]
-fn crate_names_resolve_to_the_exposed_file_and_a_cycle_has_one_stable_digest() {
-    // Request and Message are deliberately declared in two files. The namespace
-    // exposure, rather than an arbitrary scan for a matching declaration, decides
-    // that root Request is library::Request and root Message is delivery::Message.
-    let forward = nexus(&[
-        ("library", FLOW_LIBRARY),
-        ("delivery", FLOW_DELIVERY),
-        ("message", FLOW_MESSAGE),
-    ])
-    .assemble_in(&flow_bindings())
-    .expect("the mutually importing files assemble");
-    let reversed = nexus(&[
-        ("message", FLOW_MESSAGE),
-        ("delivery", FLOW_DELIVERY),
-        ("library", FLOW_LIBRARY),
-    ])
-    .assemble_in(&flow_bindings())
-    .expect("input order does not change the digest graph");
-
-    for stem in ["library", "delivery", "message"] {
-        assert_eq!(assembled(&forward, stem), assembled(&reversed, stem));
-        assert!(assembled(&forward, stem).omitted.is_empty());
+    assert!(borne(&rust, "LockId").ends_with("&[])"), "{rust}");
+    let lock = borne(&rust, "Lock");
+    let named = [
+        reference("LockId"),
+        reference("::other::Thing"),
+        reference("::more::Kind"),
+    ];
+    let mut at = 0;
+    for name in &named {
+        let found = lock[at..]
+            .find(name.as_str())
+            .unwrap_or_else(|| panic!("{name} after {at} in {lock}"));
+        at += found + name.len();
     }
-    assert_eq!(
-        digest(&assembled(&forward, "library").rust),
-        digest(&assembled(&forward, "delivery").rust),
-        "the strongly connected library and delivery files have one digest"
-    );
-
-    let message_edges = rust_edges(&assembled(&forward, "message").rust);
-    assert_eq!(message_edges.len(), 1, "one edge reaches the whole cycle");
-    assert!(
-        message_edges[0].starts_with("crate::generated::"),
-        "the downstream file reaches the configured generated namespace: {message_edges:?}"
-    );
+    // A built-in stands in the print alone, and no file digest is left.
+    assert!(!lock.contains("String"), "{lock}");
+    assert!(!rust.contains("pub const DIGEST"), "{rust}");
 }
 
 #[test]
-fn changing_one_cycle_member_changes_the_cycles_digest_and_its_dependant() {
-    let original = nexus(&[
-        ("library", FLOW_LIBRARY),
-        ("delivery", FLOW_DELIVERY),
-        ("message", FLOW_MESSAGE),
-    ])
-    .assemble_in(&flow_bindings())
-    .unwrap();
-    let changed_delivery =
-        "Library [ :crate:Request ] [ Delivery.String Message.String Added.String ] [] []";
-    let changed = nexus(&[
-        ("library", FLOW_LIBRARY),
-        ("delivery", changed_delivery),
-        ("message", FLOW_MESSAGE),
-    ])
-    .assemble_in(&flow_bindings())
-    .unwrap();
-
-    let original_cycle = digest(&assembled(&original, "library").rust);
-    let changed_cycle = digest(&assembled(&changed, "library").rust);
-    assert_ne!(original_cycle, changed_cycle);
-    assert_eq!(changed_cycle, digest(&assembled(&changed, "delivery").rust));
+fn a_type_already_entered_is_named_not_entered_again() {
+    let rust = generated("Library [] [ Tree.{ String ⟦ Tree ⟧ } ]");
+    let tree = borne(&rust, "Tree");
+    assert!(!tree.contains("<Tree"), "{tree}");
     assert_eq!(
-        rust_edges(&assembled(&original, "message").rust),
-        rust_edges(&assembled(&changed, "message").rust),
-        "the dependant keeps its edge to the cycle, whose value changed transitively"
+        tree.matches("::signal::ContractDigest(").count(),
+        2,
+        "{tree}"
     );
+    // Two types that name each other are each entered in the other's digest.
+    let rust = generated("Library [] [ A.{ Option<B> } B.{ ⟦ A ⟧ } ]");
+    let (a, b) = (borne(&rust, "A"), borne(&rust, "B"));
+    assert!(!a.contains("<B") && !a.contains("<A"), "{a}");
+    assert!(!b.contains("<A") && !b.contains("<B"), "{b}");
+    assert_ne!(a, b);
+    // A type reached from outside a cycle reaches it by the digest it bears.
+    let rust = generated("Library [] [ A.{ Option<B> } B.{ ⟦ A ⟧ } Outside.{ A } ]");
+    assert_eq!(borne(&rust, "Outside").matches(&reference("A")).count(), 1);
+}
+
+#[test]
+fn a_signals_greeting_is_the_digest_of_its_input_and_its_output() {
+    let signal = |git: &str| {
+        generated(&format!(
+            "Signal [] [ Track.{{ Repository Reference }} ] [ Tracked.Revision Unresolved.Integer ] [ Git.{git} Repository.String Reference.String Revision.String ]"
+        ))
+    };
+    let rust = signal("String");
+    let input = borne(&rust, "Input");
+    assert!(
+        input.ends_with(&format!("&[{}])", reference("Output"))),
+        "{input}"
+    );
+    assert!(input.contains(&reference("Repository")), "{input}");
+    let output = borne(&rust, "Output");
+    assert!(output.contains(&reference("Revision")), "{output}");
+    assert!(!output.contains("Input"), "{output}");
+    // Git is reached by neither, so changing it moves no greeting.
+    let changed = signal("Integer");
+    assert_eq!(borne(&changed, "Input"), input);
+    assert_eq!(borne(&changed, "Output"), output);
+    assert_ne!(borne(&changed, "Git"), borne(&rust, "Git"));
+}
+
+#[test]
+fn a_type_brought_in_from_a_sibling_bears_its_own_digest() {
+    let roots = nexus(&[
+        (
+            "signal",
+            "Signal [] [ Track.Repository ] [ Tracked ] [ Git.String Repository.String ]",
+        ),
+        (
+            "meta",
+            "Signal [ signal:[ Git ] ] [ Configure.Git ] [ Configured.Git ]",
+        ),
+    ])
+    .assemble()
+    .expect("the pair assembles");
+    let meta = &assembled(&roots, "meta").rust;
+    assert!(
+        borne(meta, "Input").contains(&reference("super::signal::Git")),
+        "{meta}"
+    );
+    assert!(!assembled(&roots, "signal").rust.contains("Configure"));
+}
+
+#[test]
+fn two_files_whose_types_name_each_other_enter_each_other_in_any_order() {
+    let alpha = "Library [ beta:[ B ] ] [ A.{ Option<B> } ]";
+    let beta = "Library [ alpha:[ A ] ] [ B.{ ⟦ A ⟧ } ]";
+    let forward = nexus(&[("alpha", alpha), ("beta", beta)])
+        .assemble()
+        .expect("the files assemble");
+    let reversed = nexus(&[("beta", beta), ("alpha", alpha)])
+        .assemble()
+        .expect("the files assemble");
+    for stem in ["alpha", "beta"] {
+        assert_eq!(assembled(&forward, stem), assembled(&reversed, stem));
+    }
+    let a = borne(&assembled(&forward, "alpha").rust, "A");
+    assert!(!a.contains("super::beta::B"), "{a}");
+    // Changing B changes A.
+    let changed = nexus(&[
+        ("alpha", alpha),
+        ("beta", "Library [ alpha:[ A ] ] [ B.{ ⟦ A ⟧ Integer } ]"),
+    ])
+    .assemble()
+    .unwrap();
+    assert_ne!(borne(&assembled(&changed, "alpha").rust, "A"), a);
 }
 
 #[test]
@@ -230,14 +185,15 @@ fn handwritten_names_are_omitted_once_each_even_in_generated_stem_namespaces() {
              [ Alias.:crate:placement:Missing
                Qualified.:crate:placement:deeper:Absent
                Repeated.Option<:crate:placement:Missing>
-               Present.:crate:placement:Generated ] [] []",
+               Present.:crate:placement:Generated ]",
         ),
-        ("placement", "Library [] [ Generated.String ] [] []"),
+        ("placement", "Library [] [ Generated.String ]"),
     ])
     .assemble()
     .expect("missing Ethos declarations are reports, not refusals");
-    let omitted = &assembled(&roots, "consumer").omitted;
-    let omissions: Vec<(&str, &str)> = omitted
+    let consumer = assembled(&roots, "consumer");
+    let omissions: Vec<(&str, &str)> = consumer
+        .omitted
         .iter()
         .map(|item| (item.namespace.as_str(), item.name.as_str()))
         .collect();
@@ -248,10 +204,8 @@ fn handwritten_names_are_omitted_once_each_even_in_generated_stem_namespaces() {
             (":crate:placement:deeper", "Absent"),
         ]
     );
-    assert_eq!(
-        rust_edges(&assembled(&roots, "consumer").rust),
-        ["crate::placement::DIGEST"]
-    );
+    assert!(borne(&consumer.rust, "Alias").ends_with("&[])"));
+    assert!(borne(&consumer.rust, "Present").contains(&reference("crate::placement::Generated")));
 }
 
 #[test]
@@ -259,79 +213,51 @@ fn hyphenated_payload_stems_supply_their_rust_namespaces() {
     let files = nexus(&[
         (
             "public-call",
-            "Library [ :crate:public_payload:[ Input Output ] ] [ Call.{ Input Output } ] [] []",
+            "Library [ :crate:public_payload:[ Input Output ] ] [ Call.{ Input Output } ]",
         ),
-        ("public-payload", "Signal [] [ Read ] [ ReadBack ] []"),
+        ("public-payload", "Signal [] [ Read ] [ ReadBack ]"),
     ]);
     let modules = files.assemble().unwrap();
-    assert!(assembled(&modules, "public-call").omitted.is_empty());
-    assert_eq!(
-        rust_edges(&assembled(&modules, "public-call").rust),
-        ["crate::public_payload::DIGEST"]
+    let call = assembled(&modules, "public-call");
+    assert!(call.omitted.is_empty());
+    assert!(
+        borne(&call.rust, "Call").contains(&reference("crate::public_payload::Output")),
+        "{}",
+        call.rust
     );
     // A binding still selects the exact source stem, not the Rust identifier.
     let rebound = files
         .assemble_in(&[DigestBinding {
             stem: "public-payload".into(),
             namespace: source(":crate:public_payload"),
-            digest: source(":crate:generated:payload"),
         }])
         .unwrap();
     assert!(assembled(&rebound, "public-call").omitted.is_empty());
-    assert_eq!(
-        rust_edges(&assembled(&rebound, "public-call").rust),
-        ["crate::generated::payload::DIGEST"]
-    );
 }
 
 #[test]
-fn a_crate_named_anatomy_can_supply_the_crate_root_digest() {
+fn a_crate_named_anatomy_can_supply_the_crate_root() {
     let roots = nexus(&[
         (
             "protos",
-            "Library [] [ Protos.String Error.String ReaderBudget.Integer ] [] []",
+            "Library [] [ Protos.String Error.String ReaderBudget.Integer ]",
         ),
         (
             "protos-kinds",
             "Library [ :crate:[ Protos Error ReaderBudget Handwritten ] ]
-             [ Bounded.Protos ] [] []",
+             [ Bounded.Protos ]",
         ),
     ])
     .assemble_in(&[DigestBinding {
         stem: "protos".to_owned(),
         namespace: source(":crate"),
-        digest: source(":crate"),
     }])
     .expect("the crate root is backed by its crate-named anatomy");
     let kinds = assembled(&roots, "protos-kinds");
-    assert_eq!(rust_edges(&kinds.rust), ["crate::DIGEST"]);
+    assert!(borne(&kinds.rust, "Bounded").contains(&reference("crate::Protos")));
     assert_eq!(kinds.omitted.len(), 1);
     assert_eq!(kinds.omitted[0].namespace, ":crate");
     assert_eq!(kinds.omitted[0].name, "Handwritten");
-}
-
-#[test]
-fn omitting_a_crate_name_preserves_external_and_sibling_edge_order() {
-    let roots = nexus(&[
-        (
-            "consumer",
-            "Library [ :first:First :crate:hand:Missing sibling:Present :last:Last ]
-             [ Alias.:outside:Qualified ] [] []",
-        ),
-        ("sibling", "Library [] [ Present.String ] [] []"),
-        ("hand", "Library [] [ Other.String ] [] []"),
-    ])
-    .assemble()
-    .unwrap();
-    assert_eq!(
-        rust_edges(&assembled(&roots, "consumer").rust),
-        [
-            "::first::DIGEST",
-            "super::sibling::DIGEST",
-            "::last::DIGEST",
-            "::outside::DIGEST",
-        ]
-    );
 }
 
 #[test]

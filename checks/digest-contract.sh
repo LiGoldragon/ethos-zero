@@ -25,30 +25,22 @@ for peer in baseline revision rewrite; do
   esac
 done
 
-# Compile the same strongly connected pair twice. The second generation changes
-# only alpha's Marker; explicit bindings model generated modules reexported from
-# one crate namespace while keeping each generated DIGEST at its real Rust path.
+# Compile the same pair of mutually naming types twice. The second generation
+# changes only Beta's declaration; Marker, which neither names, stays.
 for peer in baseline_cycle revision_cycle; do
   modules="$out/src/$peer"
   mkdir -p "$modules"
   roots=""
-  bindings=""
   for source in "$suite"/cycle/*.ethos; do
-    stem="$(basename "$source" .ethos)"
-    name="$stem.ethos"
+    name="$(basename "$source")"
     case "$peer:$name" in
-      revision_cycle:alpha.ethos) sed 's/Marker\.Integer/Marker.String/' "$source" ;;
+      revision_cycle:beta.ethos) sed 's/^    Missing } ]$/    Missing\n    Integer } ]/' "$source" ;;
       *) cat "$source" ;;
     esac > "$modules/$name"
     roots="$roots «$modules/$name»"
-    case "$stem" in
-      alpha|beta) namespace=':crate:cycle' ;;
-      *) namespace=":crate:$peer:$stem" ;;
-    esac
-    bindings="$bindings { $stem «$namespace» «:crate:$peer:$stem» }"
   done
   status=0
-  reply="$("$package/bin/ethos-zero" "GenerateCrate.{ { [$roots ] «$modules» } [$bindings ] }" 2>&1)" || status=$?
+  reply="$("$package/bin/ethos-zero" "Generate.{ [$roots ] «$modules» }" 2>&1)" || status=$?
   case "$status:$reply" in
     0:Generated.*:crate:handwritten*Missing*) echo "$reply" ;;
     *) echo "$peer (exit $status): $reply" >&2; exit 1 ;;

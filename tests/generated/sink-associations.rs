@@ -35,7 +35,16 @@ const _: () = {
     let _ = assert_sink_fillable::<Sink>;
 };
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-3708078046157998728i64),
-    &[super::DIGEST],
-);
+impl ::signal::Contracted for Sink {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2263987849755678408i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for SinkError {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2709874496304959898i64),
+        &[],
+    );
+}

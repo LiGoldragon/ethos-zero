@@ -104,11 +104,34 @@ impl Answerable for Input {
     }
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-4839671907663476362i64),
-    &[::flow::DIGEST],
-);
+impl ::signal::Contracted for Brief {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6667769237702644681i64),
+        &[],
+    );
+}
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = DIGEST;
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::Handshake::composed(
+            ::signal::ContractDigest(-3204270961381674627i64),
+            &[
+                <::flow::Voice as ::signal::Contracted>::CONTRACT_DIGEST,
+                <Brief as ::signal::Contracted>::CONTRACT_DIGEST,
+                <::flow::FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+                <::flow::Event as ::signal::Contracted>::CONTRACT_DIGEST,
+            ],
+        ),
+        &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Output {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(5211221793076100862i64),
+        &[
+            <::flow::FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <::flow::Voice as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
 }

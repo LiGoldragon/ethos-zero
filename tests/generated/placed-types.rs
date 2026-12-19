@@ -29,7 +29,16 @@ pub struct Score {
     pub string: alloc::string::String,
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(4896605749571416474i64),
-    &[],
-);
+impl ::signal::Contracted for Placed {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3977741712531614378i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Score {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-8577751348496347262i64),
+        &[],
+    );
+}

@@ -3,5 +3,4 @@ Signal
   :std:clone:Clone
   :core:fmt:Debug ]
 [ Inspect.{ library:Reading } ]
-[ Inspected.:signal:ContractDigest ]
-[]
+[ Inspected.Integer ]

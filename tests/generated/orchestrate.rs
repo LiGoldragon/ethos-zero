@@ -232,11 +232,150 @@ impl Answerable for Input {
     }
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(2252326490590152049i64),
-    &[],
-);
+impl ::signal::Contracted for LockId {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3278004957288398840i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockName {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-5656000849671710911i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for FlowId {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2191781729270862728i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockPath {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(638338745563737789i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockPaths {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(8057973574790119206i64),
+        &[<LockPath as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockReason {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(1025194291408075062i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockRequest {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(6120557122827946729i64),
+        &[
+            <LockName as ::signal::Contracted>::CONTRACT_DIGEST,
+            <FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockPaths as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockReason as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Lock {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(6501528370479467556i64),
+        &[
+            <LockId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockName as ::signal::Contracted>::CONTRACT_DIGEST,
+            <FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockPaths as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockReason as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockOverlap {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6104731613702930245i64),
+        &[
+            <LockPath as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Lock as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockRejection {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-9016367257705094567i64),
+        &[
+            <Lock as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockOverlap as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for ReleaseRejection {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-1451243425943183093i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for ObserveSelection {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-4732740243813426389i64),
+        &[
+            <Locks as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockId as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Locks {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7175035360887211628i64),
+        &[<Lock as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Observation {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(4269560211882801059i64),
+        &[
+            <Locks as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Lock as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = DIGEST;
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::Handshake::composed(
+            ::signal::ContractDigest(-7785592379546337825i64),
+            &[
+                <LockRequest as ::signal::Contracted>::CONTRACT_DIGEST,
+                <LockId as ::signal::Contracted>::CONTRACT_DIGEST,
+                <ObserveSelection as ::signal::Contracted>::CONTRACT_DIGEST,
+            ],
+        ),
+        &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Output {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(39608631044305290i64),
+        &[
+            <Lock as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Lock as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Observation as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockRejection as ::signal::Contracted>::CONTRACT_DIGEST,
+            <ReleaseRejection as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
 }

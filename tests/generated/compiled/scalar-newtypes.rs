@@ -96,7 +96,68 @@ pub struct Record {
     pub host: Host,
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(8936917692655414294i64),
-    &[::flow::DIGEST],
-);
+impl ::signal::Contracted for ExchangeId {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(1472762109431144294i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Port {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-4384824299408266811i64),
+        &[<ExchangeId as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Enabled {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2265569416259083261i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Weight {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(5489508166615479205i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Host {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2152611550689442679i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Alias {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-7524071665016525930i64),
+        &[<Host as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Names {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-4073471661236765279i64),
+        &[<Host as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Failure {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(8915087732083417066i64),
+        &[<::flow::Event as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Record {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2557209557996591943i64),
+        &[
+            <ExchangeId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Host as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}

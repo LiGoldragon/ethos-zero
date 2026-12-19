@@ -1,23 +1,31 @@
-//! A Signal or Library names its wire by its own canonical declaration and
-//! the wire of every namespace it names. Walk the authored File, not the
-//! Rust projection: resolving a sibling may rewrite an imported payload.
+//! The digest of a type: the FNV-1a digest of its declaration as it prints,
+//! composed with the digest of each type it names, in the order written. A
+//! type already entered on the way is named, not entered again. Each type a
+//! Library, Signal, Matrix or Emission generates bears its digest as
+//! `::signal::Contracted::CONTRACT_DIGEST`; a type brought in bears its own,
+//! made where it is declared. A Signal's greeting is the digest of its
+//! `Input` and the digest of its `Output`, borne by `Input`.
+//!
+//! Walk the authored File, not the Rust projection: resolving a sibling may
+//! rewrite an imported payload.
 use std::collections::BTreeMap;
 use std::hash::Hasher;
 
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::generation::Tokening;
+use crate::checking::{Identified, Uniting};
+use crate::generation::{Parametrizing, Tokening};
 use crate::nexus::{Importing, Providing};
-use crate::sectioning::Sectioning;
+use crate::sectioning::{Hoisting, Sectioning};
 use crate::{
-    Association, Capability, ConceptualErroring, Constraint, Error, File, Identity, Name, Position,
-    Printable, Problem, Reference, Refusal, Signature, Source, Spelled, TraitBody,
-    TraitDeclaration, TypeDeclaration, Variant,
+    Association, Capability, ConceptualErroring, Constraint, Entry, Error, File, Identity, Library,
+    Name, Position, Printable, Problem, Reference, Refusal, Resolution, Resolving, Scope,
+    Signature, Source, Spelled, TraitBody, TraitDeclaration, TypeDeclaration, Variant,
 };
 
 /// Namespace edges, in first source order. Repeated imports and qualified
-/// uses count once; Rust's standard and core namespaces are not wire.
+/// uses count once; Rust's standard and core namespaces bear no digest.
 trait Namespaces {
     fn namespaces<'a>(&'a self, found: &mut Vec<Use<'a>>);
 }
@@ -61,7 +69,6 @@ impl Namespaces for Identity {
 
 impl Namespaces for TypeDeclaration {
     fn namespaces<'a>(&'a self, found: &mut Vec<Use<'a>>) {
-        use crate::checking::Identified;
         self.identity().namespaces(found);
         match self {
             Self::Alias(_, r) => r.namespaces(found),
@@ -92,6 +99,14 @@ impl Namespaces for Variant {
             Self::Typed(_, r) => r.namespaces(found),
             Self::Struct(_, ps) => ps.namespaces(found),
             Self::Enum(_, vs) => vs.namespaces(found),
+        }
+    }
+}
+
+impl Namespaces for Entry {
+    fn namespaces<'a>(&'a self, found: &mut Vec<Use<'a>>) {
+        if let Self::Declared(declaration) = self {
+            declaration.namespaces(found);
         }
     }
 }
@@ -142,12 +157,14 @@ impl Namespaces for Association {
     }
 }
 
-trait DigestPath {
-    fn digest_path(&self) -> TokenStream;
+/// The trait whose capability names the Rust module a source stands for: a
+/// rooted crate path from the crate root, a sibling or a local path as written.
+trait ModulePath {
+    fn module(&self) -> TokenStream;
 }
 
-impl DigestPath for Source {
-    fn digest_path(&self) -> TokenStream {
+impl ModulePath for Source {
+    fn module(&self) -> TokenStream {
         let path = self.tokens();
         if self.rooted()
             && !self
@@ -155,32 +172,43 @@ impl DigestPath for Source {
                 .first()
                 .is_some_and(|s| matches!(s.0.as_str(), "self" | "super" | "crate"))
         {
-            quote! { ::#path::DIGEST }
+            quote! { ::#path }
         } else {
-            quote! { #path::DIGEST }
+            quote! { #path }
         }
     }
 }
 
-/// Where a file's declarations are visible and where its own DIGEST is exported.
-/// Both paths are rooted local namespaces, e.g. `:crate` and `:crate:generated:delivery`.
+/// Where a file's declarations are visible. The namespace is a rooted local
+/// namespace, e.g. `:crate` or `:crate:generated:delivery`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DigestBinding {
     /// Stem of the Ethos source supplied to this generation.
     pub stem: String,
     /// Namespace exposing the source declarations.
     pub namespace: Source,
-    /// Namespace exporting exactly this source's DIGEST (not an aggregate).
-    pub digest: Source,
 }
 
-/// A literal rooted local name without a Signal or Library digest provider.
+/// A literal rooted local name no Ethos file of the generation declares, so
+/// no digest of it exists: its name alone stands in the digest.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OmittedImport {
     /// Authored namespace, e.g. `:crate:placement`.
     pub namespace: String,
     /// Original name in the source namespace, before any alias.
     pub name: String,
+}
+
+/// The roots whose types bear a digest: every root but a Process, whose
+/// enums the Nexus holds rather than speaks.
+trait Digested {
+    fn digested(&self) -> bool;
+}
+
+impl Digested for File {
+    fn digested(&self) -> bool {
+        !matches!(self, File::Process(_))
+    }
 }
 
 trait AuthoredEdges {
@@ -190,7 +218,7 @@ trait AuthoredEdges {
 impl AuthoredEdges for File {
     fn uses(&self) -> Vec<Use<'_>> {
         let mut found = Vec::new();
-        if !matches!(self, Self::Library(_) | Self::Signal(_)) {
+        if !self.digested() {
             return found;
         }
         for entry in self.imports() {
@@ -213,29 +241,55 @@ impl AuthoredEdges for File {
                 signal.outputs.namespaces(&mut found);
                 signal.types.namespaces(&mut found);
             }
-            _ => unreachable!(),
+            Self::Matrix(memory) => {
+                memory.records.namespaces(&mut found);
+                memory.changes.namespaces(&mut found);
+                memory.answers.namespaces(&mut found);
+                memory.types.namespaces(&mut found);
+            }
+            Self::Emission(emission) => {
+                emission.emissions.namespaces(&mut found);
+                emission.outcomes.namespaces(&mut found);
+                emission.types.namespaces(&mut found);
+            }
+            Self::Process(_) => {}
         }
         found
     }
 }
 
-/// A local edge has a graph target as well as the Rust path to its digest.
-/// External namespaces retain their literal paths.
-#[derive(Clone)]
-struct Edge {
-    target: Option<usize>,
-    path: Source,
+/// What a digested type is declared as: a declaration, a unit of an
+/// Emission, or an enum its root implies over a section.
+enum Body<'a> {
+    Declared(&'a TypeDeclaration),
+    Unit,
+    Implied(Vec<Variant>),
 }
 
-#[derive(Default)]
-struct Node {
-    outgoing: Vec<Edge>,
-    omitted: Vec<OmittedImport>,
+/// One type that bears a digest, in the file that declares it.
+struct Node<'a> {
+    file: usize,
+    name: Name,
+    body: Body<'a>,
+    /// The digest of its declaration as it prints.
+    own: i64,
+    /// The types it names, in the order written.
+    children: Vec<Child>,
+    /// Whether it is a Signal's `Input`, whose digest is the greeting.
+    input: bool,
+}
+
+/// A type a declaration names: one of the generation, reached by the module
+/// path of the file that declares it where that file is not the namer's, or
+/// one of another crate, by its path.
+#[derive(Clone)]
+enum Child {
+    Node(usize, Option<TokenStream>),
+    External(TokenStream),
 }
 
 pub(crate) struct DigestPlan {
-    own: i64,
-    imports: Vec<Source>,
+    items: Vec<TokenStream>,
     pub(crate) omitted: Vec<OmittedImport>,
 }
 
@@ -253,22 +307,123 @@ impl Spelling for Source {
     }
 }
 
+/// The trait whose capability yields the digest of a text: FNV-1a.
+trait Hashing {
+    fn digest(&self) -> i64;
+}
+
+impl Hashing for str {
+    fn digest(&self) -> i64 {
+        let mut hash = fnv::FnvHasher::default();
+        hash.write(self.as_bytes());
+        hash.finish() as i64
+    }
+}
+
+/// The trait whose capability prints one declaration canonically, as the
+/// only type of a Library.
+trait DeclarationPrinting {
+    fn printed(&self) -> String;
+}
+
+impl DeclarationPrinting for TypeDeclaration {
+    fn printed(&self) -> String {
+        File::Library(Library {
+            imports: vec![],
+            types: vec![self.clone()],
+            traits: vec![],
+            associations: vec![],
+        })
+        .print()
+    }
+}
+
+/// The trait whose capability collects the names a declaration names, in the
+/// order written, each with the namespace it is written from, if any. A type
+/// declared in place is named; a variant's payload declared in place is
+/// walked, as the type it is part of.
+trait Naming {
+    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>);
+}
+
+impl<T: Naming> Naming for [T] {
+    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+        for item in self {
+            item.named(scope, found);
+        }
+    }
+}
+
+impl Naming for Reference {
+    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+        match self {
+            Self::Named(named) => {
+                // A type applied to arguments is named by its arguments; the
+                // type itself stands in the print.
+                if named.arguments.is_empty() {
+                    found.push((named.source.clone(), named.name.clone()));
+                }
+                named.arguments.named(scope, found);
+            }
+            Self::Inline(inline) => {
+                found.push((None, inline.declaration.identity().name.clone()));
+            }
+            Self::Map(entry) => entry.named(scope, found),
+            Self::Vector(element) => element.named(scope, found),
+        }
+    }
+}
+
+impl Naming for Position {
+    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+        match self {
+            Self::Referenced(r) => r.named(scope, found),
+            Self::Declared(d) => found.push((None, d.identity().name.clone())),
+        }
+    }
+}
+
+impl Naming for Variant {
+    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+        use crate::checking::Carrying;
+        match self {
+            Self::Bare(name) if scope.carries(name) => found.push((None, name.clone())),
+            Self::Bare(_) => {}
+            Self::Typed(_, r) => r.named(scope, found),
+            Self::Struct(_, ps) => ps.named(scope, found),
+            Self::Enum(_, vs) => vs.named(scope, found),
+        }
+    }
+}
+
+impl Naming for TypeDeclaration {
+    fn named(&self, scope: &Scope, found: &mut Vec<(Option<Source>, Name)>) {
+        match self {
+            Self::Alias(_, r) => r.named(scope, found),
+            Self::Struct(_, ps) => ps.named(scope, found),
+            Self::Enum(_, vs) => vs.named(scope, found),
+            Self::OpenEnum(_, e) => {
+                if let Some(first) = e.variants.first() {
+                    first.named(scope, found);
+                }
+            }
+        }
+    }
+}
+
 impl Planning for [(&str, &File)] {
     fn plan(&self, bindings: &[DigestBinding]) -> Result<Vec<DigestPlan>, Refusal> {
-        let mut exports: BTreeMap<String, Vec<(usize, Source)>> = BTreeMap::new();
+        let mut exports: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut siblings = BTreeMap::new();
         for (i, &(stem, file)) in self.iter().enumerate() {
-            if !matches!(file, File::Library(_) | File::Signal(_)) {
+            siblings.insert(stem, i);
+            if !file.digested() {
                 continue;
             }
-            siblings.insert(stem, i);
             if !bindings.iter().any(|b| b.stem == stem)
                 && let Ok(path) = Source::try_from(format!(":crate:{}", stem.replace('-', "_")))
             {
-                exports
-                    .entry(path.as_ref().into())
-                    .or_default()
-                    .push((i, path));
+                exports.entry(path.as_ref().into()).or_default().push(i);
             }
         }
         for b in bindings {
@@ -279,24 +434,124 @@ impl Planning for [(&str, &File)] {
                     module: 0,
                     error: Error::conceptual(vec![], Problem::UnknownNamespace(b.stem.clone())),
                 })?;
-            for path in [&b.namespace, &b.digest] {
-                if !path.local() {
-                    return Err(Refusal {
-                        module: index,
-                        error: Error::conceptual(vec![], Problem::Name(path.as_ref().into())),
-                    });
-                }
+            if !b.namespace.local() {
+                return Err(Refusal {
+                    module: index,
+                    error: Error::conceptual(vec![], Problem::Name(b.namespace.as_ref().into())),
+                });
             }
             exports
                 .entry(b.namespace.as_ref().into())
                 .or_default()
-                .push((index, b.digest.clone()));
+                .push(index);
         }
 
-        let mut nodes = Vec::with_capacity(self.len());
-        for (index, &(_, file)) in self.iter().enumerate() {
-            let mut node = Node::default();
+        // Every type each digested file declares, implies or holds as a unit.
+        let mut nodes: Vec<Node> = Vec::new();
+        let mut index: BTreeMap<(usize, String), usize> = BTreeMap::new();
+        for (i, &(_, file)) in self.iter().enumerate() {
+            if !file.digested() {
+                continue;
+            }
+            let mut declared: Vec<(Name, Body)> = Vec::new();
+            for placed in file.declarations() {
+                declared.push((
+                    placed.declaration.identity().name.clone(),
+                    Body::Declared(placed.declaration),
+                ));
+            }
+            for unit in file.units() {
+                declared.push((unit.name, Body::Unit));
+            }
+            for implied in file.implied_enums() {
+                if !implied.variants.is_empty() {
+                    declared.push((implied.name, Body::Implied(implied.variants)));
+                }
+            }
+            for (name, body) in declared {
+                let printed = match &body {
+                    Body::Declared(declaration) => declaration.printed(),
+                    Body::Unit => {
+                        TypeDeclaration::Struct(Identity::unparametrized(&name), vec![]).printed()
+                    }
+                    Body::Implied(variants) => {
+                        TypeDeclaration::Enum(Identity::unparametrized(&name), variants.clone())
+                            .printed()
+                    }
+                };
+                let input = matches!(file, File::Signal(_))
+                    && matches!(body, Body::Implied(_))
+                    && name.0 == "Input";
+                index.insert((i, name.0.clone()), nodes.len());
+                nodes.push(Node {
+                    file: i,
+                    name,
+                    body,
+                    own: printed.digest(),
+                    children: vec![],
+                    input,
+                });
+            }
+        }
+
+        // What each type names, and the local names no file declares.
+        let mut omitted: Vec<Vec<OmittedImport>> = vec![Vec::new(); self.len()];
+        for (i, &(_, file)) in self.iter().enumerate() {
             for (source, name) in file.uses() {
+                let Some(name) = name else { continue };
+                if !source.local() {
+                    continue;
+                }
+                let provided = exports
+                    .get(source.as_ref())
+                    .into_iter()
+                    .flatten()
+                    .any(|j| self[*j].1.provides(name));
+                let missing = OmittedImport {
+                    namespace: source.spelling(),
+                    name: name.as_ref().into(),
+                };
+                if !provided && !omitted[i].contains(&missing) {
+                    omitted[i].push(missing);
+                }
+            }
+        }
+        for n in 0..nodes.len() {
+            let file = self[nodes[n].file].1;
+            let identity = match &nodes[n].body {
+                Body::Declared(declaration) => Some(declaration.identity()),
+                Body::Unit | Body::Implied(_) => None,
+            };
+            let scope = Scope {
+                file,
+                identity,
+                associated: &[],
+                siblings: None,
+            };
+            let mut named = Vec::new();
+            match &nodes[n].body {
+                Body::Declared(declaration) => declaration.named(&scope, &mut named),
+                Body::Unit => {}
+                Body::Implied(variants) => variants.named(&scope, &mut named),
+            }
+            let mut children = Vec::new();
+            for (source, name) in named {
+                let imported = match source {
+                    Some(source) => Some((source, name)),
+                    None => match scope.resolve(&name) {
+                        Resolution::Type(_) => {
+                            if let Some(&m) = index.get(&(nodes[n].file, name.0.clone())) {
+                                children.push(Child::Node(m, None));
+                            }
+                            None
+                        }
+                        Resolution::Imported(source, emitted) => Some((source, emitted)),
+                        _ => None,
+                    },
+                };
+                let Some((source, emitted)) = imported else {
+                    continue;
+                };
                 if source.rooted()
                     && source
                         .segments()
@@ -305,115 +560,183 @@ impl Planning for [(&str, &File)] {
                 {
                     continue;
                 }
-                let (target, path) = if source.local() {
-                    let Some(name) = name else { continue };
-                    let mut matches = exports
+                let module = source.module();
+                let ident = emitted.tokens();
+                if source.local() {
+                    let mut providers = exports
                         .get(source.as_ref())
                         .into_iter()
                         .flatten()
-                        .filter(|(i, _)| self[*i].1.provides(name));
-                    let Some((i, path)) = matches.next() else {
-                        let omitted = OmittedImport {
-                            namespace: source.spelling(),
-                            name: name.as_ref().into(),
-                        };
-                        if !node.omitted.contains(&omitted) {
-                            node.omitted.push(omitted);
-                        }
-                        continue;
-                    };
-                    if matches.any(|other| other.0 != *i || &other.1 != path) {
+                        .filter_map(|j| index.get(&(*j, emitted.0.clone())).copied());
+                    let Some(m) = providers.next() else { continue };
+                    if providers.any(|other| other != m) {
                         return Err(Refusal {
-                            module: index,
+                            module: nodes[n].file,
                             error: Error::conceptual(
                                 vec![],
                                 Problem::Collision(format!(
                                     "{}:{}",
                                     source.spelling(),
-                                    name.as_ref()
+                                    emitted.as_ref()
                                 )),
                             ),
                         });
                     }
-                    (Some(*i), path)
+                    children.push(Child::Node(m, Some(module)));
+                } else if let Some(&j) = source.sibling().and_then(|s| siblings.get(s)) {
+                    if let Some(&m) = index.get(&(j, emitted.0.clone())) {
+                        children.push(Child::Node(m, Some(module)));
+                    }
                 } else {
-                    (
-                        source.sibling().and_then(|s| siblings.get(s).copied()),
-                        source,
-                    )
-                };
-                if !node.outgoing.iter().any(|e| {
-                    (target.is_some() && e.target == target)
-                        || (e.target == target && &e.path == path)
-                }) {
-                    node.outgoing.push(Edge {
-                        target,
-                        path: path.clone(),
-                    });
+                    children.push(Child::External(quote! { #module::#ident }));
                 }
             }
-            nodes.push(node);
+            nodes[n].children = children;
         }
 
-        let (group, mut members) = nodes.components();
-        let mut composed = Vec::new();
-        for (component, files) in members.iter_mut().enumerate() {
-            files.sort_by_key(|i| self[*i].0);
-            let mut hash = fnv::FnvHasher::default();
-            let mut imports = Vec::new();
-            let mut targets = std::collections::BTreeSet::new();
-            for &i in files.iter() {
-                let (stem, file) = self[i];
-                if !matches!(file, File::Library(_) | File::Signal(_)) {
-                    continue;
-                }
-                let text = file.print();
-                if files.len() > 1 {
-                    hash.write(&(stem.len() as u64).to_le_bytes());
-                    hash.write(stem.as_bytes());
-                    hash.write(&(text.len() as u64).to_le_bytes());
-                }
-                hash.write(text.as_bytes());
-                for edge in &nodes[i].outgoing {
-                    if let Some(target) = edge.target {
-                        let g = group[target];
-                        if g == component || !targets.insert(g) {
-                            continue;
-                        }
-                    }
-                    if !imports.contains(&edge.path) {
-                        imports.push(edge.path.clone());
-                    }
-                }
+        let group = nodes.components();
+        let mut items: Vec<Vec<TokenStream>> = vec![Vec::new(); self.len()];
+        for (n, node) in nodes.iter().enumerate() {
+            let file = self[node.file].1;
+            let mut path = vec![n];
+            let mut digest = nodes.expression(n, &None, &mut path, &group);
+            if node.input
+                && let Some(&output) = index.get(&(node.file, "Output".to_owned()))
+            {
+                let output = nodes.reference(output, &None);
+                digest = quote! { ::signal::Handshake::composed(#digest, &[#output]) };
             }
-            composed.push((hash.finish() as i64, imports));
-        }
-        Ok(nodes
-            .into_iter()
-            .enumerate()
-            .map(|(i, node)| {
-                let (own, imports) = &composed[group[i]];
-                DigestPlan {
-                    own: *own,
-                    imports: imports.clone(),
-                    omitted: node.omitted,
+            let name = node.name.tokens();
+            let (parameters, arguments) = match &node.body {
+                Body::Declared(declaration) => {
+                    let identity = declaration.identity();
+                    let scope = Scope {
+                        file,
+                        identity: Some(identity),
+                        associated: &[],
+                        siblings: None,
+                    };
+                    (identity.parameters(&scope), identity.arguments(&scope))
                 }
-            })
+                Body::Unit | Body::Implied(_) => (TokenStream::new(), TokenStream::new()),
+            };
+            items[node.file].push(quote! {
+                #[rustfmt::skip]
+                impl #parameters ::signal::Contracted for #name #arguments {
+                    const CONTRACT_DIGEST: ::signal::ContractDigest = #digest;
+                }
+            });
+        }
+        Ok(items
+            .into_iter()
+            .zip(omitted)
+            .map(|(items, omitted)| DigestPlan { items, omitted })
             .collect())
     }
 }
 
-/// Two iterative depth-first walks (Kosaraju). Import depth never consumes
-/// the compiler's call stack; each local edge is visited in both directions.
-trait Components {
-    fn components(&self) -> (Vec<usize>, Vec<Vec<usize>>);
+/// The trait whose capability names an identity of no parameters.
+trait Unparametrized {
+    fn unparametrized(name: &Name) -> Self;
 }
 
-impl Components for [Node] {
-    fn components(&self) -> (Vec<usize>, Vec<Vec<usize>>) {
+impl Unparametrized for Identity {
+    fn unparametrized(name: &Name) -> Self {
+        Identity {
+            name: name.clone(),
+            constraints: vec![],
+        }
+    }
+}
+
+/// The trait whose capabilities write a type's digest as a constant
+/// expression: its own digest composed with each type it names. A type of its
+/// strongly connected group, or a Signal's `Input`, whose borne digest is the
+/// greeting, is entered in place; a type already entered on the way is named;
+/// every other type is reached by the digest it bears.
+trait Expressing {
+    fn expression(
+        &self,
+        n: usize,
+        module: &Option<TokenStream>,
+        path: &mut Vec<usize>,
+        group: &[usize],
+    ) -> TokenStream;
+    fn reference(&self, n: usize, module: &Option<TokenStream>) -> TokenStream;
+}
+
+impl Expressing for [Node<'_>] {
+    fn expression(
+        &self,
+        n: usize,
+        module: &Option<TokenStream>,
+        path: &mut Vec<usize>,
+        group: &[usize],
+    ) -> TokenStream {
+        let own = self[n].own;
+        let root = group[path[0]];
+        let mut children = Vec::with_capacity(self[n].children.len());
+        for child in &self[n].children {
+            children.push(match child {
+                Child::External(p) => quote! { <#p as ::signal::Contracted>::CONTRACT_DIGEST },
+                Child::Node(m, reached) => {
+                    let module = match reached {
+                        Some(reached) => &Some(reached.clone()),
+                        None => module,
+                    };
+                    if path.contains(m) {
+                        let named = self[*m].name.0.digest();
+                        quote! { ::signal::ContractDigest(#named) }
+                    } else if group[*m] == root || self[*m].input {
+                        path.push(*m);
+                        let entered = self.expression(*m, module, path, group);
+                        path.pop();
+                        entered
+                    } else {
+                        self.reference(*m, module)
+                    }
+                }
+            });
+        }
+        quote! {
+            ::signal::Handshake::composed(::signal::ContractDigest(#own), &[#(#children),*])
+        }
+    }
+
+    fn reference(&self, n: usize, module: &Option<TokenStream>) -> TokenStream {
+        let name = self[n].name.tokens();
+        match module {
+            Some(module) => {
+                quote! { <#module::#name as ::signal::Contracted>::CONTRACT_DIGEST }
+            }
+            None => quote! { <#name as ::signal::Contracted>::CONTRACT_DIGEST },
+        }
+    }
+}
+
+/// Two iterative depth-first walks (Kosaraju): the strongly connected group
+/// of each type. Depth never consumes the compiler's call stack.
+trait Components {
+    fn components(&self) -> Vec<usize>;
+}
+
+impl Components for [Node<'_>] {
+    fn components(&self) -> Vec<usize> {
+        let outgoing: Vec<Vec<usize>> = self
+            .iter()
+            .map(|node| {
+                node.children
+                    .iter()
+                    .filter_map(|c| match c {
+                        Child::Node(m, _) => Some(*m),
+                        Child::External(_) => None,
+                    })
+                    .collect()
+            })
+            .collect();
         let mut reverse = vec![Vec::new(); self.len()];
-        for (i, node) in self.iter().enumerate() {
-            for target in node.outgoing.iter().filter_map(|e| e.target) {
+        for (i, targets) in outgoing.iter().enumerate() {
+            for &target in targets {
                 reverse[target].push(i);
             }
         }
@@ -425,11 +748,9 @@ impl Components for [Node] {
             }
             let mut stack = vec![(start, 0)];
             while let Some((i, next)) = stack.last_mut() {
-                if let Some(edge) = self[*i].outgoing.get(*next) {
+                if let Some(&j) = outgoing[*i].get(*next) {
                     *next += 1;
-                    if let Some(j) = edge.target
-                        && !std::mem::replace(&mut visited[j], true)
-                    {
+                    if !std::mem::replace(&mut visited[j], true) {
                         stack.push((j, 0));
                     }
                 } else {
@@ -439,17 +760,14 @@ impl Components for [Node] {
             }
         }
         let mut group = vec![usize::MAX; self.len()];
-        let mut members = Vec::new();
+        let mut id = 0;
         for start in finish.into_iter().rev() {
             if group[start] != usize::MAX {
                 continue;
             }
-            let id = members.len();
-            let mut current = Vec::new();
             let mut stack = vec![start];
             group[start] = id;
             while let Some(i) = stack.pop() {
-                current.push(i);
                 for &j in &reverse[i] {
                     if group[j] == usize::MAX {
                         group[j] = id;
@@ -457,9 +775,9 @@ impl Components for [Node] {
                     }
                 }
             }
-            members.push(current);
+            id += 1;
         }
-        (group, members)
+        group
     }
 }
 
@@ -468,26 +786,7 @@ pub(crate) trait DigestItems {
 }
 
 impl DigestItems for DigestPlan {
-    fn items(&self, file: &File) -> Vec<TokenStream> {
-        if !matches!(file, File::Library(_) | File::Signal(_)) {
-            return vec![];
-        }
-        let own = self.own;
-        let imports = self.imports.iter().map(|s| s.digest_path());
-        let mut items = vec![quote! {
-            #[rustfmt::skip]
-            pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-                ::signal::ContractDigest(#own), &[#(#imports),*]
-            );
-        }];
-        if matches!(file, File::Signal(signal) if !signal.inputs.is_empty()) {
-            items.push(quote! {
-                #[rustfmt::skip]
-                impl ::signal::Contracted for Input {
-                    const CONTRACT_DIGEST: ::signal::ContractDigest = DIGEST;
-                }
-            });
-        }
-        items
+    fn items(&self, _file: &File) -> Vec<TokenStream> {
+        self.items.clone()
     }
 }

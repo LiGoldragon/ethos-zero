@@ -34,7 +34,7 @@ Library
              Verified.⟦ String ⟧ ]
   Generation.{ ⟦ String ⟧ String }
   GenerationCrate.{ Generation ⟦ DigestBinding ⟧ }
-  DigestBinding.{ String String String }
+  DigestBinding.{ String String }
   OmittedImport.{ String String String }
   Generated_Data.{ ⟦ String ⟧ ⟦ OmittedImport ⟧ }
   InputLimits.{ RequestNodes ReaderNodes MaximumDepth }

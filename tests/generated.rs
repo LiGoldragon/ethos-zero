@@ -19,21 +19,17 @@ extern crate self as signal;
 
 pub use signal_wire::{ContractDigest, Contracted, Handshake};
 
-/// The hand-written names that `:super:` and `:crate:` fixture imports see.
-/// This is an owned test namespace, so its digest includes those declarations
-/// and both the Flow and Signal names it re-exports; it is not Signal's digest.
-pub const DIGEST: ContractDigest = Handshake::composed(
-    Handshake::of_source(include_str!("support/types.rs")).contract_digest,
-    &[flow_library::DIGEST, signal_wire::DIGEST],
-);
-
 #[test]
 fn an_external_import_keeps_its_digest_requirement() {
-    // `protos` is deliberately not given a test DIGEST.  Once regenerated,
-    // this old fixture must name `protos::DIGEST`; there is no fallback to the
-    // crate's own digest or to an invented test namespace.
-    assert!(include_str!("generated/scalar-newtypes.rs").contains("protos::DIGEST"));
-    assert!(include_str!("generated/processable-traits.rs").contains("serde::DIGEST"));
+    // `protos` does not bear the per-type digest, so this fixture is not
+    // compiled: the type it carries is reached by the digest its own crate
+    // bears, with no fallback to an invented test digest. A trait bound
+    // names no type, so it bears no digest.
+    assert!(
+        include_str!("generated/scalar-newtypes.rs")
+            .contains("<::protos::Error as ::signal::Contracted>::CONTRACT_DIGEST")
+    );
+    assert!(!include_str!("generated/processable-traits.rs").contains("serde::Serialize as"));
 }
 
 impl Summarizable for sink_associations::Sink {

@@ -27,3 +27,17 @@ pub struct Entry {
     pub string: alloc::string::String,
     pub integer: i64,
 }
+#[rustfmt::skip]
+impl ::signal::Contracted for Record {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(857513227398498221i64),
+        &[<Entry as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Entry {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2803250103690492949i64),
+        &[],
+    );
+}

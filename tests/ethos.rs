@@ -442,17 +442,14 @@ fn an_input_whose_capability_name_is_taken_is_refused() {
 }
 
 #[test]
-fn the_digest_name_is_reserved_only_in_roots_that_emit_it() {
-    for (source, path) in [
-        ("Library [] [ DIGEST.String ] [] []", vec![1, 1, 0, 0]),
-        ("Signal [] [] [] [ DIGEST.String ]", vec![1, 3, 0, 0]),
+fn no_file_digest_is_left_so_its_name_is_free() {
+    for source in [
+        "Library [] [ DIGEST.String ]",
+        "Signal [] [] [] [ DIGEST.String ]",
+        "Matrix [] [ DIGEST.String ]",
     ] {
-        assert_eq!(
-            source.refusal(),
-            (path, Problem::Collision("DIGEST".into()))
-        );
+        assert!(generates(source).contains("pub struct DIGEST("), "{source}");
     }
-    assert!(generates("Matrix [] [] [] [] [ DIGEST.String ]").contains("pub struct DIGEST("));
 }
 
 #[test]
@@ -2036,10 +2033,23 @@ fn inline_vector_elements_print_round_trip_and_generate_the_split_types() {
     // own digest literals must be checked separately rather than compared.
     let projection = |source: &str| {
         let text = generates(source);
-        let own = signal_wire::Handshake::of_source(&read(source).print()).contract_digest;
-        let literal = format!("::signal::ContractDigest({}i64)", own.0);
-        assert_eq!(text.matches(&literal).count(), 1);
-        text.replace(&literal, "<own digest>")
+        let mut stripped = String::new();
+        let mut rest = text.as_str();
+        while let Some(at) = rest.find("::signal::ContractDigest(") {
+            let (before, after) = rest.split_at(at + "::signal::ContractDigest(".len());
+            stripped.push_str(before);
+            let end = after.find("i64)").expect("a digest literal");
+            stripped.push_str("<own digest>");
+            rest = &after[end..];
+        }
+        stripped.push_str(rest);
+        // Each type bears its digest in the order its declaration is met.
+        let mut items: Vec<String> = stripped
+            .split("#[rustfmt::skip]")
+            .map(String::from)
+            .collect();
+        items.sort();
+        items
     };
     assert_eq!(projection(source), projection(split));
     assert_eq!(
@@ -2144,7 +2154,13 @@ fn a_parenthesis_declares_an_open_enum_that_prints_back_as_written() {
     assert_eq!(rust.matches("datom_codec::OpenEnum)]").count(), 2, "{rust}");
     // What every open enum shares is Datom Codec's, never written per file.
     assert!(!rust.contains("trait"), "{rust}");
-    assert!(!rust.contains("impl"), "{rust}");
+    // The only impls are the digest each type bears.
+    assert!(
+        rust.split("impl ")
+            .skip(1)
+            .all(|part| part.starts_with("::signal::Contracted for")),
+        "{rust}"
+    );
     assert!(!rust.contains("_Added"), "{rust}");
 }
 

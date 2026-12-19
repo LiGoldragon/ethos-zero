@@ -35,7 +35,16 @@ impl datom_codec::Keying for Name {
     }
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-7656019884476449321i64),
-    &[],
-);
+impl ::signal::Contracted for Shared {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2199342676157548802i64),
+        &[<Name as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Name {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7849777778086678846i64),
+        &[],
+    );
+}

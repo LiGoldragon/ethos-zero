@@ -25,8 +25,3 @@ pub trait Mixed {
     where
         Self: Sized;
 }
-#[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(6577514631890785786i64),
-    &[],
-);

@@ -80,7 +80,44 @@ impl datom_codec::Keying for SpiritGuardianProviderName {
 )]
 pub struct SpiritGuardianMaximumOutputTokens(pub i64);
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-6543190421153310548i64),
-    &[],
-);
+impl ::signal::Contracted for Short {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6162548581998052123i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for OptionalSpiritGuardianProviderName {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(1817185262429707799i64),
+        &[<SpiritGuardianProviderName as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for OptionalSpiritGuardianMaximumOutputTokens {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3180200295653375481i64),
+        &[<SpiritGuardianMaximumOutputTokens as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Nested {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(1862961377756894319i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for SpiritGuardianProviderName {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(4223749674586696121i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for SpiritGuardianMaximumOutputTokens {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7401491309819144577i64),
+        &[],
+    );
+}

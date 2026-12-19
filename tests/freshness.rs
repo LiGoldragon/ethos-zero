@@ -34,17 +34,10 @@ impl Fresh for str {
 #[test]
 fn compiler_sources_generate_digest_items() {
     let dependencies: [(&str, &[&str]); 2] = [
-        (
-            "error.ethos",
-            &["::signal::ContractDigest", "::protos::DIGEST"],
-        ),
+        ("error.ethos", &["<::protos::"]),
         (
             "ethos-zero.ethos",
-            &[
-                "::signal::ContractDigest",
-                "::datom_codec::DIGEST",
-                "::ethos_zero::DIGEST",
-            ],
+            &["<::datom_codec::Erroras::signal::Contracted>::CONTRACT_DIGEST"],
         ),
     ];
     for (source_name, dependencies) in dependencies {
@@ -53,18 +46,22 @@ fn compiler_sources_generate_digest_items() {
         let file = Potential::<File>::from(source)
             .actualize()
             .unwrap_or_else(|_| panic!("{source_name} does not read"));
-        let rust = file
+        let rust: String = file
             .generate()
             .unwrap_or_else(|_| panic!("{source_name} generates"))
-            .rust;
+            .rust
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
         assert!(
-            rust.contains("pub const DIGEST: ::signal::ContractDigest"),
-            "{source_name} output has no contract DIGEST"
+            rust.contains("impl::signal::Contractedfor"),
+            "{source_name} output bears no digest"
         );
+        assert!(!rust.contains("pubconstDIGEST"), "{source_name}");
         for dependency in dependencies {
             assert!(
                 rust.contains(dependency),
-                "{source_name} output has no dependency digest {dependency}"
+                "{source_name} output has no digest of {dependency}"
             );
         }
     }

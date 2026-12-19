@@ -148,11 +148,69 @@ impl Answerable for Input {
     }
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-4349492312784564807i64),
-    &[],
-);
+impl ::signal::Contracted for Topic {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3900082740909514132i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Remembering {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-1274340216544856942i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Brief {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6667769237702644681i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Aspect {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(1462112894255828836i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Layer {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-8660015961484119455i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Address {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-7239831584326694870i64),
+        &[
+            <Aspect as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Topic as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Layer as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = DIGEST;
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::Handshake::composed(
+            ::signal::ContractDigest(3761408884906068606i64),
+            &[
+                <Address as ::signal::Contracted>::CONTRACT_DIGEST,
+                <Remembering as ::signal::Contracted>::CONTRACT_DIGEST,
+                <Brief as ::signal::Contracted>::CONTRACT_DIGEST,
+            ],
+        ),
+        &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Output {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-4453823346187425031i64),
+        &[],
+    );
 }

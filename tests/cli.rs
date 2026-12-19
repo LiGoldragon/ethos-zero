@@ -175,7 +175,7 @@ fn generate_crate_rejects_a_malformed_digest_inventory() {
     let directory = "generate-crate".scratch();
     let source = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/record-types.ethos");
     let argument = format!(
-        "GenerateCrate.{{ {{ [ {} ] {} }} [ {{ record-types nope «:crate» }} ] }}",
+        "GenerateCrate.{{ {{ [ {} ] {} }} [ {{ record-types nope }} ] }}",
         opaque(source),
         opaque(&directory)
     );
@@ -191,13 +191,17 @@ fn both_generation_operations_return_the_source_and_the_omitted_names() {
     let root = format!("{directory}/root.ethos");
     let user = format!("{directory}/consumer.ethos");
     std::fs::write(&root, "Library [] [ Native.String ] [] []").unwrap();
-    std::fs::write(&user, "Library [ :crate:[ Native Manual ] ] [] [] []").unwrap();
+    std::fs::write(
+        &user,
+        "Library [ :crate:[ Native Manual ] ] [ Use.{ Native } ]",
+    )
+    .unwrap();
     let ordinary = generate_all(&[&root, &user], &directory);
     let (success, out) = [ordinary.as_str()].invoke();
     assert!(success, "{out}");
     assert!(out.contains("Manual") && out.contains("Native"), "{out}");
     let request = format!(
-        "GenerateCrate.{{ {{ [ «{root}» «{user}» ] «{directory}» }} [ {{ root «:crate» «:crate» }} ] }}"
+        "GenerateCrate.{{ {{ [ «{root}» «{user}» ] «{directory}» }} [ {{ root «:crate» }} ] }}"
     );
     let (success, out) = [request.as_str()].invoke();
     assert!(success, "{out}");
@@ -207,7 +211,10 @@ fn both_generation_operations_return_the_source_and_the_omitted_names() {
     );
     assert!(!out.contains("Native"), "{out}");
     let rust = std::fs::read_to_string(format!("{directory}/consumer.rs")).unwrap();
-    assert!(rust.contains("crate::DIGEST"), "{rust}");
+    assert!(
+        rust.contains("<crate::Native as ::signal::Contracted>::CONTRACT_DIGEST"),
+        "{rust}"
+    );
 }
 
 #[test]

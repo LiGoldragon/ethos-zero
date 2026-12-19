@@ -216,13 +216,9 @@ impl Serving for contract::GenerationCrate {
             let Ok(namespace) = Source::try_from(binding.second_string.as_str()) else {
                 return Response::InvalidBinding(binding.second_string.clone());
             };
-            let Ok(digest) = Source::try_from(binding.third_string.as_str()) else {
-                return Response::InvalidBinding(binding.third_string.clone());
-            };
             if !self.generation.string_vector.iter().any(|p| {
                 FilePath::new(p).file_stem().and_then(|s| s.to_str()) == Some(&binding.first_string)
             }) || !namespace.local()
-                || !digest.local()
                 || binding.first_string.is_empty()
             {
                 return Response::InvalidBinding(binding.first_string.clone());
@@ -230,7 +226,6 @@ impl Serving for contract::GenerationCrate {
             bindings.push(CoreDigestBinding {
                 stem: binding.first_string.clone(),
                 namespace,
-                digest,
             });
         }
         self.generation.serve_with(&bindings)

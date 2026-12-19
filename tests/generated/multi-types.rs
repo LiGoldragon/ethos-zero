@@ -45,7 +45,30 @@ pub enum SinkError {
 )]
 pub struct LockId(pub i64);
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-7105101827373899378i64),
-    &[],
-);
+impl ::signal::Contracted for Record {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7779625537661063370i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Report {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3364935166675224848i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for SinkError {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2709874496304959898i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockId {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3278004957288398840i64),
+        &[],
+    );
+}

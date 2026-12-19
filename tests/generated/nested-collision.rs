@@ -76,7 +76,16 @@ pub enum Rejection {
     PathOverlap(PathOverlap_Data),
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-1316579428228009922i64),
-    &[],
-);
+impl ::signal::Contracted for Outer {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2912779300142093741i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Rejection {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2163207512632076905i64),
+        &[],
+    );
+}

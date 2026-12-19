@@ -2,6 +2,31 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 45.0.0: each type carries its digest
+
+The file-level `pub const DIGEST` is gone. Every type a Library, Signal,
+Matrix or Emission generates implements `::signal::Contracted` with its own
+`CONTRACT_DIGEST`, so a crate generating a Matrix or an Emission now depends
+on `signal` as a Library's or Signal's did.
+
+- Replace a use of `<module>::DIGEST` with the digest of the type meant:
+  `<Type as signal::Contracted>::CONTRACT_DIGEST`. A hand-written
+  `Handshake::composed(.., &[module::DIGEST, ..])` that named a namespace
+  composes the types it reaches instead.
+- A Signal's greeting is now the digest of its `Input` and of its `Output`,
+  borne by `Input`; `Input::greeting()`, `receipt()` and
+  `contract_digest()` keep their shape. Remove a hand-written
+  `impl Contracted for Input`: the generated one would collide with it.
+- Every greeting moves; both ends of a connection repin together. A type a
+  Signal's `Input` and `Output` do not reach no longer moves its greeting.
+- A type of another crate is reached by its own `Contracted` impl, so a
+  crate whose generated types carry a type of another Ethos crate repins
+  after that crate. A carried type no Ethos release generated, such as
+  `protos::Error` at Protos 0.37, has no impl, and the module does not
+  compile until it has one or the import names an Ethos-declared type.
+- `GenerateCrate` takes bindings of two: `{ stem namespace }`. Drop the
+  third, the namespace of the file's own digest.
+
 ## 44.0.0: an emission and an outcome is a type of its own name
 
 Each emission and outcome now generates a type of its own name, which bears

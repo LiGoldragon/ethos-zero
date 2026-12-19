@@ -278,11 +278,127 @@ impl Answerable for Input {
     }
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-2733555737157220916i64),
-    &[],
-);
+impl ::signal::Contracted for Tree {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(3248044842098114963i64),
+        &[
+            ::signal::ContractDigest(-8812495556760885387i64),
+            ::signal::ContractDigest(-8812495556760885387i64),
+            ::signal::ContractDigest(-8812495556760885387i64),
+            ::signal::ContractDigest(-8812495556760885387i64),
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Chain {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-7077436659237773636i64),
+        &[::signal::ContractDigest(7422908400804004534i64)],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Twin {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(1154179792604461262i64),
+        &[
+            ::signal::Handshake::composed(
+                ::signal::ContractDigest(775247196882339909i64),
+                &[::signal::ContractDigest(-6949586408505203821i64)],
+            ),
+            ::signal::Handshake::composed(
+                ::signal::ContractDigest(775247196882339909i64),
+                &[::signal::ContractDigest(-6949586408505203821i64)],
+            ),
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Twig {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(775247196882339909i64),
+        &[
+            ::signal::Handshake::composed(
+                ::signal::ContractDigest(1154179792604461262i64),
+                &[
+                    ::signal::ContractDigest(-6949578711923806344i64),
+                    ::signal::ContractDigest(-6949578711923806344i64),
+                ],
+            ),
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Knot {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-534373222749092101i64),
+        &[
+            ::signal::Handshake::composed(
+                ::signal::ContractDigest(-2279360803174960630i64),
+                &[::signal::ContractDigest(8614753722988906519i64)],
+            ),
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Loop {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2279360803174960630i64),
+        &[
+            ::signal::Handshake::composed(
+                ::signal::ContractDigest(-534373222749092101i64),
+                &[::signal::ContractDigest(5692239542619575243i64)],
+            ),
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Forest {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2503126950615955012i64),
+        &[<Tree as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Wrapped {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(5720286358235283257i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Nested {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-8352276754782834190i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Deep {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(4620685517740322872i64),
+        &[],
+    );
+}
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = DIGEST;
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::Handshake::composed(
+            ::signal::ContractDigest(-5531959138850471276i64),
+            &[
+                <Tree as ::signal::Contracted>::CONTRACT_DIGEST,
+                <Twin as ::signal::Contracted>::CONTRACT_DIGEST,
+            ],
+        ),
+        &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Output {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3668706046211067160i64),
+        &[
+            <Forest as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Twig as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
 }

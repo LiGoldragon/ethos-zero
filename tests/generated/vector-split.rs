@@ -94,7 +94,61 @@ pub struct Tags(pub alloc::vec::Vec<Tag>);
 )]
 pub struct Nodes(pub alloc::vec::Vec<Node>);
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-2259437383177654191i64),
-    &[],
-);
+impl ::signal::Contracted for Topic {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3900082740909514132i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Topics {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6371099456834962798i64),
+        &[<Topic as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Label {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-5692664686847321835i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Tag {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6711891202642467570i64),
+        &[<Label as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Node {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-7501267993424277581i64),
+        &[<Topic as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Collection {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-4922966980926449907i64),
+        &[
+            <Tag as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Node as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Tags {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2729814295545792810i64),
+        &[<Tag as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Nodes {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(8580246033963480826i64),
+        &[<Node as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}

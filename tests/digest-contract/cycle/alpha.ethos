@@ -1,4 +1,4 @@
 Library
-[ :crate:cycle:Beta :signal:ContractDigest ]
-[ Alpha.{ :signal:ContractDigest }
+[ beta:[ Beta ] ]
+[ Alpha.{ Option<Beta> }
   Marker.Integer ]

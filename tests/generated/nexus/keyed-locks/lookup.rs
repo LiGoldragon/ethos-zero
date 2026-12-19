@@ -30,7 +30,9 @@ pub trait Lookup {
     fn list(&self) -> alloc::collections::BTreeMap<Tag, i64>;
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-8704844657219015615i64),
-    &[super::keys::DIGEST],
-);
+impl ::signal::Contracted for Tag {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(6058090136953062964i64),
+        &[<super::keys::LockName as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}

@@ -118,7 +118,70 @@ pub struct Branches {
     pub host_branches_map: alloc::collections::BTreeMap<Host, Branches>,
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-8301377453392229870i64),
-    &[],
-);
+impl ::signal::Contracted for Locks {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-5975284641915622340i64),
+        &[
+            <LockName as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockId as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockName {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-5656000849671710911i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for LockId {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3278004957288398840i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Host {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2152611550689442679i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Site {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-984953219434078937i64),
+        &[<Host as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Port {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(8534892702298769243i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Services {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(1518254589600251530i64),
+        &[
+            <Site as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Port as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Locks as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Host as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Port as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Branches {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2916889293343976807i64),
+        &[
+            <Host as ::signal::Contracted>::CONTRACT_DIGEST,
+            ::signal::ContractDigest(-5940384387209972855i64),
+        ],
+    );
+}

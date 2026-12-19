@@ -33,7 +33,16 @@ impl datom_codec::Keying for Handle {
 )]
 pub struct Held(pub alloc::collections::BTreeMap<Handle, i64>);
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(1252180066444678630i64),
-    &[super::keys::DIGEST],
-);
+impl ::signal::Contracted for Handle {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(6449154957440055352i64),
+        &[<super::keys::LockName as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Held {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6458591527912033052i64),
+        &[<Handle as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}

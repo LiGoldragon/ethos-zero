@@ -29,17 +29,8 @@ macro_rules! cycle_peer {
 cycle_peer!(baseline_cycle);
 cycle_peer!(revision_cycle);
 
-// Both generated peers name the declarations by the authored `:crate:cycle`
-// namespace. One representative surface is enough to prove their Rust compiles;
-// their DIGEST exports remain separate at the explicit paths above.
-pub mod cycle {
-    pub use crate::baseline_cycle::alpha::Alpha;
-    pub use crate::baseline_cycle::beta::Beta;
-}
-
-// There is deliberately no DIGEST here. The generated Beta still uses the
-// hand-written type, while its absent Ethos declaration makes the edge an
-// omission report rather than a const reference to this module.
+// A hand-written type no Ethos file declares: the generated Beta carries it,
+// and its name alone stands in Beta's digest, reported as an omission.
 pub mod handwritten {
     #[derive(
         rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash,
@@ -61,105 +52,127 @@ mod tests {
         hash as i64
     }
 
-    fn cycle_own(alpha: &str, beta: &str) -> ContractDigest {
-        // The SCC's fixed order is its stems' lexical order. Length prefixes
-        // keep two adjacent sources and stems from admitting another split.
-        let mut bytes = Vec::new();
-        for (stem, source) in [("alpha", alpha), ("beta", beta)] {
-            bytes.extend_from_slice(&(stem.len() as u64).to_le_bytes());
-            bytes.extend_from_slice(stem.as_bytes());
-            bytes.extend_from_slice(&(source.len() as u64).to_le_bytes());
-            bytes.extend_from_slice(source.as_bytes());
-        }
-        ContractDigest(fnv(bytes))
+    /// A declaration's own digest: its canonical print as the only type of
+    /// a Library.
+    fn own(declaration: &str) -> ContractDigest {
+        ContractDigest(fnv(format!("Library\n[]\n[ {declaration} ]\n").into_bytes()))
+    }
+
+    /// A type already entered, named and not entered again.
+    fn named(name: &str) -> ContractDigest {
+        ContractDigest(fnv(name.bytes()))
+    }
+
+    fn leaf(total: &str) -> ContractDigest {
+        Handshake::composed(own(&format!("Total.{total}")), &[])
     }
 
     #[test]
-    fn digests_compose_the_canonical_print_and_each_import_once_in_source_order() {
-        // These fixtures are in File::print() form, including its final LF.
-        // The oracle hashes the source, not the literal in the generated Rust.
-        let own = |source| Handshake::of_source(source).contract_digest;
-        let leaf = Handshake::composed(own(include_str!("baseline/signal.ethos")), &[]);
-        assert_eq!(baseline::signal::DIGEST, leaf);
-
-        // The Library has no import section entries: its only dependency
-        // is the inline qualified field signal:Total.
-        let library = Handshake::composed(own(include_str!("baseline/library.ethos")), &[leaf]);
-        assert_eq!(baseline::library::DIGEST, library);
-
-        // Explicit library:Reading precedes the inline external Signal name;
-        // the repeated sibling reference and rooted std/core imports add none.
-        let outer = Handshake::composed(
-            own(include_str!("baseline/outer.ethos")),
-            &[library, ::signal::DIGEST],
-        );
-        assert_eq!(baseline::outer::DIGEST, outer);
-        assert_eq!(baseline::outer::Input::greeting().contract_digest, outer);
+    fn each_type_composes_its_print_with_each_type_it_names_and_the_greeting_is_input_and_output()
+    {
+        let total = leaf("Integer");
+        assert_eq!(baseline::signal::Total::CONTRACT_DIGEST, total);
+        let reading = Handshake::composed(own("Reading.{ signal:Total }"), &[total]);
+        assert_eq!(baseline::library::Reading::CONTRACT_DIGEST, reading);
+        let input = Handshake::composed(own("Input.[ Inspect.{ library:Reading } ]"), &[reading]);
+        let output = Handshake::composed(own("Output.[ Inspected.Integer ]"), &[]);
+        assert_eq!(baseline::outer::Output::CONTRACT_DIGEST, output);
+        let greeting = Handshake::composed(input, &[output]);
+        assert_eq!(baseline::outer::Input::CONTRACT_DIGEST, greeting);
+        assert_eq!(baseline::outer::Input::greeting().contract_digest, greeting);
     }
 
     #[test]
     fn changing_only_the_leaf_type_changes_the_whole_chain_and_refuses_the_old_peer() {
-        assert_ne!(baseline::signal::DIGEST, revision::signal::DIGEST);
-        assert_ne!(baseline::library::DIGEST, revision::library::DIGEST);
-        assert_ne!(baseline::outer::DIGEST, revision::outer::DIGEST);
+        assert_eq!(revision::signal::Total::CONTRACT_DIGEST, leaf("String"));
+        assert_ne!(
+            baseline::library::Reading::CONTRACT_DIGEST,
+            revision::library::Reading::CONTRACT_DIGEST
+        );
+        assert_eq!(
+            baseline::outer::Output::CONTRACT_DIGEST,
+            revision::outer::Output::CONTRACT_DIGEST
+        );
 
         let before = baseline::outer::Input::greeting();
         let after = revision::outer::Input::greeting();
-        assert_eq!(after.contract_digest, revision::outer::DIGEST);
         assert_ne!(before.contract_digest, after.contract_digest);
         assert_eq!(
             revision::outer::Input::receipt(&before),
-            HandshakeReceipt::ContractMismatch(revision::outer::DIGEST)
+            HandshakeReceipt::ContractMismatch(revision::outer::Input::CONTRACT_DIGEST)
         );
         assert_eq!(
             baseline::outer::Input::receipt(&after),
-            HandshakeReceipt::ContractMismatch(baseline::outer::DIGEST)
+            HandshakeReceipt::ContractMismatch(baseline::outer::Input::CONTRACT_DIGEST)
         );
     }
 
     #[test]
     fn identical_or_merely_reformatted_peers_greet() {
-        assert_eq!(baseline::signal::DIGEST, rewrite::signal::DIGEST);
-        assert_eq!(baseline::library::DIGEST, rewrite::library::DIGEST);
-        assert_eq!(baseline::outer::DIGEST, rewrite::outer::DIGEST);
-
+        assert_eq!(
+            baseline::signal::Total::CONTRACT_DIGEST,
+            rewrite::signal::Total::CONTRACT_DIGEST
+        );
+        assert_eq!(
+            baseline::library::Reading::CONTRACT_DIGEST,
+            rewrite::library::Reading::CONTRACT_DIGEST
+        );
         let greeting = baseline::outer::Input::greeting();
-        let greeted = HandshakeReceipt::Greeted(baseline::outer::DIGEST);
+        let greeted = HandshakeReceipt::Greeted(baseline::outer::Input::CONTRACT_DIGEST);
         assert_eq!(baseline::outer::Input::receipt(&greeting), greeted);
         assert_eq!(rewrite::outer::Input::receipt(&greeting), greeted);
     }
 
     #[test]
-    fn a_cycle_has_one_digest_in_fixed_order_and_carries_its_outgoing_dependency() {
-        let own = cycle_own(
-            include_str!("baseline_cycle/alpha.ethos"),
-            include_str!("baseline_cycle/beta.ethos"),
+    fn two_types_that_name_each_other_each_enter_the_other_once() {
+        let alpha = own("Alpha.{ Option<Beta> }");
+        let beta = own("Beta.{\n    ⟦Alpha⟧\n    Missing }");
+        assert_eq!(
+            baseline_cycle::alpha::Alpha::CONTRACT_DIGEST,
+            Handshake::composed(alpha, &[Handshake::composed(beta, &[named("Alpha")])])
         );
-        let expected = Handshake::composed(own, &[::signal::DIGEST]);
-        assert_eq!(baseline_cycle::alpha::DIGEST, expected);
-        assert_eq!(baseline_cycle::beta::DIGEST, expected);
-        assert_ne!(expected, Handshake::composed(own, &[]));
+        assert_eq!(
+            baseline_cycle::beta::Beta::CONTRACT_DIGEST,
+            Handshake::composed(beta, &[Handshake::composed(alpha, &[named("Beta")])])
+        );
+        assert_eq!(
+            baseline_cycle::downstream::Downstream::CONTRACT_DIGEST,
+            Handshake::composed(
+                own("Downstream.⟦Alpha⟧"),
+                &[baseline_cycle::alpha::Alpha::CONTRACT_DIGEST]
+            )
+        );
+        assert_eq!(
+            baseline_cycle::alpha::Marker::CONTRACT_DIGEST,
+            Handshake::composed(own("Marker.Integer"), &[])
+        );
     }
 
     #[test]
-    fn changing_one_cycle_member_changes_the_cycle_and_its_downstream_digest() {
-        assert_eq!(baseline_cycle::alpha::DIGEST, baseline_cycle::beta::DIGEST);
-        assert_eq!(revision_cycle::alpha::DIGEST, revision_cycle::beta::DIGEST);
-        assert_ne!(baseline_cycle::alpha::DIGEST, revision_cycle::alpha::DIGEST);
+    fn changing_one_of_the_pair_changes_both_and_what_names_them_and_nothing_else() {
         assert_ne!(
-            baseline_cycle::downstream::DIGEST,
-            revision_cycle::downstream::DIGEST
+            baseline_cycle::beta::Beta::CONTRACT_DIGEST,
+            revision_cycle::beta::Beta::CONTRACT_DIGEST
         );
-
-        let baseline_downstream = Handshake::composed(
-            Handshake::of_source(include_str!("baseline_cycle/downstream.ethos")).contract_digest,
-            &[baseline_cycle::alpha::DIGEST],
+        assert_ne!(
+            baseline_cycle::alpha::Alpha::CONTRACT_DIGEST,
+            revision_cycle::alpha::Alpha::CONTRACT_DIGEST
         );
-        let revision_downstream = Handshake::composed(
-            Handshake::of_source(include_str!("revision_cycle/downstream.ethos")).contract_digest,
-            &[revision_cycle::alpha::DIGEST],
+        assert_ne!(
+            baseline_cycle::downstream::Downstream::CONTRACT_DIGEST,
+            revision_cycle::downstream::Downstream::CONTRACT_DIGEST
         );
-        assert_eq!(baseline_cycle::downstream::DIGEST, baseline_downstream);
-        assert_eq!(revision_cycle::downstream::DIGEST, revision_downstream);
+        assert_eq!(
+            baseline_cycle::alpha::Marker::CONTRACT_DIGEST,
+            revision_cycle::alpha::Marker::CONTRACT_DIGEST
+        );
+        let beta = own("Beta.{\n    ⟦Alpha⟧\n    Missing\n    Integer }");
+        assert_eq!(
+            revision_cycle::beta::Beta::CONTRACT_DIGEST,
+            Handshake::composed(
+                beta,
+                &[Handshake::composed(own("Alpha.{ Option<Beta> }"), &[named("Beta")])]
+            )
+        );
     }
 }

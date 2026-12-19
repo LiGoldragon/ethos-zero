@@ -121,3 +121,79 @@ impl Emitted for Consume {
 impl Emitted for Ping {
     type Outcome = Pong;
 }
+#[rustfmt::skip]
+impl ::signal::Contracted for Consume {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-307314035762959239i64),
+        &[
+            <Reset as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Idempotency as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Idempotency {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2497504669503052662i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Probed {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(155044501218568284i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Consumed {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(5264947507289664955i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Reset {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6030023493166390895i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Probe {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(9141617296959151194i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Ping {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7824359653667346386i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Pong {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2906622264989461496i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Emission {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(4449678020551871273i64),
+        &[<Consume as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Outcome {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-748967403402615082i64),
+        &[
+            <Probed as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Consumed as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}

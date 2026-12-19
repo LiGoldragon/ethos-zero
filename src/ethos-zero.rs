@@ -96,7 +96,6 @@ pub struct GenerationCrate {
 pub struct DigestBinding {
     pub first_string: alloc::string::String,
     pub second_string: alloc::string::String,
-    pub third_string: alloc::string::String,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

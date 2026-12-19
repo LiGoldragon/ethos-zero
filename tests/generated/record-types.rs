@@ -18,7 +18,9 @@ pub struct Record {
     pub integer: i64,
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(7779625537661063370i64),
-    &[],
-);
+impl ::signal::Contracted for Record {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7779625537661063370i64),
+        &[],
+    );
+}

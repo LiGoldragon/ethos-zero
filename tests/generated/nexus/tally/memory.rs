@@ -41,3 +41,34 @@ pub enum Addition {
     Added(super::signal::Total),
     Overflowed,
 }
+#[rustfmt::skip]
+impl ::signal::Contracted for Tally {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2390361969661041013i64),
+        &[
+            <super::signal::Total as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Count as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Count {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3811572419948971159i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Add {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2023273010258641379i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Addition {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-8611439160973888039i64),
+        &[<super::signal::Total as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}

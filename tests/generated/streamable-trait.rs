@@ -13,8 +13,3 @@ pub trait Streamable: super::Fillable {
     const CAPACITY: i64;
     fn next(&mut self) -> core::option::Option<Self::Item>;
 }
-#[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-1810048316716614368i64),
-    &[super::DIGEST],
-);

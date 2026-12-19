@@ -102,7 +102,30 @@ pub enum R {
     U,
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-4841328415631086486i64),
-    &[],
-);
+impl ::signal::Contracted for P {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-3332140087439289727i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Q {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-740321692246513507i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for X_Data {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7518364539562674800i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for R {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2372299801458556348i64),
+        &[],
+    );
+}

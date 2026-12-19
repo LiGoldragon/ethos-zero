@@ -29,3 +29,22 @@ pub struct Flow {
     pub state: State,
     pub event_vector: alloc::vec::Vec<flow::Event>,
 }
+#[rustfmt::skip]
+impl ::signal::Contracted for Flow {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(3305095668120020460i64),
+        &[
+            <::flow::FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <::flow::Voice as ::signal::Contracted>::CONTRACT_DIGEST,
+            <State as ::signal::Contracted>::CONTRACT_DIGEST,
+            <::flow::Event as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for State {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6663031663728511870i64),
+        &[],
+    );
+}

@@ -92,3 +92,68 @@ impl Emitted for Follow {
 impl Emitted for Install {
     type Outcome = Installation;
 }
+#[rustfmt::skip]
+impl ::signal::Contracted for Follow {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-7658452780196723495i64),
+        &[
+            <::harness::FilePath as ::signal::Contracted>::CONTRACT_DIGEST,
+            <super::library::ReadFrom as ::signal::Contracted>::CONTRACT_DIGEST,
+            <super::library::RowCount as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Install {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-1545812513795885289i64),
+        &[
+            <super::meta::HookClient as ::signal::Contracted>::CONTRACT_DIGEST,
+            <super::meta::Hooks as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Following {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(5675619272602119837i64),
+        &[
+            <Row as ::signal::Contracted>::CONTRACT_DIGEST,
+            <super::library::Offset as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Installation {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-721029697671053756i64),
+        &[<::harness::FilePath as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Row {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7383562212194089273i64),
+        &[<::harness::Tokens as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Emission {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(4950081435252127431i64),
+        &[
+            <Follow as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Install as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Outcome {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(3718328868561672011i64),
+        &[
+            <Following as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Installation as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}

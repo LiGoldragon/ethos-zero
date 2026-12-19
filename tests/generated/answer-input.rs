@@ -107,11 +107,43 @@ impl Answerable for Input {
     }
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-1975111351413560621i64),
-    &[],
-);
+impl ::signal::Contracted for Question {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-5131532123857442047i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Reply {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(46470595156994103i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Nexus {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(3917006966279412712i64),
+        &[],
+    );
+}
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
-    const CONTRACT_DIGEST: ::signal::ContractDigest = DIGEST;
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::Handshake::composed(
+            ::signal::ContractDigest(-7168243375476623093i64),
+            &[
+                <Question as ::signal::Contracted>::CONTRACT_DIGEST,
+                <Nexus as ::signal::Contracted>::CONTRACT_DIGEST,
+            ],
+        ),
+        &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Output {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(5354638516457021612i64),
+        &[<Reply as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
 }

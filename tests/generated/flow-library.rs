@@ -48,7 +48,34 @@ pub enum Event {
     Stopped,
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-5233957846606433563i64),
-    &[],
-);
+impl ::signal::Contracted for FlowId {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(3493530989643709113i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Voice {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-2548596509203863394i64),
+        &[
+            <Rank as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Rank as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Rank as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Rank {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(7901199391945906274i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Event {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-7668215091676300372i64),
+        &[],
+    );
+}

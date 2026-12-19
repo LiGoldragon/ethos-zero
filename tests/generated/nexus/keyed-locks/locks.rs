@@ -15,7 +15,9 @@ extern crate alloc;
 )]
 pub struct Locks(pub alloc::collections::BTreeMap<super::keys::LockName, i64>);
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(3820381825552231043i64),
-    &[super::keys::DIGEST],
-);
+impl ::signal::Contracted for Locks {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-8959607533205636929i64),
+        &[<super::keys::LockName as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}

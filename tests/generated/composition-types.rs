@@ -70,7 +70,23 @@ pub enum Nested {
     Bare,
 }
 #[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(-5560213270005625280i64),
-    &[],
-);
+impl ::signal::Contracted for Vec {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-1480853407260148451i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Tree {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-1915391460772769398i64),
+        &[<Vec as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Nested {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-6426874748193530395i64),
+        &[<Vec as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}

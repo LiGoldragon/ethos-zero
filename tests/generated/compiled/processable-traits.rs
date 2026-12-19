@@ -14,8 +14,3 @@ pub trait Processable<
 > {
     fn process(&self) -> alloc::string::String;
 }
-#[rustfmt::skip]
-pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-    ::signal::ContractDigest(1121201528910341899i64),
-    &[super::DIGEST],
-);

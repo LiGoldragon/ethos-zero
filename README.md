@@ -95,28 +95,33 @@ are refused as `Arity`.
 
 The roots of one Nexus are generated together: see Nexus below.
 
-Every Library and Signal exports a `pub const DIGEST: ::signal::ContractDigest`.
-The name `DIGEST` is therefore reserved in those two roots.
-Its own part is the FNV-1a digest of the parsed, authored file's canonical
-`File::print()` bytes, before sibling resolution. It is composed with
-the `DIGEST` of each namespace named by an import **or a qualified use**,
-once, in first source order. For literal rooted `:crate:` names the
-provider is the Ethos file that declares the source name in that namespace.
-If none does, the name stays in the canonical text and appears in the
-typed omission list, not the digest slice. Mutually importing local files
-share one digest covering all their canonical sources and outgoing edges.
-See [the 41.0.0 migration](UPGRADES.md) for crate-root and glob exports.
-Rooted `:std:` and `:core:` paths contribute
-no edge. For example, a field written `signal:Total` adds
-`super::signal::DIGEST` even with an empty import section. Changing
-`Total` thus changes the importing file's digest and the greeting of a
-Signal that imports that file. Comments and formatting alone do not.
+Each type a Library, Signal, Matrix or Emission generates bears its digest:
+`impl ::signal::Contracted for T { const CONTRACT_DIGEST: ::signal::ContractDigest = … }`.
+A type's digest is the FNV-1a digest of its declaration as it prints, the
+canonical print of a Library whose only type it is, composed with the digest
+of each type it names, in the order written. A built-in stands in the print
+alone, and so does a type applied to arguments, whose arguments are named in
+its place. A type it has already entered on the way is named, not entered
+again: its name's digest stands in. Two types that name each other are
+each entered in the other's digest; any other type is reached by the digest
+it bears, so a type brought in bears its own, made where it is declared,
+`<::flow::signal::FlowName as ::signal::Contracted>::CONTRACT_DIGEST`. No
+file digest exists, and `DIGEST` is no longer reserved.
 
-A Signal that generates an `Input` also implements `::signal::Contracted`
-for it, with `CONTRACT_DIGEST = DIGEST`. An operation-free Signal still
-exports the constant, but has no `Input` to implement the trait for.
-These items do not require the `datom` feature; the emitted Rust uses
-Signal 14's const API, not the compiler, to compose the imports.
+For literal rooted `:crate:` names the provider is the Ethos file that
+declares the source name in that namespace, by default `:crate:<stem>`, or
+the namespace a `GenerateCrate` binding `{ stem namespace }` gives its file.
+If none does, the name stands in the print alone and appears in the typed
+omission list. Rooted `:std:` and `:core:` types bear no digest. Changing
+`Total` thus changes the digest of each type that names it, and the greeting
+of a Signal whose `Input` or `Output` reaches it; a type neither reaches
+changes no greeting. Comments and formatting alone change nothing.
+
+A Signal's greeting is the digest of its `Input` composed with the digest of
+its `Output`, and `Input` bears it as its `CONTRACT_DIGEST`; where `Input`
+is named by another type, it is entered in place. An operation-free Signal
+has no `Input` and no greeting. These items do not require the `datom`
+feature; the emitted Rust uses Signal 14's const API to compose the digests.
 
 A Signal generates `pub enum Input` and `pub enum Output` from its
 first two sections, so those two names are the ones a Signal may not

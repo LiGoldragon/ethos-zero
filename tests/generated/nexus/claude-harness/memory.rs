@@ -57,3 +57,53 @@ pub struct Observation(pub alloc::vec::Vec<super::subscription::Changed_Data>);
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub struct Recollection(pub alloc::vec::Vec<harness::Observed>);
+#[rustfmt::skip]
+impl ::signal::Contracted for Watch {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(4427716805654151893i64),
+        &[
+            <::flow::FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <::harness::FilePath as ::signal::Contracted>::CONTRACT_DIGEST,
+            <super::library::ReadFrom as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Keep {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-4901265401759566065i64),
+        &[<super::meta::Set as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Observe {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(2696247493894491982i64),
+        &[
+            <::flow::FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <::harness::Event as ::signal::Contracted>::CONTRACT_DIGEST,
+            <super::library::Offset as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Recall {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(-4924035765581397785i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Observation {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(5388751289593986989i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Contracted for Recollection {
+    const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+        ::signal::ContractDigest(8834125890258203156i64),
+        &[<::harness::Observed as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
