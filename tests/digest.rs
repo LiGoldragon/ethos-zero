@@ -130,6 +130,55 @@ fn a_signals_greeting_is_the_digest_of_its_input_and_its_output() {
 }
 
 #[test]
+fn a_type_of_a_layer_below_signal_bears_no_digest_and_its_name_stands_for_it() {
+    for (layer, source) in [
+        ("protos", "Library [] [ Failure.{ :protos:Error String } ]"),
+        (
+            "datom_codec",
+            "Library [] [ Failure.{ :datom_codec:Error String } ]",
+        ),
+    ] {
+        let rust = generated(source);
+        let failure = borne(&rust, "Failure");
+        assert!(failure.ends_with("&[])"), "{failure}");
+        assert!(!failure.contains(layer), "{failure}");
+    }
+    // Its name is in the print, so another name is another digest.
+    assert_ne!(
+        borne(
+            &generated("Library [] [ Failure.{ :protos:Error String } ]"),
+            "Failure"
+        ),
+        borne(
+            &generated("Library [] [ Failure.{ :datom_codec:Error String } ]"),
+            "Failure"
+        )
+    );
+}
+
+#[test]
+fn a_type_naming_a_siblings_input_enters_inputs_group_and_names_input_again() {
+    let roots = nexus(&[
+        (
+            "signal",
+            "Signal [] [ Wrap.Nest ] [ Wrapped ] [ Nest.{ ⟦ Input ⟧ } ]",
+        ),
+        ("held", "Library [ signal:[ Input ] ] [ Held.{ Input } ]"),
+    ])
+    .assemble()
+    .expect("the pair assembles");
+    let held = borne(&assembled(&roots, "held").rust, "Held");
+    // Input is entered, Nest with it, and Nest names Input: Held's own, Input
+    // and Nest, three digests composed, and Input's name the fourth.
+    assert!(!held.contains("Contracted"), "{held}");
+    assert_eq!(
+        held.matches("::signal::ContractDigest(").count(),
+        4,
+        "{held}"
+    );
+}
+
+#[test]
 fn a_type_brought_in_from_a_sibling_bears_its_own_digest() {
     let roots = nexus(&[
         (

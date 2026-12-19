@@ -33,14 +33,13 @@ impl Fresh for str {
 
 #[test]
 fn compiler_sources_generate_digest_items() {
-    let dependencies: [(&str, &[&str]); 2] = [
+    // Protos and the Datom Codec are layers below signal: a type of theirs
+    // bears no digest, and its name stands for it in its namer's print.
+    let layers: [(&str, &[&str]); 2] = [
         ("error.ethos", &["<::protos::"]),
-        (
-            "ethos-zero.ethos",
-            &["<::datom_codec::Erroras::signal::Contracted>::CONTRACT_DIGEST"],
-        ),
+        ("ethos-zero.ethos", &["<::datom_codec::"]),
     ];
-    for (source_name, dependencies) in dependencies {
+    for (source_name, layers) in layers {
         let root = env!("CARGO_MANIFEST_DIR");
         let source = std::fs::read_to_string(format!("{root}/{source_name}")).expect(source_name);
         let file = Potential::<File>::from(source)
@@ -58,10 +57,10 @@ fn compiler_sources_generate_digest_items() {
             "{source_name} output bears no digest"
         );
         assert!(!rust.contains("pubconstDIGEST"), "{source_name}");
-        for dependency in dependencies {
+        for layer in layers {
             assert!(
-                rust.contains(dependency),
-                "{source_name} output has no digest of {dependency}"
+                !rust.contains(layer),
+                "{source_name} output reaches a digest of {layer}"
             );
         }
     }

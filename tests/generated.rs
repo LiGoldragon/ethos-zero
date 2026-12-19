@@ -20,15 +20,13 @@ extern crate self as signal;
 pub use signal_wire::{ContractDigest, Contracted, Handshake};
 
 #[test]
-fn an_external_import_keeps_its_digest_requirement() {
-    // `protos` does not bear the per-type digest, so this fixture is not
-    // compiled: the type it carries is reached by the digest its own crate
-    // bears, with no fallback to an invented test digest. A trait bound
-    // names no type, so it bears no digest.
-    assert!(
-        include_str!("generated/scalar-newtypes.rs")
-            .contains("<::protos::Error as ::signal::Contracted>::CONTRACT_DIGEST")
-    );
+fn a_type_of_a_layer_below_signal_is_reached_by_no_digest() {
+    // `protos` is a layer below signal and bears no digest: the type it
+    // carries stands in its namer's print by its name, as a built-in does. A
+    // trait bound names no type, so it bears no digest either.
+    let scalar = include_str!("generated/scalar-newtypes.rs");
+    assert!(scalar.contains("impl ::signal::Contracted for"));
+    assert!(!scalar.contains("<::protos::Error as ::signal::Contracted>"));
     assert!(!include_str!("generated/processable-traits.rs").contains("serde::Serialize as"));
 }
 

@@ -148,7 +148,7 @@ impl ::signal::Contracted for Names {
 impl ::signal::Contracted for Failure {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
         ::signal::ContractDigest(8915087732083417066i64),
-        &[<::protos::Error as ::signal::Contracted>::CONTRACT_DIGEST],
+        &[],
     );
 }
 #[rustfmt::skip]

@@ -2,6 +2,20 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 47.0.0: a type of a layer below Signal bears no digest
+
+A type imported rooted from `:protos:` or `:datom_codec:` is no longer reached
+through `<… as ::signal::Contracted>::CONTRACT_DIGEST` (ethos-digest 0.2.0):
+its name stands in its namer's print, as `:std:`, `:core:` and the built-ins
+do. A module carrying `:protos:Error` now compiles without a `Contracted` for
+it, and the digest of every type that names such a type moves.
+
+- A crate generated before 45 bears no `Contracted`, so a crate whose types
+  name types of it repins after it: that crate is regenerated at 45 or later
+  first.
+- A type naming a sibling's `Input` whose own payloads name `Input` again now
+  enters Input's group in place, so its digest moves; no other digest does.
+
 ## 46.0.0: an outcome is a variant of `Outcome` again
 
 Only an emission is a type of its own name (ethos-emission 0.3.0). An

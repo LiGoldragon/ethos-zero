@@ -103,8 +103,10 @@ of each type it names, in the order written. A built-in stands in the print
 alone, and so does a type applied to arguments, whose arguments are named in
 its place. A type it has already entered on the way is named, not entered
 again: its name's digest stands in. Two types that name each other are
-each entered in the other's digest; any other type is reached by the digest
-it bears, so a type brought in bears its own, made where it is declared,
+each entered in the other's digest; a Signal's `Input`, whose borne digest is
+the greeting, is entered in place where another type names it, and the types
+of its own group with it, each naming `Input` again; any other type is
+reached by the digest it bears, so a type brought in bears its own, made where it is declared,
 `<::flow::signal::FlowName as ::signal::Contracted>::CONTRACT_DIGEST`. No
 file digest exists, and `DIGEST` is no longer reserved.
 
@@ -112,7 +114,10 @@ For literal rooted `:crate:` names the provider is the Ethos file that
 declares the source name in that namespace, by default `:crate:<stem>`, or
 the namespace a `GenerateCrate` binding `{ stem namespace }` gives its file.
 If none does, the name stands in the print alone and appears in the typed
-omission list. Rooted `:std:` and `:core:` types bear no digest. Changing
+omission list. A type of a layer below Signal bears no digest, and its name
+stands for it in its namer's print, as a built-in's does: rooted `:std:`,
+`:core:`, `:protos:` and `:datom_codec:` types (`Failure.{ :protos:Error
+String }` composes nothing for `Error`). Changing
 `Total` thus changes the digest of each type that names it, and the greeting
 of a Signal whose `Input` or `Output` reaches it; a type neither reaches
 changes no greeting. Comments and formatting alone change nothing.

@@ -3,7 +3,9 @@
 //! type already entered on the way is named, not entered again. Each type a
 //! Library, Signal, Matrix or Emission generates bears its digest as
 //! `::signal::Contracted::CONTRACT_DIGEST`; a type brought in bears its own,
-//! made where it is declared. A Signal's greeting is the digest of its
+//! made where it is declared. A type of a layer below signal, Rust's standard
+//! and core libraries, Protos and the Datom Codec, bears none: its name stands
+//! for it, as a built-in's does. A Signal's greeting is the digest of its
 //! `Input` and the digest of its `Output`, borne by `Input`.
 //!
 //! Walk the authored File, not the Rust projection: resolving a sibling may
@@ -552,11 +554,12 @@ impl Planning for [(&str, &File)] {
                 let Some((source, emitted)) = imported else {
                     continue;
                 };
+                // A layer below signal bears no digest: the type's name, in
+                // its namer's print, stands for it.
                 if source.rooted()
-                    && source
-                        .segments()
-                        .first()
-                        .is_some_and(|s| matches!(s.0.as_str(), "std" | "core"))
+                    && source.segments().first().is_some_and(|s| {
+                        matches!(s.0.as_str(), "std" | "core" | "protos" | "datom_codec")
+                    })
                 {
                     continue;
                 }
@@ -650,10 +653,12 @@ impl Unparametrized for Identity {
 }
 
 /// The trait whose capabilities write a type's digest as a constant
-/// expression: its own digest composed with each type it names. A type of its
-/// strongly connected group, or a Signal's `Input`, whose borne digest is the
-/// greeting, is entered in place; a type already entered on the way is named;
-/// every other type is reached by the digest it bears.
+/// expression: its own digest composed with each type it names. A type of the
+/// strongly connected group of the type entering it, or a Signal's `Input`,
+/// whose borne digest is the greeting, is entered in place; a type already
+/// entered on the way is named; every other type is reached by the digest it
+/// bears. So a type that enters a sibling's `Input` enters Input's own group
+/// with it, and each of them names `Input` again rather than entering it.
 trait Expressing {
     fn expression(
         &self,
@@ -674,7 +679,7 @@ impl Expressing for [Node<'_>] {
         group: &[usize],
     ) -> TokenStream {
         let own = self[n].own;
-        let root = group[path[0]];
+        let root = group[n];
         let mut children = Vec::with_capacity(self[n].children.len());
         for child in &self[n].children {
             children.push(match child {
