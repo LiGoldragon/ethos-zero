@@ -178,13 +178,17 @@ impl ::signal::Contracted for Held {
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::Handshake::composed(
-            ::signal::ContractDigest(8249309769291974556i64),
-            &[
-                <LockRequest as ::signal::Contracted>::CONTRACT_DIGEST,
-                <LockId as ::signal::Contracted>::CONTRACT_DIGEST,
-            ],
-        ),
+        ::signal::ContractDigest(8249309769291974556i64),
+        &[
+            <LockRequest as ::signal::Contracted>::CONTRACT_DIGEST,
+            <LockId as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Greeting for Input {
+    const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(
+        <Input as ::signal::Contracted>::CONTRACT_DIGEST,
         &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
     );
 }

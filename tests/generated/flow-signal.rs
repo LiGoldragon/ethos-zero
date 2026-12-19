@@ -113,15 +113,19 @@ impl ::signal::Contracted for Brief {
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::Handshake::composed(
-            ::signal::ContractDigest(-3204270961381674627i64),
-            &[
-                <::flow::Voice as ::signal::Contracted>::CONTRACT_DIGEST,
-                <Brief as ::signal::Contracted>::CONTRACT_DIGEST,
-                <::flow::FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
-                <::flow::Event as ::signal::Contracted>::CONTRACT_DIGEST,
-            ],
-        ),
+        ::signal::ContractDigest(-3204270961381674627i64),
+        &[
+            <::flow::Voice as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Brief as ::signal::Contracted>::CONTRACT_DIGEST,
+            <::flow::FlowId as ::signal::Contracted>::CONTRACT_DIGEST,
+            <::flow::Event as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Greeting for Input {
+    const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(
+        <Input as ::signal::Contracted>::CONTRACT_DIGEST,
         &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
     );
 }

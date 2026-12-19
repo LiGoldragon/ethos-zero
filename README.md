@@ -102,20 +102,21 @@ A type's digest is the FNV-1a digest of its declaration as it prints, the
 canonical print of a Library whose only type it is, composed with the digest
 of each type it names, in the order written. A built-in stands in the print
 alone, and so does a type applied to arguments, whose arguments are named in
-its place. A type it has already entered on the way is named, not entered
-again: its name's digest stands in. Two types that name each other are
-each entered in the other's digest; a Signal's `Input`, whose borne digest is
-the greeting, is entered in place where another type names it, and the types
-of its own group with it, each naming `Input` again; any other type is
-reached by the digest it bears, so a type brought in bears its own, made where it is declared,
+its place. A type it is already inside of, on the current path, is named,
+not entered again: its name's digest stands in. Two types that name each
+other are each entered in the other's digest; any other type, `Input`
+among them, is reached by the digest it bears, one digest each time it is
+reached, so a type brought in bears its own, made where it is declared,
 `<::flow::signal::FlowName as ::signal::Contracted>::CONTRACT_DIGEST`. No
 file digest exists, and `DIGEST` is no longer reserved.
 
 For literal rooted `:crate:` names the provider is the Ethos file that
 declares the source name in that namespace, by default `:crate:<stem>`, or
 the namespace a `GenerateCrate` binding `{ stem namespace }` gives its file.
-If none does, the name stands in the print alone and appears in the typed
-omission list. A type of a layer below Signal bears no digest, and its name
+If none does, the name is written by hand and appears in the typed omission
+list: it bears its digest by hand, as a type of another crate does, and is
+reached by it, `<crate::clock::Instant as ::signal::Contracted>::CONTRACT_DIGEST`,
+so one that bears none does not build. A type of a layer below Signal bears no digest, and its name
 stands for it in its namer's print, as a built-in's does: rooted `:std:`,
 `:core:`, `:protos:` and `:datom_codec:` types (`Failure.{ :protos:Error
 String }` composes nothing for `Error`). Changing
@@ -124,10 +125,13 @@ of a Signal whose `Input` or `Output` reaches it; a type neither reaches
 changes no greeting. Comments and formatting alone change nothing.
 
 A Signal's greeting is the digest of its `Input` composed with the digest of
-its `Output`, and `Input` bears it as its `CONTRACT_DIGEST`; where `Input`
-is named by another type, it is entered in place. An operation-free Signal
-has no `Input` and no greeting. These items do not require the `datom`
-feature; the emitted Rust uses Signal 14's const API to compose the digests.
+its `Output`, the Signal's alone, borne apart:
+`impl ::signal::Greeting for Input { const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(<Input as ::signal::Contracted>::CONTRACT_DIGEST, &[<Output as ::signal::Contracted>::CONTRACT_DIGEST]); }`.
+`Input`'s `CONTRACT_DIGEST` is its own digest, so a type that names `Input`,
+as Flow's `Invocation` does, takes in Input's digest and never the greeting.
+`Input::greeting()` and `Input::receipt(..)` come from `::signal::Greeting`.
+An operation-free Signal has no `Input` and no greeting. These items do not
+require the `datom` feature; the emitted Rust uses Signal 17's const API.
 
 A Signal generates `pub enum Input` and `pub enum Output` from its
 first two sections, so those two names are the ones a Signal may not

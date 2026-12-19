@@ -29,18 +29,24 @@ cycle_peer!(baseline_cycle);
 cycle_peer!(revision_cycle);
 
 // A hand-written type no Ethos file declares: the generated Beta carries it,
-// and its name alone stands in Beta's digest, reported as an omission.
+// reported as an omission, and it bears its digest by hand, which Beta's
+// digest takes in. Without this impl the crate does not build.
 pub mod handwritten {
     #[derive(
         rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash,
     )]
     pub struct Missing(pub String);
+
+    impl ::signal::Contracted for Missing {
+        const CONTRACT_DIGEST: ::signal::ContractDigest =
+            ::signal::Handshake::of_source("Missing.String").contract_digest;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{baseline, baseline_cycle, revision, revision_cycle, rewrite};
-    use ::signal::{ContractDigest, Contracted, Handshake, HandshakeReceipt};
+    use ::signal::{ContractDigest, Contracted, Greeting, Handshake, HandshakeReceipt};
 
     fn fnv(bytes: impl IntoIterator<Item = u8>) -> i64 {
         let mut hash = 14_695_981_039_346_656_037_u64;
@@ -75,8 +81,10 @@ mod tests {
         let input = Handshake::composed(own("Input.[ Inspect.{ library:Reading } ]"), &[reading]);
         let output = Handshake::composed(own("Output.[ Inspected.Integer ]"), &[]);
         assert_eq!(baseline::outer::Output::CONTRACT_DIGEST, output);
+        // Input bears its own digest; the greeting is the Signal's, apart.
+        assert_eq!(baseline::outer::Input::CONTRACT_DIGEST, input);
         let greeting = Handshake::composed(input, &[output]);
-        assert_eq!(baseline::outer::Input::CONTRACT_DIGEST, greeting);
+        assert_eq!(baseline::outer::Input::GREETING, greeting);
         assert_eq!(baseline::outer::Input::greeting().contract_digest, greeting);
     }
 
@@ -97,11 +105,11 @@ mod tests {
         assert_ne!(before.contract_digest, after.contract_digest);
         assert_eq!(
             revision::outer::Input::receipt(&before),
-            HandshakeReceipt::ContractMismatch(revision::outer::Input::CONTRACT_DIGEST)
+            HandshakeReceipt::ContractMismatch(revision::outer::Input::GREETING)
         );
         assert_eq!(
             baseline::outer::Input::receipt(&after),
-            HandshakeReceipt::ContractMismatch(baseline::outer::Input::CONTRACT_DIGEST)
+            HandshakeReceipt::ContractMismatch(baseline::outer::Input::GREETING)
         );
     }
 
@@ -116,7 +124,7 @@ mod tests {
             rewrite::library::Reading::CONTRACT_DIGEST
         );
         let greeting = baseline::outer::Input::greeting();
-        let greeted = HandshakeReceipt::Greeted(baseline::outer::Input::CONTRACT_DIGEST);
+        let greeted = HandshakeReceipt::Greeted(baseline::outer::Input::GREETING);
         assert_eq!(baseline::outer::Input::receipt(&greeting), greeted);
         assert_eq!(rewrite::outer::Input::receipt(&greeting), greeted);
     }
@@ -125,13 +133,20 @@ mod tests {
     fn two_types_that_name_each_other_each_enter_the_other_once() {
         let alpha = own("Alpha.{ Option<Beta> }");
         let beta = own("Beta.{\n    ⟦Alpha⟧\n    Missing }");
+        let missing = super::handwritten::Missing::CONTRACT_DIGEST;
         assert_eq!(
             baseline_cycle::alpha::Alpha::CONTRACT_DIGEST,
-            Handshake::composed(alpha, &[Handshake::composed(beta, &[named("Alpha")])])
+            Handshake::composed(
+                alpha,
+                &[Handshake::composed(beta, &[named("Alpha"), missing])]
+            )
         );
         assert_eq!(
             baseline_cycle::alpha::Beta::CONTRACT_DIGEST,
-            Handshake::composed(beta, &[Handshake::composed(alpha, &[named("Beta")])])
+            Handshake::composed(
+                beta,
+                &[Handshake::composed(alpha, &[named("Beta")]), missing]
+            )
         );
         assert_eq!(
             baseline_cycle::downstream::Downstream::CONTRACT_DIGEST,
@@ -169,10 +184,10 @@ mod tests {
             revision_cycle::alpha::Beta::CONTRACT_DIGEST,
             Handshake::composed(
                 beta,
-                &[Handshake::composed(
-                    own("Alpha.{ Option<Beta> }"),
-                    &[named("Beta")]
-                )]
+                &[
+                    Handshake::composed(own("Alpha.{ Option<Beta> }"), &[named("Beta")]),
+                    super::handwritten::Missing::CONTRACT_DIGEST
+                ]
             )
         );
     }

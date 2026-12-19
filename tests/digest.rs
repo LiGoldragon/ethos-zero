@@ -52,6 +52,19 @@ fn borne(rust: &str, name: &str) -> String {
     expression[..end].replace(",]", "]").replace(",)", ")")
 }
 
+/// The greeting a Signal's `Input` bears apart, squeezed of whitespace.
+fn greeting(rust: &str) -> String {
+    let squeezed: String = rust.chars().filter(|c| !c.is_whitespace()).collect();
+    let (_, after) = squeezed
+        .split_once("impl::signal::GreetingforInput{")
+        .unwrap_or_else(|| panic!("no greeting in {rust}"));
+    let (_, expression) = after
+        .split_once("::signal::ContractDigest=")
+        .expect("a greeting constant");
+    let end = expression.find(";}").expect("a complete greeting constant");
+    expression[..end].replace(",]", "]").replace(",)", ")")
+}
+
 fn generated(source: &str) -> String {
     file(source).generate().expect("valid projection").rust
 }
@@ -113,15 +126,24 @@ fn a_signals_greeting_is_the_digest_of_its_input_and_its_output() {
         ))
     };
     let rust = signal("String");
+    // Input bears its own digest, as every type does, and the greeting is
+    // the Signal's alone, borne apart.
     let input = borne(&rust, "Input");
-    assert!(
-        input.ends_with(&format!("&[{}])", reference("Output"))),
-        "{input}"
-    );
+    assert!(!input.contains("Output"), "{input}");
     assert!(input.contains(&reference("Repository")), "{input}");
     let output = borne(&rust, "Output");
     assert!(output.contains(&reference("Revision")), "{output}");
     assert!(!output.contains("Input"), "{output}");
+    assert_eq!(
+        greeting(&rust),
+        format!(
+            "::signal::Handshake::composed({}, &[{}])",
+            reference("Input"),
+            reference("Output")
+        )
+        .replace(' ', "")
+    );
+    assert!(!rust.contains("GreetingforOutput") && !rust.contains("Greeting for Output"));
     // Git is reached by neither, so changing it moves no greeting.
     let changed = signal("Integer");
     assert_eq!(borne(&changed, "Input"), input);
@@ -157,7 +179,7 @@ fn a_type_of_a_layer_below_signal_bears_no_digest_and_its_name_stands_for_it() {
 }
 
 #[test]
-fn a_type_naming_a_siblings_input_enters_inputs_group_and_names_input_again() {
+fn a_type_naming_input_takes_in_inputs_digest_and_never_the_greeting() {
     let roots = nexus(&[
         (
             "signal",
@@ -168,13 +190,20 @@ fn a_type_naming_a_siblings_input_enters_inputs_group_and_names_input_again() {
     .assemble()
     .expect("the pair assembles");
     let held = borne(&assembled(&roots, "held").rust, "Held");
-    // Input is entered, Nest with it, and Nest names Input: Held's own, Input
-    // and Nest, three digests composed, and Input's name the fourth.
-    assert!(!held.contains("Contracted"), "{held}");
-    assert_eq!(
-        held.matches("::signal::ContractDigest(").count(),
-        4,
+    assert!(held.contains(&reference("super::signal::Input")), "{held}");
+    assert!(
+        !held.contains("Greeting") && !held.contains("Output"),
         "{held}"
+    );
+    // Inside Input, Nest names Input, which is already entered: named.
+    let signal = &assembled(&roots, "signal").rust;
+    let input = borne(signal, "Input");
+    assert!(!input.contains("<Input"), "{input}");
+    // Flow's Invocation, of a crate apart, takes in Input's own digest.
+    let rust = generated("Library [ :signal_flow:[ Input ] ] [ Invocation.{ String Input } ]");
+    assert!(
+        borne(&rust, "Invocation").contains(&reference("::signal_flow::Input")),
+        "{rust}"
     );
 }
 
@@ -236,7 +265,7 @@ fn types_that_reach_each_other_across_two_files_are_refused_when_read_together()
 }
 
 #[test]
-fn handwritten_names_are_omitted_once_each_even_in_generated_stem_namespaces() {
+fn handwritten_names_are_listed_once_each_and_bear_their_digest_by_hand() {
     let roots = nexus(&[
         (
             "consumer",
@@ -263,7 +292,13 @@ fn handwritten_names_are_omitted_once_each_even_in_generated_stem_namespaces() {
             (":crate:placement:deeper", "Absent"),
         ]
     );
-    assert!(borne(&consumer.rust, "Alias").ends_with("&[])"));
+    // A type written by hand bears its digest by hand, of this crate as of
+    // another: it is reached by the digest it bears, and does not build where
+    // it bears none.
+    assert!(borne(&consumer.rust, "Alias").contains(&reference("crate::placement::Missing")));
+    assert!(
+        borne(&consumer.rust, "Qualified").contains(&reference("crate::placement::deeper::Absent"))
+    );
     assert!(borne(&consumer.rust, "Present").contains(&reference("crate::placement::Generated")));
 }
 

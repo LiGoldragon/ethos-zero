@@ -51,10 +51,14 @@ impl Answerable for Input {
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::Handshake::composed(
-            ::signal::ContractDigest(-7395017733071069415i64),
-            &[],
-        ),
+        ::signal::ContractDigest(-7395017733071069415i64),
+        &[],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Greeting for Input {
+    const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(
+        <Input as ::signal::Contracted>::CONTRACT_DIGEST,
         &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
     );
 }

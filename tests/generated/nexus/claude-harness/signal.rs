@@ -142,10 +142,14 @@ impl ::signal::Contracted for Hook {
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::Handshake::composed(
-            ::signal::ContractDigest(-3526569452468737674i64),
-            &[<Hook as ::signal::Contracted>::CONTRACT_DIGEST],
-        ),
+        ::signal::ContractDigest(-3526569452468737674i64),
+        &[<Hook as ::signal::Contracted>::CONTRACT_DIGEST],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Greeting for Input {
+    const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(
+        <Input as ::signal::Contracted>::CONTRACT_DIGEST,
         &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
     );
 }

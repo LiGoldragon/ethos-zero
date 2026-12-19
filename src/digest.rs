@@ -3,10 +3,12 @@
 //! type already entered on the way is named, not entered again. Each type a
 //! Library, Signal, Matrix or Emission generates bears its digest as
 //! `::signal::Contracted::CONTRACT_DIGEST`; a type brought in bears its own,
-//! made where it is declared. A type of a layer below signal, Rust's standard
-//! and core libraries, Protos and the Datom Codec, bears none: its name stands
-//! for it, as a built-in's does. A Signal's greeting is the digest of its
-//! `Input` and the digest of its `Output`, borne by `Input`.
+//! made where it is declared, and a type written by hand bears its digest by
+//! hand: one that bears none does not build. A type of a layer below signal,
+//! Rust's standard and core libraries, Protos and the Datom Codec, bears none:
+//! its name stands for it, as a built-in's does. A Signal's greeting is the
+//! digest of its `Input` composed with the digest of its `Output`, the
+//! Signal's alone, borne apart as `::signal::Greeting::GREETING`.
 //!
 //! Walk the authored File, not the Rust projection: resolving a sibling may
 //! rewrite an imported payload.
@@ -280,7 +282,8 @@ struct Node<'a> {
     own: i64,
     /// The types it names, in the order written.
     children: Vec<Child>,
-    /// Whether it is a Signal's `Input`, whose digest is the greeting.
+    /// Whether it is a Signal's `Input`, which bears the Signal's greeting
+    /// apart from its own digest.
     input: bool,
 }
 
@@ -578,7 +581,13 @@ impl Planning for [(&str, &File)] {
                         .into_iter()
                         .flatten()
                         .filter_map(|j| index.get(&(*j, emitted.0.clone())).copied());
-                    let Some(m) = providers.next() else { continue };
+                    // A name no file provides is written by hand, and bears
+                    // its digest by hand: reached as any type of another
+                    // crate is, it does not build where it bears none.
+                    let Some(m) = providers.next() else {
+                        children.push(Child::External(quote! { #module::#ident }));
+                        continue;
+                    };
                     if providers.any(|other| other != m) {
                         return Err(Refusal {
                             module: nodes[n].file,
@@ -628,13 +637,7 @@ impl Planning for [(&str, &File)] {
         for (n, node) in nodes.iter().enumerate() {
             let file = self[node.file].1;
             let mut path = vec![n];
-            let mut digest = nodes.expression(n, &None, &mut path, &group);
-            if node.input
-                && let Some(&output) = index.get(&(node.file, "Output".to_owned()))
-            {
-                let output = nodes.reference(output, &None);
-                digest = quote! { ::signal::Handshake::composed(#digest, &[#output]) };
-            }
+            let digest = nodes.expression(n, &None, &mut path, &group);
             let name = node.name.tokens();
             let (parameters, arguments) = match &node.body {
                 Body::Declared(declaration) => {
@@ -655,6 +658,23 @@ impl Planning for [(&str, &File)] {
                     const CONTRACT_DIGEST: ::signal::ContractDigest = #digest;
                 }
             });
+            // The greeting is the Signal's alone, borne apart by its `Input`:
+            // Input's own digest composed with Output's.
+            if node.input {
+                let input = nodes.reference(n, &None);
+                let output = index
+                    .get(&(node.file, "Output".to_owned()))
+                    .map(|&output| nodes.reference(output, &None))
+                    .into_iter()
+                    .collect::<Vec<_>>();
+                items[node.file].push(quote! {
+                    #[rustfmt::skip]
+                    impl ::signal::Greeting for #name {
+                        const GREETING: ::signal::ContractDigest =
+                            ::signal::Handshake::composed(#input, &[#(#output),*]);
+                    }
+                });
+            }
         }
         Ok(items
             .into_iter()
@@ -680,11 +700,10 @@ impl Unparametrized for Identity {
 
 /// The trait whose capabilities write a type's digest as a constant
 /// expression: its own digest composed with each type it names. A type of the
-/// strongly connected group of the type entering it, or a Signal's `Input`,
-/// whose borne digest is the greeting, is entered in place; a type already
-/// entered on the way is named; every other type is reached by the digest it
-/// bears. So a type that enters a sibling's `Input` enters Input's own group
-/// with it, and each of them names `Input` again rather than entering it.
+/// strongly connected group of the type entering it is entered in place; a
+/// type already entered on the current path is named; every other type, a
+/// Signal's `Input` among them, is reached by the digest it bears, the same
+/// wherever it is named.
 trait Expressing {
     fn expression(
         &self,
@@ -718,7 +737,7 @@ impl Expressing for [Node<'_>] {
                     if path.contains(m) {
                         let named = self[*m].name.0.digest();
                         quote! { ::signal::ContractDigest(#named) }
-                    } else if group[*m] == root || self[*m].input {
+                    } else if group[*m] == root {
                         path.push(*m);
                         let entered = self.expression(*m, module, path, group);
                         path.pop();

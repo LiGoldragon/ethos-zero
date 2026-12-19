@@ -160,13 +160,17 @@ impl ::signal::Contracted for Changed {
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::Handshake::composed(
-            ::signal::ContractDigest(-2515819453459721092i64),
-            &[
-                <LaunchRequest as ::signal::Contracted>::CONTRACT_DIGEST,
-                <Selection as ::signal::Contracted>::CONTRACT_DIGEST,
-            ],
-        ),
+        ::signal::ContractDigest(-2515819453459721092i64),
+        &[
+            <LaunchRequest as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Selection as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Greeting for Input {
+    const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(
+        <Input as ::signal::Contracted>::CONTRACT_DIGEST,
         &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
     );
 }

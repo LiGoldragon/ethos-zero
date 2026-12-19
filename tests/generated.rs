@@ -11,13 +11,13 @@ mod support;
 pub use support::*;
 
 // The generated contracts' digest API is the real Signal API.  Keep the
-// historical stream stand-in in support/types.rs for these fixtures: Signal 14's
+// historical stream stand-in in support/types.rs for these fixtures: Signal's
 // live Stream is backed by an executor and cannot be constructed from the
 // fixture vectors.  Re-exporting the digest names (rather than reproducing
 // them here) keeps contract identity and handshake behavior on Signal itself.
 extern crate self as signal;
 
-pub use signal_wire::{ContractDigest, Contracted, Handshake};
+pub use signal_wire::{ContractDigest, Contracted, Greeting, Handshake};
 
 #[test]
 fn a_type_of_a_layer_below_signal_is_reached_by_no_digest() {

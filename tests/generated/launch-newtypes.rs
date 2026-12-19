@@ -196,14 +196,18 @@ impl ::signal::Contracted for Address {
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::Handshake::composed(
-            ::signal::ContractDigest(3761408884906068606i64),
-            &[
-                <Address as ::signal::Contracted>::CONTRACT_DIGEST,
-                <Remembering as ::signal::Contracted>::CONTRACT_DIGEST,
-                <Brief as ::signal::Contracted>::CONTRACT_DIGEST,
-            ],
-        ),
+        ::signal::ContractDigest(3761408884906068606i64),
+        &[
+            <Address as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Remembering as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Brief as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Greeting for Input {
+    const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(
+        <Input as ::signal::Contracted>::CONTRACT_DIGEST,
         &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
     );
 }

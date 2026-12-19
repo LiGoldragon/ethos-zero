@@ -382,13 +382,17 @@ impl ::signal::Contracted for Deep {
 #[rustfmt::skip]
 impl ::signal::Contracted for Input {
     const CONTRACT_DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
-        ::signal::Handshake::composed(
-            ::signal::ContractDigest(-5531959138850471276i64),
-            &[
-                <Tree as ::signal::Contracted>::CONTRACT_DIGEST,
-                <Twin as ::signal::Contracted>::CONTRACT_DIGEST,
-            ],
-        ),
+        ::signal::ContractDigest(-5531959138850471276i64),
+        &[
+            <Tree as ::signal::Contracted>::CONTRACT_DIGEST,
+            <Twin as ::signal::Contracted>::CONTRACT_DIGEST,
+        ],
+    );
+}
+#[rustfmt::skip]
+impl ::signal::Greeting for Input {
+    const GREETING: ::signal::ContractDigest = ::signal::Handshake::composed(
+        <Input as ::signal::Contracted>::CONTRACT_DIGEST,
         &[<Output as ::signal::Contracted>::CONTRACT_DIGEST],
     );
 }

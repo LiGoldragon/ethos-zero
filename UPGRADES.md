@@ -2,6 +2,26 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 51.0.0: every type bears its own digest; the greeting is borne apart
+
+ethos-digest 0.3.0, on Signal 17.0.0 (signal 2289bed), which splits the
+greeting out of `Contracted` into `::signal::Greeting`.
+
+- A Signal's `Input` now bears its own digest as `CONTRACT_DIGEST`, the same
+  wherever it is named. The greeting is generated apart:
+  `impl ::signal::Greeting for Input { const GREETING = composed(Input's
+  CONTRACT_DIGEST, &[Output's]) }`. Repin `signal` to 17.0.0 first; bring
+  `::signal::Greeting` into scope where `Input::greeting()` or
+  `Input::receipt(..)` is called, and read `Input::GREETING` where code read
+  `Input::CONTRACT_DIGEST` as the greeting. The greeting's value does not
+  change; the digest of every type that names an `Input` does.
+- A type named by a declaration that no Ethos file of the generation
+  provides (a `:crate:` name in the omission list) is reached by
+  `<crate::… as ::signal::Contracted>::CONTRACT_DIGEST`: it bears its digest
+  by hand, and a module naming one that bears none does not build. Write the
+  impl by hand beside the type.
+- "Already entered" is on the current path, as before.
+
 ## 50.0.0: a file with every section empty prints as its head alone
 
 A file whose sections are all empty now prints as its head alone, `Library`,
