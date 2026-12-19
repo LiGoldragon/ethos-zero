@@ -195,8 +195,10 @@ pub struct DigestBinding {
 }
 
 /// A literal rooted local name no Ethos file of the generation declares: a
-/// type written by hand. It bears its digest by hand, so the generated code
-/// needs its `::signal::Contracted` impl to build.
+/// name written by hand, wherever the file uses it. One a declaration names
+/// bears its digest by hand, so the generated code needs its
+/// `::signal::Contracted` impl to build; one used only in a trait enters no
+/// digest and needs none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Handwritten {
     /// Authored namespace, e.g. `:crate:placement`.
@@ -658,12 +660,13 @@ impl Planning for [(&str, &File)] {
                     && nodes[*m].file != node.file
                     && group[*m] == group[n]
                 {
+                    // A site's path runs from the sections; a refusal's,
+                    // as every refusal's, from the file's body.
+                    let mut path = vec![1];
+                    path.extend(site.path.iter().copied());
                     return Err(Refusal {
                         module: node.file,
-                        error: Error::conceptual(
-                            site.path.clone(),
-                            Problem::Cycle(site.name.0.clone()),
-                        ),
+                        error: Error::conceptual(path, Problem::Cycle(site.name.0.clone())),
                     });
                 }
             }

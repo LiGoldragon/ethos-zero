@@ -887,3 +887,34 @@ fn a_zero_budget_reads_and_prints_the_ethos_but_limits_every_request() {
     assert_eq!(ran.stderr, "");
     assert!(ran.stdout.starts_with("Malformed."), "{}", ran.stdout);
 }
+
+#[test]
+fn a_cycle_across_two_files_is_located_at_the_name_that_names_across() {
+    let cases = [
+        (
+            "Library\n[ beta:[ Beta ] ]\n[ Alpha.{ Option<Beta> } ]\n",
+            "Library\n[ first:[ Alpha ] ]\n[ Beta.{ ⟦ Alpha ⟧ } ]\n",
+            "{ 3 3 } Conceptual.{ [ 1 1 0 0 ] Cycle.Alpha }",
+        ),
+        (
+            "Signal\n[ beta:[ Beta ] ]\n[ Ask.Beta ]\n[ Told ]\n",
+            "Library\n[ first:[ Input ] ]\n[ Beta.{ Option<Input> } ]\n",
+            "{ 3 3 } Conceptual.{ [ 1 1 0 0 ] Cycle.Ask }",
+        ),
+        (
+            "Signal\n[ beta:[ Beta ] ]\n[ Ask ]\n[ Told.Beta ]\n",
+            "Library\n[ first:[ Output ] ]\n[ Beta.{ Option<Output> } ]\n",
+            "{ 4 3 } Conceptual.{ [ 1 2 0 0 ] Cycle.Told }",
+        ),
+    ];
+    for (index, (first, beta, located)) in cases.into_iter().enumerate() {
+        let directory = format!("located-cycle-{index}").scratch();
+        let first = directory.write_source("first", first);
+        let beta = directory.write_source("beta", beta);
+        let argument = verify(&[&first, &beta]);
+        assert_eq!(
+            [argument.as_str()].invoke(),
+            (false, format!("Rejected.{{ {first} {located} }}\n"))
+        );
+    }
+}

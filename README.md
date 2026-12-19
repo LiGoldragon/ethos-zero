@@ -114,9 +114,10 @@ For literal rooted `:crate:` names the provider is the Ethos file that
 declares the source name in that namespace, by default `:crate:<stem>`, or
 the namespace a `GenerateCrate` binding `{ stem namespace }` gives its file.
 If none does, the name is written by hand and appears in the typed `Handwritten`
-list: it bears its digest by hand, as a type of another crate does, and is
-reached by it, `<crate::clock::Instant as ::signal::Contracted>::CONTRACT_DIGEST`,
-so one that bears none does not build. A type of a layer below Signal bears no digest, and its name
+list, wherever the file uses it. One a declaration names bears its digest by
+hand, as a type of another crate does, and is reached by it,
+`<crate::clock::Instant as ::signal::Contracted>::CONTRACT_DIGEST`, so one that
+bears none does not build; one used only in a trait enters no digest. A type of a layer below Signal bears no digest, and its name
 stands for it in its namer's print, as a built-in's does: rooted `:std:`,
 `:core:`, `:protos:` and `:datom_codec:` types (`Failure.{ :protos:Error
 String }` composes nothing for `Error`). Changing
@@ -549,7 +550,7 @@ time, so types that reach each other stand in one file, where the cycle is
 seen whole and closed: read together, by Generate or Verify, two files whose
 types reach each other are refused as `Cycle.<name>` at the first type that
 names across (`alpha.ethos` holding `A.{ Option<B> }` with `B` from
-`beta.ethos` holding `B.{ ⟦ A ⟧ }` is `Conceptual.{ [ 1 0 0 ] Cycle.A }` in
+`beta.ethos` holding `B.{ ⟦ A ⟧ }` is `Conceptual.{ [ 1 1 0 0 ] Cycle.A }` in
 `alpha.ethos`). Two files may still import from each other where no cycle of
 types runs between them. The generated Rust writes
 every standard name by its core or alloc path, `alloc::string::String`,

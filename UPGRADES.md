@@ -2,6 +2,15 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 52.0.1: a cross-file cycle is located in its file
+
+A type cycle across two files is refused at a path that begins with the
+file's body, as every other refusal's does: `Cycle.Alpha` at `[ 1 1 0 0 ]`,
+and `Cycle.Ask` at `[ 1 1 0 0 ]`, where 48.0.0 to 52.0.0 gave `[ 1 0 0 ]`,
+which `Rejected` located in the section before. A test that compares the
+path changes. `Handwritten` lists every name written by hand that the file
+uses; only one a declaration names needs its `Contracted` impl.
+
 ## 52.0.0: a bare emission named for a built-in is refused; `OmittedImport` is `Handwritten`
 
 - A bare emission named for a built-in type, `Emission [] [ Integer ]
@@ -14,11 +23,11 @@ How to deploy each breaking change of ethos-zero.
   `Handwritten`, and the `omitted` field of `Generated` and of an assembled
   `Module` is `handwritten`. In the CLI contract, `OmittedImport` is
   `Handwritten` and `Generated_Data`'s second field is `handwritten_vector`;
-  its datom text is unchanged. A name in the list is a type written by hand,
-  which bears its `Contracted` by hand, as since 51.0.0.
+  its datom text is unchanged. A name in the list is written by hand; one a
+  declaration names bears its `Contracted` by hand, as since 51.0.0.
 - A type cycle across two files that runs through a Signal's implied `Input`
   or `Output`, or an Emission's, is refused at the variant that names across,
-  `Cycle.Ask` at `[ 1 0 0 ]`, where it was refused at the file's head as
+  `Cycle.Ask` (at `[ 1 1 0 0 ]` since 52.0.1), where it was refused at the file's head as
   `Cycle.Input` at `[]`.
 
 ## 51.0.0: every type bears its own digest; the greeting is borne apart

@@ -246,7 +246,7 @@ fn types_that_reach_each_other_across_two_files_are_refused_when_read_together()
             panic!("a conceptual refusal");
         };
         assert_eq!(conceptual.problem, Problem::Cycle(first.to_owned()));
-        assert_eq!(conceptual.integer_vector, vec![1, 0, 0]);
+        assert_eq!(conceptual.integer_vector, vec![1, 1, 0, 0]);
         // Verify, which writes nothing, reads them together and refuses too.
         assert!(nexus(&order).verify().is_err());
     }
@@ -267,7 +267,7 @@ fn types_that_reach_each_other_across_two_files_are_refused_when_read_together()
             panic!("a conceptual refusal");
         };
         assert_eq!(conceptual.problem, Problem::Cycle(first.to_owned()));
-        assert_eq!(conceptual.integer_vector, vec![1, 0, 0]);
+        assert_eq!(conceptual.integer_vector, vec![1, 1, 0, 0]);
     }
     // In one file, the cycle is seen whole and closed.
     let one = "Library [] [ A.{ Option<B> } B.{ ⟦ A ⟧ } ]";
