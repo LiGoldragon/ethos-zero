@@ -11,9 +11,10 @@
 //! made where it is declared, and a type written by hand bears its digest by
 //! hand: one that bears none does not build. A type of a layer below signal,
 //! Rust's standard and core libraries, Protos and the Datom Codec, bears none:
-//! its name stands for it, as a built-in's does. A Signal's greeting is the
-//! digest of its `Input` composed with the digest of its `Output`, the
-//! Signal's alone, borne apart as `::signal::Greeting::GREETING`.
+//! its name stands for it, as a built-in's does. Such a path cannot be given
+//! to a handwritten head that takes in its arguments' digests. A Signal's
+//! greeting is the digest of its `Input` composed with the digest of its
+//! `Output`, the Signal's alone, borne apart as `::signal::Greeting::GREETING`.
 //!
 //! Walk the authored File, not the Rust projection: resolving a sibling may
 //! rewrite an imported payload.
@@ -26,7 +27,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::checking::{Identified, Spanning, Titled, Uniting};
-use crate::generation::{Emitting, Parametrizing, Tokening};
+use crate::generation::{Emitting, ModulePath, Parametrizing, Tokening};
 use crate::nexus::{Importing, Providing};
 use crate::sectioning::{Hoisting, Sectioning};
 use crate::{
@@ -166,28 +167,6 @@ impl Namespaces for Association {
     fn namespaces<'a>(&'a self, found: &mut Vec<Use<'a>>) {
         self.identity.namespaces(found);
         self.traits.namespaces(found);
-    }
-}
-
-/// The trait whose capability names the Rust module a source stands for: a
-/// rooted crate path from the crate root, a sibling or a local path as written.
-trait ModulePath {
-    fn module(&self) -> TokenStream;
-}
-
-impl ModulePath for Source {
-    fn module(&self) -> TokenStream {
-        let path = self.tokens();
-        if self.rooted()
-            && !self
-                .segments()
-                .first()
-                .is_some_and(|s| matches!(s.0.as_str(), "self" | "super" | "crate"))
-        {
-            quote! { ::#path }
-        } else {
-            quote! { #path }
-        }
     }
 }
 
@@ -665,7 +644,8 @@ impl Planning for [(&str, &File)] {
             }
             let resolve = |source: Option<&Source>,
                            name: &Name,
-                           arguments: &[Reference]|
+                           arguments: &[Reference],
+                           hand_argument: Option<&Path>|
              -> Result<Option<Child>, Refusal> {
                 // The arguments an applied head is given, as the namer's
                 // fields write them. Written only for a digest-bearing head.
@@ -697,6 +677,14 @@ impl Planning for [(&str, &File)] {
                         matches!(s.0.as_str(), "std" | "core" | "protos" | "datom_codec")
                     })
                 {
+                    if let Some(node) = hand_argument {
+                        let mut path = vec![1];
+                        path.extend_from_slice(node);
+                        return Err(Refusal {
+                            module: nodes[n].file,
+                            error: Error::conceptual(path, Problem::Placement(name.0.clone())),
+                        });
+                    }
                     return Ok(None);
                 }
                 let given = give();
@@ -760,7 +748,11 @@ impl Planning for [(&str, &File)] {
                         Some((node, beside)),
                     ),
                 };
-                let child = resolve(source, name, arguments)?;
+                let hand_argument = paths
+                    .as_ref()
+                    .filter(|_| in_hand_argument)
+                    .map(|(node, _)| node);
+                let child = resolve(source, name, arguments, hand_argument)?;
                 // A handwritten head takes in its arguments itself, but
                 // the cycle check still needs to see those links.
                 if let Some(hand) = &hand {

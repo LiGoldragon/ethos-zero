@@ -348,6 +348,70 @@ fn a_handwritten_head_cannot_enter_an_argument_that_reaches_its_namer() {
 }
 
 #[test]
+fn a_handwritten_head_refuses_below_signal_paths_at_the_argument() {
+    for (source, at, name) in [
+        (
+            "Library [ :crate:handwritten:[ Kept ] ] [ A.{ Kept<:protos:Error> } ]",
+            ":protos:Error",
+            "Error",
+        ),
+        (
+            "Library [ :crate:handwritten:[ Kept ] ] [ A.{ Kept<:protos:Integer> } ]",
+            ":protos:Integer",
+            "Integer",
+        ),
+        (
+            "Library [ :crate:handwritten:[ Kept ] :datom_codec:[ Lower.Error ] ]
+             [ A.{ Kept<⦃ String Option<Lower> ⦄> } ]",
+            "Lower",
+            "Lower",
+        ),
+        (
+            "Library [ :nexus:[ Kept ] ] [ A.{ Kept<Kept<:core:option:Option<Integer>>> } ]",
+            ":core:option:Option",
+            "Option",
+        ),
+    ] {
+        let potential = Potential::<File>::from(source);
+        let file = potential.actualize().expect("valid fixture syntax");
+        let error = file.generate().expect_err("a below-Signal argument");
+        assert_eq!(file.validate().unwrap_err(), error, "{source}");
+        let location = potential.locate(&error);
+        let offset = source.rfind(at).expect("argument in fixture");
+        let before = &source[..offset];
+        assert_eq!(location.line.0, before.lines().count() as i64, "{source}");
+        assert_eq!(
+            location.column.0,
+            before.rsplit('\n').next().unwrap().chars().count() as i64 + 1,
+            "{source}",
+        );
+        let Error::Conceptual(data) = error else {
+            panic!("expected a conceptual refusal");
+        };
+        assert_eq!(
+            data.problem,
+            Problem::Placement(name.to_owned()),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn a_named_argument_supplies_its_digest_without_reopening_its_declaration() {
+    let rust = generated(
+        "Library [ :crate:handwritten:[ Kept ] ]
+         [ A.{ Kept<Leaf> } Leaf.:protos:Error Bare.{ Kept<Integer> } ]",
+    );
+    let named = borne(&rust, "A");
+    in_order(&named, &[reference("crate::handwritten::Kept<Leaf>")]);
+    assert_eq!(named.matches("CONTRACT_DIGEST").count(), 1, "{named}");
+    let bare = borne(&rust, "Bare");
+    in_order(&bare, &[reference("crate::handwritten::Kept<i64>")]);
+    assert_eq!(bare.matches("CONTRACT_DIGEST").count(), 1, "{bare}");
+    assert!(borne(&rust, "Leaf").ends_with("&[])"), "{rust}");
+}
+
+#[test]
 fn ordinary_recursion_does_not_taint_an_unrelated_handwritten_application() {
     let rust = generated(
         "Library [ :crate:handwritten:[ Kept ] ] [ A.{ Kept<Leaf> Option<A> } Leaf.Integer ]",
@@ -460,17 +524,15 @@ fn an_applied_head_written_by_hand_in_this_crate_is_listed_and_gives_the_digest_
 }
 
 #[test]
-fn an_applied_head_under_a_built_in_given_a_vector_or_in_an_implied_variant_gives_its_digest() {
+fn an_applied_head_under_a_built_in_or_in_an_implied_variant_gives_its_digest() {
     let rust = generated(
-        "Signal [ :nexus:[ ConfigurationState ] ]
+        "Signal [ :nexus:[ ConfigurationState NestedState.ConfigurationState ] ]
          [ Tell ]
          [ Told.ConfigurationState<Settings> ]
          [ Settings.Integer
-           Count.Integer
            Wrapped.Option<ConfigurationState<Settings>>
-           Listed.ConfigurationState<⟦ Count ⟧>
-           Nested.ConfigurationState<ConfigurationState<Settings>>
-           Lower.:core:option:Option<Count> ]",
+           Nested.ConfigurationState<:nexus:ConfigurationState<NestedState<Settings>>>
+           Lower.:core:option:Option<Settings> ]",
     );
     let head = reference("::nexus::ConfigurationState<Settings>");
     // Under a built-in: the built-in stands in the print, then the applied
@@ -479,26 +541,21 @@ fn an_applied_head_under_a_built_in_given_a_vector_or_in_an_implied_variant_give
     assert!(!wrapped.contains("Option"), "{wrapped}");
     in_order(&wrapped, std::slice::from_ref(&head));
     assert_eq!(wrapped.matches("CONTRACT_DIGEST").count(), 1, "{wrapped}");
-    // Given a vector: keep the vector as part of the instantiated head.
-    let listed = borne(&rust, "Listed");
-    in_order(
-        &listed,
-        &[reference(
-            "::nexus::ConfigurationState<alloc::vec::Vec<Count>>",
-        )],
-    );
-    assert_eq!(listed.matches("CONTRACT_DIGEST").count(), 1, "{listed}");
+    // Every external applied head is rooted, both in the field and in the
+    // instantiated digest binding: imported, literal, and imported by alias.
+    let path = "::nexus::ConfigurationState<::nexus::ConfigurationState<::nexus::ConfigurationState<Settings>>>";
     let nested = borne(&rust, "Nested");
-    in_order(
-        &nested,
-        &[reference(
-            "::nexus::ConfigurationState<nexus::ConfigurationState<Settings>>",
-        )],
-    );
+    in_order(&nested, &[reference(path)]);
     assert_eq!(nested.matches("CONTRACT_DIGEST").count(), 1, "{nested}");
+    let squeezed: String = rust.chars().filter(|c| !c.is_whitespace()).collect();
+    let squeezed = squeezed.replace(",>", ">").replace(",)", ")");
+    assert!(
+        squeezed.contains(&format!("pubstructNested(pub{path});")),
+        "{rust}"
+    );
     // Below Signal, the declaration still takes in the head's argument.
     let lower = borne(&rust, "Lower");
-    in_order(&lower, &[reference("Count")]);
+    in_order(&lower, &[reference("Settings")]);
     assert_eq!(lower.matches("CONTRACT_DIGEST").count(), 1, "{lower}");
     // In an implied enum's variant, the greeting reaches the head via Output.
     let output = borne(&rust, "Output");

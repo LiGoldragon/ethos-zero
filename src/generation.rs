@@ -30,8 +30,8 @@ use crate::signature::{Place, Stance, Standing};
 use crate::{
     AssociatedConstant, AssociatedType, Association, Capability, Constraint, File, Generating,
     Identity, Intrinsic, Name, NamedReference, OpenEnumeration, Position, Receiver, Reference,
-    ReferenceAccess, Resolution, Resolving, Scope, Signature, Source, TraitBody, TraitDeclaration,
-    TypeDeclaration, Variant,
+    ReferenceAccess, Resolution, Resolving, Scope, Signature, Source, Spelled, TraitBody,
+    TraitDeclaration, TypeDeclaration, Variant,
 };
 
 // ---------------------------------------------------------------------------
@@ -55,6 +55,28 @@ impl Tokening for Source {
         let path: syn::Path =
             syn::parse_str(self.as_ref()).expect("a source was validated as a path");
         quote! { #path }
+    }
+}
+
+/// The Rust module a source stands for: a rooted crate path from the crate
+/// root, a sibling or a local path as written.
+pub(crate) trait ModulePath {
+    fn module(&self) -> TokenStream;
+}
+
+impl ModulePath for Source {
+    fn module(&self) -> TokenStream {
+        let path = self.tokens();
+        if self.rooted()
+            && !self
+                .segments()
+                .first()
+                .is_some_and(|s| matches!(s.0.as_str(), "self" | "super" | "crate"))
+        {
+            quote! { ::#path }
+        } else {
+            path
+        }
     }
 }
 
@@ -187,9 +209,16 @@ impl Emitting for Reference {
         } else {
             quote! { < #( #arguments ),* > }
         };
+        let module = |source: &Source| {
+            if arguments.is_empty() {
+                source.tokens()
+            } else {
+                source.module()
+            }
+        };
         let name = reference.name.tokens();
         if let Some(source) = &reference.source {
-            let source = source.tokens();
+            let source = module(source);
             return quote! { #source :: #name #applied };
         }
         match scope.resolve(&reference.name) {
@@ -206,7 +235,7 @@ impl Emitting for Reference {
                         return quote! { core::marker::Send #applied };
                     }
                 }
-                let source = source.tokens();
+                let source = module(&source);
                 let emitted = emitted.tokens();
                 quote! { #source :: #emitted #applied }
             }

@@ -277,7 +277,7 @@ rec {
       };
       "ethos-zero" = rec {
         crateName = "ethos-zero";
-        version = "52.0.8";
+        version = "52.0.9";
         edition = "2024";
         crateBin = [
           {
@@ -938,14 +938,14 @@ rec {
       };
       "signal" = rec {
         crateName = "signal";
-        version = "17.0.0";
+        version = "18.0.1";
         edition = "2024";
         links = "signal";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/signal";
-          rev = "2289bedbfc4931eab43d7cf539622475cdb7badf";
-          sha256 = "0vrjp9qn0njim0m8rxq12q02rq1n4pk9pmvz7935mja2iwdbxg0x";
+          rev = "616fd94221cdb9dd5cd1b36f775e84a065454642";
+          sha256 = "1ki4xrd2sa6h3q7xpcqglyag00799j6qh4sdl90zf9lza9kb88rj";
         };
         dependencies = [
           {

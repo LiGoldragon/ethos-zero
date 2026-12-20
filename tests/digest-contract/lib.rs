@@ -176,6 +176,28 @@ mod tests {
     }
 
     #[test]
+    fn a_handwritten_head_builds_and_takes_in_builtin_argument_digests() {
+        use super::handwritten::Kept;
+        use baseline::applied::{Count, Listed, Named};
+
+        let count = Handshake::composed(own("Count.Integer"), &[]);
+        let vector = Handshake::composed(named("Vector"), &[count]);
+        let own_kept = own("Kept<Kept>.{ Kept }");
+        let kept_vector = Handshake::composed(own_kept, &[vector]);
+        let kept_string = Handshake::composed(own_kept, &[named("String")]);
+        assert_eq!(Kept::<Vec<Count>>::CONTRACT_DIGEST, kept_vector);
+        assert_eq!(Kept::<String>::CONTRACT_DIGEST, kept_string);
+        assert_eq!(
+            Listed::CONTRACT_DIGEST,
+            Handshake::composed(own("Listed.{ Kept<⟦Count⟧> }"), &[kept_vector])
+        );
+        assert_eq!(
+            Named::CONTRACT_DIGEST,
+            Handshake::composed(own("Named.{ Kept<String> }"), &[kept_string])
+        );
+    }
+
+    #[test]
     fn two_types_that_name_each_other_each_enter_the_other_once() {
         let alpha = own("Alpha.{ Option<Beta> }");
         let beta = own("Beta.{\n    ⟦Alpha⟧\n    Missing }");

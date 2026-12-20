@@ -71,7 +71,7 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
 name = "ethos-zero"
-version = "52.0.8"
+version = "52.0.9"
 dependencies = [
  "datom-codec",
  "fnv",
@@ -286,8 +286,8 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "signal"
-version = "17.0.0"
-source = "git+https://github.com/LiGoldragon/signal?rev=2289bedbfc4931eab43d7cf539622475cdb7badf#2289bedbfc4931eab43d7cf539622475cdb7badf"
+version = "18.0.1"
+source = "git+https://github.com/LiGoldragon/signal?rev=616fd94221cdb9dd5cd1b36f775e84a065454642#616fd94221cdb9dd5cd1b36f775e84a065454642"
 dependencies = [
  "futures-core",
  "rkyv",

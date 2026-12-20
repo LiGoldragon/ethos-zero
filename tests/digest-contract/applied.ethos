@@ -1,5 +1,7 @@
 Library
 [ :crate:handwritten:Kept ]
 [ Applied.{ Kept<Count> Count }
+  Listed.{ Kept<⟦ Count ⟧> }
+  Named.{ Kept<String> }
   Count.Integer
   Label.String ]

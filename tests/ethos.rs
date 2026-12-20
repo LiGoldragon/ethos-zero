@@ -649,7 +649,7 @@ fn a_sourced_generic_in_a_data_position_reads_and_reprints() {
         Ok(generated) => generated.rust,
         Err(_) => panic!("a sourced generic position generates"),
     };
-    assert!(generated.contains("pub string_vector: external::Vector<alloc::string::String>"));
+    assert!(generated.contains("pub string_vector: ::external::Vector<alloc::string::String>"));
 }
 
 #[test]
@@ -842,7 +842,8 @@ fn a_sibling_inline_in_an_alias_puts_the_colon_where_the_period_was() {
         "{generated}"
     );
     assert!(
-        generated.contains("pub struct Listed(pub external::sub::Vector<alloc::string::String>);"),
+        generated
+            .contains("pub struct Listed(pub ::external::sub::Vector<alloc::string::String>);"),
         "{generated}"
     );
     // The sibling prints with the colon, the crate with the period before its own.
@@ -1082,7 +1083,7 @@ fn a_bare_variant_named_as_an_imported_type_carries_it() {
 fn a_field_is_named_for_its_type_alone_never_its_namespace() {
     let rust = "Library [ :nexus:[ ConfigurationState ] :signal_orchestrate:[ OrchestrateNexusConfiguration ] ] [ StoredMetadata.{ ConfigurationState<OrchestrateNexusConfiguration> } Errors.{ :a:Error :b:sub:Error } Sourced.{ :flow_ethos:message:Type :external:Vector<String> } ] [] []".compact();
     assert!(
-        rust.contains("puborchestrate_nexus_configuration_configuration_state:nexus::ConfigurationState<signal_orchestrate::OrchestrateNexusConfiguration,>"),
+        rust.contains("puborchestrate_nexus_configuration_configuration_state:::nexus::ConfigurationState<signal_orchestrate::OrchestrateNexusConfiguration,>"),
         "{rust}"
     );
     assert!(
@@ -1090,7 +1091,7 @@ fn a_field_is_named_for_its_type_alone_never_its_namespace() {
         "{rust}"
     );
     assert!(
-        rust.contains("pubstructSourced{pubr#type:flow_ethos::message::Type,pubstring_vector:external::Vector<alloc::string::String>,}"),
+        rust.contains("pubstructSourced{pubr#type:flow_ethos::message::Type,pubstring_vector:::external::Vector<alloc::string::String>,}"),
         "{rust}"
     );
 }
@@ -1944,7 +1945,7 @@ fn white_vectors_keep_their_meaning_when_the_legacy_name_is_imported() {
     let rust = "Library [ :external:Vector ] [ External.Vector<String> BuiltIn.⟦ String ⟧ ] [] []"
         .compact();
     assert!(
-        rust.contains("pubstructExternal(pubexternal::Vector<alloc::string::String>)"),
+        rust.contains("pubstructExternal(pub::external::Vector<alloc::string::String>)"),
         "{rust}"
     );
     assert!(
