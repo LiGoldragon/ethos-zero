@@ -62,7 +62,7 @@
             features = [ "default" ];
             runTests = false;
           };
-          # The real Signal 17 library is a dev-only dependency.  Resolve the
+          # The real Signal library is a dev-only dependency.  Resolve the
           # member's test graph to obtain exactly that library derivation,
           # without adding Signal to the production compiler.
           testCrates = workspace.internal.builtRustCratesWithFeatures {

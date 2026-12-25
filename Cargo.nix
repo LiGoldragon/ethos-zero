@@ -938,14 +938,14 @@ rec {
       };
       "signal" = rec {
         crateName = "signal";
-        version = "18.0.0";
+        version = "19.0.0";
         edition = "2024";
         links = "signal";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/signal";
-          rev = "43a06f2f4c08d99ad7a6263a5ac4b074d6fc8d58";
-          sha256 = "0nmrc7943qa3lvbbzrx6rw3ihh6nrpwwj31ki5xk085qpmiinvq2";
+          rev = "c238f37cb9a507b67096894a98e4ca80e387187a";
+          sha256 = "0xnkrrlfapn9a6hqvm37w8ih2cmr8czm99696c66n0fna3zxzqjn";
         };
         dependencies = [
           {

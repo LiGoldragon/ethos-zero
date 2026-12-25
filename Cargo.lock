@@ -286,8 +286,8 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "signal"
-version = "18.0.0"
-source = "git+https://github.com/LiGoldragon/signal?rev=43a06f2f4c08d99ad7a6263a5ac4b074d6fc8d58#43a06f2f4c08d99ad7a6263a5ac4b074d6fc8d58"
+version = "19.0.0"
+source = "git+https://github.com/LiGoldragon/signal?rev=c238f37cb9a507b67096894a98e4ca80e387187a#c238f37cb9a507b67096894a98e4ca80e387187a"
 dependencies = [
  "futures-core",
  "rkyv",
