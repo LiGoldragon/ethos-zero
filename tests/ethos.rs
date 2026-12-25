@@ -4,7 +4,6 @@
 
 use ethos_zero::{
     Actualizing, ArityProblem, Error, File, Form, Generating, Potential, Printable, Problem,
-    Wrapper_Data,
 };
 use protos::{Compactable, Protosizable, Textualizable};
 
@@ -879,32 +878,58 @@ impl Refusing for str {
     }
 }
 
-/// The wrapper problem carrying the head and the structural type it wrapped.
-fn wrapper(head: &str, wrapped: &str) -> Problem {
-    Problem::Wrapper(Wrapper_Data {
-        first_string: head.to_owned(),
-        second_string: wrapped.to_owned(),
-    })
-}
-
 #[test]
-fn types_section_declarations_refuse_wrapper_named_structs_and_enums() {
-    for (source, problem) in [
+fn a_name_over_any_type_is_a_new_type() {
+    for (source, expected) in [
         (
-            "Library [] [ Record.{ String } Wrapped.Record ] [] []",
-            wrapper("Wrapped", "Record"),
+            "Library [] [ Record.{ String } Named.Record ] [] []",
+            "pubstructNamed(pubRecord);",
         ),
         (
-            "Library [] [ Choice.[ First Second ] Wrapped.Choice ] [] []",
-            wrapper("Wrapped", "Choice"),
+            "Library [] [ Choice.[ First Second ] Named.Choice ] [] []",
+            "pubstructNamed(pubChoice);",
         ),
         (
-            "Signal [] [ Ask ] [] [ Wrapped.Input ]",
-            wrapper("Wrapped", "Input"),
+            "Library [] [ Domain.( System ) Named.Domain ] [] []",
+            "pubstructNamed(pubDomain);",
+        ),
+        (
+            "Library [] [ Record.{ String } Named.Record Again.Named ] [] []",
+            "pubstructAgain(pubNamed);",
+        ),
+        (
+            "Library [] [ Record.{ String } Holder.{ ⟦Named.Record⟧ Integer } ] [] []",
+            "pubstructNamed(pubRecord);",
+        ),
+        (
+            "Library [] [ Record.{ String } All.⟦Named.Record⟧ ] [] []",
+            "pubstructNamed(pubRecord);",
+        ),
+        (
+            "Signal [] [ Ask ] [ Told ] [ Named.Input ]",
+            "pubstructNamed(pubInput);",
+        ),
+        (
+            "Matrix [] [ Record.{ String } Named.Record ] [] [] []",
+            "pubstructNamed(pubRecord);",
+        ),
+        (
+            "Emission [] [ Go.String ] [ Gone ] [ Record.{ String } Named.Record ]",
+            "pubstructNamed(pubRecord);",
         ),
     ] {
-        assert_eq!(source.refusal().1, problem, "{source}");
+        let file = read(source);
+        assert_eq!(file, read(&file.protosize().textualize()), "{source}");
+        let rust = source.compact();
+        assert!(rust.contains(expected), "{expected} in {rust}");
     }
+    // A new type over a type that holds it by value has no finite value.
+    assert_eq!(
+        "Library [] [ Record.{ Named } Named.Record ] [] []"
+            .refusal()
+            .1,
+        Problem::Cycle("Record".to_owned())
+    );
 }
 
 #[test]
@@ -2013,15 +2038,6 @@ fn an_inline_vector_element_is_checked_like_an_ordinary_declaration() {
             other => panic!("{source} must fail vector arity, got {other:?}"),
         }
     }
-    assert_eq!(
-        "Library [] [ Work.{ String } Topics.⟦Topic.Work⟧ ] [] []"
-            .refusal()
-            .1,
-        Problem::Wrapper(Wrapper_Data {
-            first_string: "Topic".to_owned(),
-            second_string: "Work".to_owned(),
-        })
-    );
 }
 
 // ---------------------------------------------------------------------------

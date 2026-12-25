@@ -21,7 +21,6 @@ Library
             Intrinsic.String
             Case.String
             Renamed.String
-            Wrapper.{ String String }
             DuplicateField.String
             Unpaired.String
             LoneVariant.String

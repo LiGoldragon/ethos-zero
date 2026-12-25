@@ -120,6 +120,8 @@ fn a_named_variant_uses_the_carried_types_datom_and_a_unit_uses_only_its_name() 
 mod map_locks;
 #[path = "generated/multi-types.rs"]
 mod multi_types;
+#[path = "generated/named-types.rs"]
+mod named_types;
 #[path = "generated/nested-collision.rs"]
 mod nested_collision;
 #[path = "generated/orchestrate.rs"]
@@ -276,6 +278,77 @@ fn recursive_generated_signal_archives_and_restores() {
     let restored =
         rkyv::from_bytes::<tree_types::Knot, rkyv::rancor::Error>(&bytes).expect("restore knot");
     assert_eq!(restored, knot);
+}
+
+#[test]
+fn a_new_type_over_a_declared_type_reads_writes_and_archives_as_that_type() {
+    use datom_codec::{Actualizing, Budget, Datomizable, Potential};
+    use named_types::{
+        ForgottenJob, FormerState, Grafted, Grafting, Input, Job, JobName, JobState, LastState,
+        Output, Relayed, SiblingJob, Standing, Tree,
+    };
+    use protos::{Compactable, Protosizable, ReaderBudget};
+
+    /// The value a text reads as and is written as, archived and restored.
+    macro_rules! crosses {
+        ($type:ty, $value:expr, $text:expr) => {
+            let value: $type = $value;
+            let read = Potential::<$type>::from($text).actualize(&mut Budget {
+                remaining: 1024,
+                reader: ReaderBudget::try_from(1024).unwrap(),
+                depth: 0,
+                maximum_depth: 64,
+            });
+            assert_eq!(read.as_ref(), Ok(&value));
+            assert_eq!(value.datomize(vec![]).protosize().compact(), $text);
+            let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&value).expect("archives");
+            let restored =
+                rkyv::from_bytes::<$type, rkyv::rancor::Error>(&bytes).expect("restores");
+            assert_eq!(restored, value);
+        };
+    }
+    let job = |name: &str| Job {
+        job_name: JobName(name.to_owned()),
+        integer: 7,
+    };
+    let leaf = |name: &str| {
+        Grafted(Tree {
+            job_name: JobName(name.to_owned()),
+            grafted_vector: vec![],
+            grafted_option: None,
+        })
+    };
+    let grafted = Grafted(Tree {
+        job_name: JobName("root".to_owned()),
+        grafted_vector: vec![leaf("one"), leaf("two")],
+        grafted_option: Some(Box::new(leaf("three"))),
+    });
+    crosses!(
+        Input,
+        Input::Forget(ForgottenJob(job("build"))),
+        "Forget.{ build 7 }"
+    );
+    crosses!(
+        Relayed,
+        Relayed(Input::Forget(ForgottenJob(job("build")))),
+        "Forget.{ build 7 }"
+    );
+    crosses!(
+        Output,
+        Output::Forgotten(Standing {
+            last_state: LastState(JobState::Ended(3)),
+            former_state: FormerState(LastState(JobState::Running)),
+            sibling_job_vector: vec![SiblingJob(job("sibling"))],
+        }),
+        "Forgotten.{ Ended.3 Running [ { sibling 7 } ] }"
+    );
+    let text = "{ root [ { one [] None } { two [] None } ] Some.{ three [] None } }";
+    crosses!(Grafted, grafted.clone(), text);
+    crosses!(
+        Output,
+        Output::Regrown(Grafting::Refused(grafted)),
+        format!("Regrown.Refused.{text}").as_str()
+    );
 }
 
 #[test]

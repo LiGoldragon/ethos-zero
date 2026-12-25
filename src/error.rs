@@ -53,16 +53,6 @@ pub struct Arity_Data {
     feature = "datom",
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
-pub struct Wrapper_Data {
-    pub first_string: alloc::string::String,
-    pub second_string: alloc::string::String,
-}
-#[rustfmt::skip]
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
-)]
 pub struct UnknownName_Data {
     pub first_string: alloc::string::String,
     pub second_string: alloc::string::String,
@@ -89,7 +79,6 @@ pub enum Problem {
     Intrinsic(alloc::string::String),
     Case(alloc::string::String),
     Renamed(alloc::string::String),
-    Wrapper(Wrapper_Data),
     DuplicateField(alloc::string::String),
     Unpaired(alloc::string::String),
     LoneVariant(alloc::string::String),

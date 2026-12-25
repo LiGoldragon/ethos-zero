@@ -452,6 +452,13 @@ struct `pub struct LockId(pub i64)`, with the same archive and optional
 datom derives as every other declared type. The name is therefore its own
 Rust type rather than another spelling of the type it holds.
 
+The type under the name may be any: a built-in, an import, a vector, another
+newtype, a struct, an enum, or what the root generates. `ForgottenJob.Job` is a
+new type, right where the thing is not what its type says; where the type is
+already the right one, the type is used by its own name. Which of the two it is
+the author judges, and Ethos Zero does not. In datom a newtype is written as
+what it holds.
+
 An import from a crate starts with a colon, then the uncapitalized namespace
 segments, each followed by a colon, then the capitalized name:
 `:flow_ethos:message:Type` imports one name, `:protos:[ String Integer ]`
@@ -480,7 +487,7 @@ sibling not beside the file is refused as `UnknownNamespace.<stem>` at its
 segment, and a name it does not give as `UnknownName.{ <stem> <Name> }` at that
 name, `UnknownName.{ signal Textualisable }`; a name imported twice is a
 `Collision`. A source opening with a word of more than one segment,
-`tally:signal:[ Total ]`, is refused as `UnknownNamespace.«tally:signal»` even
+`tally:signal:[ Total ]`, is refused as `UnknownNamespace.tally:signal` even
 read alone. In a Nexus the sibling is the module of that stem; `Check`, `Verify`
 and `Generate` through the CLI read a sibling the set does not hold from
 `<stem>.ethos` beside the file that imports it, for its names alone. A file

@@ -2,7 +2,9 @@
 
 use std::process::Command;
 
+use datom_codec::{Datomizable, Path};
 use ethos_zero::{Actualizing, File, Potential, Printable};
+use protos::{Compactable, Protosizable};
 
 /// The limits the tests configure: what the operator's file holds.
 const LIMITS: &str = "{ 4096 4096 4096 }\n";
@@ -95,8 +97,9 @@ impl Scratching for str {
     }
 }
 
-fn opaque(text: &str) -> String {
-    format!("«{text}»")
+/// A string as a datom holds it: the writer says whether it stands bare.
+fn datom(text: &str) -> String {
+    text.to_owned().datomize(Path::new()).protosize().compact()
 }
 
 fn generate(source: &str, directory: &str) -> String {
@@ -104,11 +107,11 @@ fn generate(source: &str, directory: &str) -> String {
 }
 
 fn generate_all(sources: &[&str], directory: &str) -> String {
-    let written: Vec<_> = sources.iter().map(|source| opaque(source)).collect();
+    let sources: Vec<_> = sources.iter().map(|source| datom(source)).collect();
     format!(
         "Generate.{{ [ {} ] {} }}",
-        written.join(" "),
-        opaque(directory)
+        sources.join(" "),
+        datom(directory)
     )
 }
 
@@ -175,9 +178,9 @@ fn generate_crate_rejects_a_malformed_digest_inventory() {
     let directory = "generate-crate".scratch();
     let source = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/record-types.ethos");
     let argument = format!(
-        "GenerateCrate.{{ {{ [ {} ] {} }} [ {{ record-types nope «:crate» }} ] }}",
-        opaque(source),
-        opaque(&directory)
+        "GenerateCrate.{{ {{ [ {} ] {} }} [ {{ record-types nope :crate }} ] }}",
+        datom(source),
+        datom(&directory)
     );
     let (success, output) = [argument.as_str()].invoke();
     assert!(!success, "{output}");
@@ -197,7 +200,7 @@ fn both_generation_operations_return_the_source_and_the_omitted_names() {
     assert!(success, "{out}");
     assert!(out.contains("Manual") && out.contains("Native"), "{out}");
     let request = format!(
-        "GenerateCrate.{{ {{ [ «{root}» «{user}» ] «{directory}» }} [ {{ root «:crate» «:crate» }} ] }}"
+        "GenerateCrate.{{ {{ [ {root} {user} ] {directory} }} [ {{ root :crate :crate }} ] }}"
     );
     let (success, out) = [request.as_str()].invoke();
     assert!(success, "{out}");
@@ -223,10 +226,10 @@ fn the_roots_of_a_nexus_are_generated_together_each_into_a_module_of_its_files_n
     let root = format!("{}/fixtures/nexus/tally", env!("CARGO_MANIFEST_DIR"));
     let argument = format!(
         "Generate.{{ [ {} {} {} ] {} }}",
-        opaque(&format!("{root}/signal.ethos")),
-        opaque(&format!("{root}/memory.ethos")),
-        opaque(&format!("{root}/process.ethos")),
-        opaque(&directory)
+        datom(&format!("{root}/signal.ethos")),
+        datom(&format!("{root}/memory.ethos")),
+        datom(&format!("{root}/process.ethos")),
+        datom(&directory)
     );
     let (success, output) = [argument.as_str()].invoke();
     assert!(success, "{output}");
@@ -365,12 +368,12 @@ impl Writing for str {
 }
 
 fn check(source: &str) -> String {
-    format!("Check.{}", opaque(source))
+    format!("Check.{}", datom(source))
 }
 
 fn verify(sources: &[&str]) -> String {
-    let written: Vec<_> = sources.iter().map(|source| opaque(source)).collect();
-    format!("Verify.[ {} ]", written.join(" "))
+    let sources: Vec<_> = sources.iter().map(|source| datom(source)).collect();
+    format!("Verify.[ {} ]", sources.join(" "))
 }
 
 #[test]
@@ -728,7 +731,7 @@ fn the_flow_nexus_fixtures_check() {
     }
 }
 
-const QUERY: &str = "Check.«/nowhere/missing.ethos»";
+const QUERY: &str = "Check./nowhere/missing.ethos";
 
 #[test]
 fn an_absent_configuration_is_refused_naming_its_path_before_the_request_is_read() {
@@ -817,7 +820,7 @@ fn the_configuration_is_sought_under_home_when_the_configuration_home_is_unset_o
 
 #[test]
 fn a_small_limit_in_the_file_is_honoured_as_the_reader_refuses_today() {
-    let request = "Generate.{ [ «/a» ] «/b» }";
+    let request = "Generate.{ [ /a ] /b }";
     for (limits, expected) in [
         (
             "{ 4096 4096 4096 }",
@@ -841,6 +844,35 @@ fn a_small_limit_in_the_file_is_honoured_as_the_reader_refuses_today() {
         assert_eq!(ran.stderr, "", "{limits}");
         assert_eq!(ran.stdout, format!("{expected}\n"), "{limits}");
     }
+}
+
+#[test]
+fn a_path_without_a_space_is_refused_in_guillemets_and_one_with_a_space_needs_them() {
+    for (request, path) in [
+        ("Check.«/nowhere/missing.ethos»", "[ 1 ]"),
+        (
+            "Generate.{ [ «/nowhere/missing.ethos» ] /out }",
+            "[ 1 0 0 ]",
+        ),
+    ] {
+        let (success, output) = [request].invoke();
+        assert!(!success);
+        assert_eq!(
+            output,
+            format!(
+                "Malformed.{{ Datom {path} Value.{{ «a string without a space is written bare, not in guillemets» /nowhere/missing.ethos }} }}\n"
+            )
+        );
+    }
+    let directory = "with a space".scratch();
+    std::fs::create_dir_all(&directory).unwrap();
+    let source = format!("{directory}/record.ethos");
+    std::fs::write(&source, "Library [] [ Record.{ String } ] [] []").unwrap();
+    let (success, output) = [format!("Check.«{source}»").as_str()].invoke();
+    assert!(success, "{output}");
+    assert_eq!(output, format!("Checked.[ «{source}» ]\n"));
+    let (success, output) = [format!("Check.{source}").as_str()].invoke();
+    assert!(!success, "{output}");
 }
 
 #[test]

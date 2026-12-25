@@ -15,7 +15,7 @@ for name in error ethos-zero; do
     mkdir -p "$directory"
     status=0
     reply=$("$package/bin/ethos-zero" \
-        "Generate.{ [ «$source» ] «$directory» }" 2>&1) || status=$?
+        "Generate.{ [ $source ] $directory }" 2>&1) || status=$?
     case "$status:$reply" in
         0:Generated.*) ;;
         *)

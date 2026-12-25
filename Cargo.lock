@@ -55,10 +55,10 @@ dependencies = [
 
 [[package]]
 name = "datom-codec"
-version = "0.41.0"
-source = "git+https://github.com/LiGoldragon/datom-codec?rev=f95dddeecaddf1a2ce9314e653c68862cc575e4d#f95dddeecaddf1a2ce9314e653c68862cc575e4d"
+version = "0.42.0"
+source = "git+https://github.com/LiGoldragon/datom-codec?rev=17a49247e06c377cf49a6079fa5472f131947d89#17a49247e06c377cf49a6079fa5472f131947d89"
 dependencies = [
- "datom-codec-derive 0.35.0 (git+https://github.com/LiGoldragon/datom-codec?rev=f95dddeecaddf1a2ce9314e653c68862cc575e4d)",
+ "datom-codec-derive 0.35.0 (git+https://github.com/LiGoldragon/datom-codec?rev=17a49247e06c377cf49a6079fa5472f131947d89)",
  "protos",
  "rkyv",
 ]
@@ -76,7 +76,7 @@ dependencies = [
 [[package]]
 name = "datom-codec-derive"
 version = "0.35.0"
-source = "git+https://github.com/LiGoldragon/datom-codec?rev=f95dddeecaddf1a2ce9314e653c68862cc575e4d#f95dddeecaddf1a2ce9314e653c68862cc575e4d"
+source = "git+https://github.com/LiGoldragon/datom-codec?rev=17a49247e06c377cf49a6079fa5472f131947d89#17a49247e06c377cf49a6079fa5472f131947d89"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -105,9 +105,9 @@ dependencies = [
 
 [[package]]
 name = "ethos-zero"
-version = "42.0.0"
+version = "42.1.0"
 dependencies = [
- "datom-codec 0.41.0",
+ "datom-codec 0.42.0",
  "fnv",
  "prettyplease",
  "proc-macro2",

@@ -39,7 +39,7 @@ rec {
   #
 
   rootCrate = rec {
-    packageId = "ethos-zero 42.0.0";
+    packageId = "ethos-zero 42.1.0";
 
     # Use this attribute to refer to the derivation building your root crate package.
     # You can override the features with rootCrate.build.override { features = [ "default" "feature1" ... ]; }.
@@ -56,9 +56,9 @@ rec {
   # workspaceMembers."${crateName}".build.override { features = [ "default" "feature1" ... ]; }.
   workspaceMembers = {
     "ethos-zero" = rec {
-      packageId = "ethos-zero 42.0.0";
+      packageId = "ethos-zero 42.1.0";
       build = internal.buildRustCrateWithFeatures {
-        packageId = "ethos-zero 42.0.0";
+        packageId = "ethos-zero 42.1.0";
       };
 
       # Debug support which might change between releases.
@@ -239,21 +239,21 @@ rec {
         };
         resolvedDefaultFeatures = [ "rkyv" ];
       };
-      "datom-codec 0.41.0" = rec {
+      "datom-codec 0.42.0" = rec {
         crateName = "datom-codec";
-        version = "0.41.0";
+        version = "0.42.0";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "f95dddeecaddf1a2ce9314e653c68862cc575e4d";
-          sha256 = "1xky0rb0pp7nllvxskk3a0abm6s2fh5n1j1fxrxa1bqibvnjrw4y";
+          rev = "17a49247e06c377cf49a6079fa5472f131947d89";
+          sha256 = "0rm8kin3283yiz52zksb5kkawsr6rdzpacp836kh6mbaqfwgl6cg";
         };
         libName = "datom_codec";
         dependencies = [
           {
             name = "datom-codec-derive";
-            packageId = "git+https://github.com/LiGoldragon/datom-codec?rev=f95dddeecaddf1a2ce9314e653c68862cc575e4d#datom-codec-derive@0.35.0";
+            packageId = "git+https://github.com/LiGoldragon/datom-codec?rev=17a49247e06c377cf49a6079fa5472f131947d89#datom-codec-derive@0.35.0";
             rename = "derive";
           }
           {
@@ -332,9 +332,9 @@ rec {
         };
         resolvedDefaultFeatures = [ "datom" "default" ];
       };
-      "ethos-zero 42.0.0" = rec {
+      "ethos-zero 42.1.0" = rec {
         crateName = "ethos-zero";
-        version = "42.0.0";
+        version = "42.1.0";
         edition = "2024";
         crateBin = [
           {
@@ -348,7 +348,7 @@ rec {
         dependencies = [
           {
             name = "datom-codec";
-            packageId = "datom-codec 0.41.0";
+            packageId = "datom-codec 0.42.0";
             features = [ "rkyv" ];
           }
           {
@@ -496,15 +496,15 @@ rec {
         };
         resolvedDefaultFeatures = [ "alloc" "slab" "std" ];
       };
-      "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#datom-codec-derive@0.35.0" = rec {
+      "git+https://github.com/LiGoldragon/datom-codec?rev=17a49247e06c377cf49a6079fa5472f131947d89#datom-codec-derive@0.35.0" = rec {
         crateName = "datom-codec-derive";
         version = "0.35.0";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "740e59ca7f30ab6faa675537d896fb9a38f46d1c";
-          sha256 = "1xp81lq04127p3a145b72g7k43c6j90rwykcnjd7hqn5xypscfga";
+          rev = "17a49247e06c377cf49a6079fa5472f131947d89";
+          sha256 = "0rm8kin3283yiz52zksb5kkawsr6rdzpacp836kh6mbaqfwgl6cg";
         };
         procMacro = true;
         libName = "datom_codec_derive";
@@ -525,15 +525,15 @@ rec {
         ];
 
       };
-      "git+https://github.com/LiGoldragon/datom-codec?rev=f95dddeecaddf1a2ce9314e653c68862cc575e4d#datom-codec-derive@0.35.0" = rec {
+      "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#datom-codec-derive@0.35.0" = rec {
         crateName = "datom-codec-derive";
         version = "0.35.0";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "f95dddeecaddf1a2ce9314e653c68862cc575e4d";
-          sha256 = "1xky0rb0pp7nllvxskk3a0abm6s2fh5n1j1fxrxa1bqibvnjrw4y";
+          rev = "740e59ca7f30ab6faa675537d896fb9a38f46d1c";
+          sha256 = "1xp81lq04127p3a145b72g7k43c6j90rwykcnjd7hqn5xypscfga";
         };
         procMacro = true;
         libName = "datom_codec_derive";

@@ -2,6 +2,24 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 42.1.0: a string without a space stands bare; a name over any type is a new type
+
+Ethos Zero takes Datom Codec 0.42.0. In a request, a path or a namespace without
+a space is refused in guillemets, `Check.«/a.ethos»`, as
+`Malformed.{ Datom [ 1 ] Value.{ «a string without a space is written bare, not in guillemets» /a.ethos } }`.
+Write `Check./a.ethos`. A path with a space keeps its guillemets. What Ethos Zero
+writes was bare before.
+
+A head over a struct or an enum declared in the file, `ForgottenJob.Job`,
+is a new type at the top of a file and in a vector, as it was in place in a
+struct, in a variant and over an import; `Wrapped.Input`, over what the root
+generates, is one too. The refusal `Wrapper` is gone from `Problem`, and with it
+`Wrapper_Data`: a consumer that matches `Problem` drops that arm.
+
+The generated Rust of every file that was accepted is unchanged. To deploy:
+take the guillemets off such strings in every request, scripts and Nix among
+them, then repin.
+
 ## 42.0.0: a variant takes its type by name
 
 Replace an explicit self-spelling such as `Lock.Lock` with bare `Lock`.

@@ -19,7 +19,6 @@ use crate::{
     Name, NamedReference, Neighbouring, Placing, Position, Problem, Process, ProcessDeclaration,
     Reference, ReferenceAccess, Resolution, Resolving, Role, Scope, Signal, Signature, Spelled,
     TraitBody, TraitDeclaration, TypeDeclaration, UnknownName_Data, Validating, Variant,
-    Wrapper_Data,
 };
 
 /// A schema must remain small enough for complete whole-file checking to have
@@ -1232,7 +1231,6 @@ impl Checkable for crate::Library {
         self.declared().distinct()?;
         self.imports.check_each(scope, 0)?;
         self.types.check_each(scope, 1)?;
-        self.types.refuse_wrapper(scope).place(1)?;
         self.traits.check_each(scope, 2)?;
         self.associations.check_each(scope, 3)
     }
@@ -1247,7 +1245,6 @@ impl Checkable for Signal {
         self.inputs.check_each(scope, 1)?;
         self.outputs.check_answers(scope).place(2)?;
         self.types.check_each(scope, 3)?;
-        self.types.refuse_wrapper(scope).place(3)?;
         self.inputs.paired(&self.outputs).place(1)?;
         self.inputs.capabilities_distinct().place(1)?;
         self.outputs
@@ -1314,7 +1311,6 @@ impl Checkable for Emission {
         self.emissions.check_each(scope, 1)?;
         self.outcomes.check_each(scope, 2)?;
         self.types.check_each(scope, 3)?;
-        self.types.refuse_wrapper(scope).place(3)?;
         // A unit is declared under its emission's name, which must be a
         // name a type may take.
         for unit in scope.file.units() {
@@ -1333,8 +1329,7 @@ impl Checkable for Process {
         self.imports.check_each(scope, 0)?;
         self.processes.names_in(1).distinct()?;
         self.processes.check_each(scope, 1)?;
-        self.types.check_each(scope, 2)?;
-        self.types.refuse_wrapper(scope).place(2)
+        self.types.check_each(scope, 2)
     }
 }
 
@@ -1367,10 +1362,6 @@ impl Checkable for Matrix {
         self.changes.check_each(scope, 2)?;
         self.answers.check_each(scope, 3)?;
         self.types.check_each(scope, 4)?;
-        self.records.refuse_wrapper(scope).place(1)?;
-        self.changes.refuse_wrapper(scope).place(2)?;
-        self.answers.refuse_wrapper(scope).place(3)?;
-        self.types.refuse_wrapper(scope).place(4)?;
         self.changes.paired_with(&self.answers).place(2)
     }
 }
@@ -1640,8 +1631,7 @@ impl Referring for Reference {
                 associated: &[],
                 siblings: scope.siblings,
             };
-            inline.declaration.check(&outer)?;
-            return inline.declaration.refuse_wrapper(&outer);
+            return inline.declaration.check(&outer);
         }
         self.refer_node(scope, role)?;
         if self.stream(scope).is_some() {
@@ -1810,73 +1800,6 @@ impl ReferringParts for Reference {
         for argument in &reference.arguments {
             argument.refer(scope, Role::Type).beside(at).place(BESIDE)?;
             at += argument.span();
-        }
-        Ok(())
-    }
-}
-
-/// The trait whose capability refuses a types-section declaration wrapped
-/// around a named structural type.
-trait WrapperRefusing {
-    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error>;
-}
-
-impl WrapperRefusing for TypeDeclaration {
-    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error> {
-        let TypeDeclaration::Alias(identity, Reference::Named(wrapped)) = self else {
-            return Ok(());
-        };
-        if wrapped.source.is_some() || !wrapped.arguments.is_empty() {
-            return Ok(());
-        }
-        let structural = match scope.resolve(&wrapped.name) {
-            Resolution::Type(name) => {
-                scope.file.implied().contains(&name)
-                    || matches!(
-                        scope.file.declaration(&name),
-                        Some(TypeDeclaration::Struct(_, _) | TypeDeclaration::Enum(_, _))
-                    )
-            }
-            Resolution::Intrinsic(_)
-            | Resolution::Imported(_, _)
-            | Resolution::Trait(_)
-            | Resolution::Parameter(_)
-            | Resolution::Associated(_)
-            | Resolution::Ambiguous(_)
-            | Resolution::Undeclared => false,
-        };
-        if structural {
-            return Err(Error::conceptual(
-                vec![1],
-                Problem::Wrapper(Wrapper_Data {
-                    first_string: identity.name.0.clone(),
-                    second_string: wrapped.name.0.clone(),
-                }),
-            ));
-        }
-        Ok(())
-    }
-}
-
-impl WrapperRefusing for [Entry] {
-    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error> {
-        let mut at = 0;
-        for entry in self {
-            if let Entry::Declared(declaration) = entry {
-                declaration.refuse_wrapper(scope).beside(at)?;
-            }
-            at += entry.span();
-        }
-        Ok(())
-    }
-}
-
-impl WrapperRefusing for [TypeDeclaration] {
-    fn refuse_wrapper(&self, scope: &Scope) -> Result<(), Error> {
-        let mut at = 0;
-        for declaration in self {
-            declaration.refuse_wrapper(scope).beside(at)?;
-            at += declaration.span();
         }
         Ok(())
     }

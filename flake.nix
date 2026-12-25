@@ -15,7 +15,7 @@
       flake = false;
     };
     datom-codec = {
-      url = "github:LiGoldragon/datom-codec/1f1dc65b816daa3ba7e28efa83a9676283641a0a";
+      url = "github:LiGoldragon/datom-codec/17a49247e06c377cf49a6079fa5472f131947d89";
       flake = false;
     };
   };

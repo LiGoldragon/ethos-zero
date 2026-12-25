@@ -1,0 +1,16 @@
+; A name over a type is a new type, whatever the type is: right where the thing is not what its type says
+Signal
+[]
+[ Forget.ForgottenJob  Regrow.Grafted ]
+[ Forgotten.Standing  Regrown.Grafting ]
+[ JobName.String
+  Job.{ JobName Integer }
+  JobState.[ Running Ended.Integer ]
+  ForgottenJob.Job              ; over a struct
+  LastState.JobState            ; over an enumeration
+  FormerState.LastState         ; over a new type
+  Standing.{ LastState FormerState ⟦ SiblingJob.Job ⟧ }
+  Tree.{ JobName ⟦ Grafted ⟧ Option<Grafted> }
+  Grafted.Tree                  ; over the struct that holds it
+  Grafting.[ Refused.Grafted  Bare ]
+  Relayed.Input ]               ; over what the root generates
