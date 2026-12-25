@@ -50,7 +50,7 @@ pub mod handwritten {
 #[cfg(test)]
 mod tests {
     use super::{baseline, baseline_cycle, revision, revision_cycle, rewrite};
-    use ::signal::{ContractDigest, Contracted, Handshake, HandshakeReceipt};
+    use ::signal::{ContractDigest, Greeting, Handshake, HandshakeReceipt};
 
     fn fnv(bytes: impl IntoIterator<Item = u8>) -> i64 {
         let mut hash = 14_695_981_039_346_656_037_u64;

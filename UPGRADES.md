@@ -1,5 +1,11 @@
 # Upgrades
 
+## 42.1.1 — Signal 17 greeting projection
+
+An input-bearing Signal now implements Signal 17’s `Greeting` on its
+`Input`. The greeting uses the same combined `DIGEST` as 42.1.0, with
+no change to the namespace digest rule or to Datom reading.
+
 How to deploy each breaking change of ethos-zero.
 
 ## 42.1.0: a string without a space stands bare; a name over any type is a new type

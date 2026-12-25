@@ -39,7 +39,7 @@ rec {
   #
 
   rootCrate = rec {
-    packageId = "ethos-zero 42.1.0";
+    packageId = "ethos-zero";
 
     # Use this attribute to refer to the derivation building your root crate package.
     # You can override the features with rootCrate.build.override { features = [ "default" "feature1" ... ]; }.
@@ -56,9 +56,9 @@ rec {
   # workspaceMembers."${crateName}".build.override { features = [ "default" "feature1" ... ]; }.
   workspaceMembers = {
     "ethos-zero" = rec {
-      packageId = "ethos-zero 42.1.0";
+      packageId = "ethos-zero";
       build = internal.buildRustCrateWithFeatures {
-        packageId = "ethos-zero 42.1.0";
+        packageId = "ethos-zero";
       };
 
       # Debug support which might change between releases.
@@ -205,41 +205,7 @@ rec {
           "rustc-dep-of-std" = [ "core" ];
         };
       };
-      "datom-codec 0.40.0" = rec {
-        crateName = "datom-codec";
-        version = "0.40.0";
-        edition = "2024";
-        workspace_member = null;
-        src = pkgs.fetchgit {
-          url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "740e59ca7f30ab6faa675537d896fb9a38f46d1c";
-          sha256 = "1xp81lq04127p3a145b72g7k43c6j90rwykcnjd7hqn5xypscfga";
-        };
-        libName = "datom_codec";
-        dependencies = [
-          {
-            name = "datom-codec-derive";
-            packageId = "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#datom-codec-derive@0.35.0";
-            rename = "derive";
-          }
-          {
-            name = "protos";
-            packageId = "protos";
-          }
-          {
-            name = "rkyv";
-            packageId = "rkyv";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [ "std" "bytecheck" "little_endian" "pointer_width_32" "unaligned" ];
-          }
-        ];
-        features = {
-          "rkyv" = [ "dep:rkyv" "protos/rkyv" ];
-        };
-        resolvedDefaultFeatures = [ "rkyv" ];
-      };
-      "datom-codec 0.42.0" = rec {
+      "datom-codec" = rec {
         crateName = "datom-codec";
         version = "0.42.0";
         edition = "2024";
@@ -253,7 +219,7 @@ rec {
         dependencies = [
           {
             name = "datom-codec-derive";
-            packageId = "git+https://github.com/LiGoldragon/datom-codec?rev=17a49247e06c377cf49a6079fa5472f131947d89#datom-codec-derive@0.35.0";
+            packageId = "datom-codec-derive";
             rename = "derive";
           }
           {
@@ -273,6 +239,35 @@ rec {
         };
         resolvedDefaultFeatures = [ "rkyv" ];
       };
+      "datom-codec-derive" = rec {
+        crateName = "datom-codec-derive";
+        version = "0.35.0";
+        edition = "2024";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/LiGoldragon/datom-codec";
+          rev = "17a49247e06c377cf49a6079fa5472f131947d89";
+          sha256 = "0rm8kin3283yiz52zksb5kkawsr6rdzpacp836kh6mbaqfwgl6cg";
+        };
+        procMacro = true;
+        libName = "datom_codec_derive";
+        dependencies = [
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+          }
+          {
+            name = "syn";
+            packageId = "syn 2.0.119";
+            features = [ "full" ];
+          }
+        ];
+
+      };
       "equivalent" = rec {
         crateName = "equivalent";
         version = "1.0.2";
@@ -280,61 +275,9 @@ rec {
         sha256 = "03swzqznragy8n0x31lqc78g2af054jwivp7lkrbrc0khz74lyl7";
 
       };
-      "ethos-zero 36.0.0" = rec {
+      "ethos-zero" = rec {
         crateName = "ethos-zero";
-        version = "36.0.0";
-        edition = "2024";
-        crateBin = [];
-        workspace_member = null;
-        src = pkgs.fetchgit {
-          url = "https://github.com/LiGoldragon/ethos-zero";
-          rev = "e6081fccf52a60b8facd8f66b79f733f5e093689";
-          sha256 = "1y2d0jm5gmblnh9k1r2bpbz2fkjimd47vyk781npwv2gzrd9yd60";
-        };
-        libName = "ethos_zero";
-        dependencies = [
-          {
-            name = "datom-codec";
-            packageId = "datom-codec 0.40.0";
-            features = [ "rkyv" ];
-          }
-          {
-            name = "prettyplease";
-            packageId = "prettyplease";
-          }
-          {
-            name = "proc-macro2";
-            packageId = "proc-macro2";
-          }
-          {
-            name = "protos";
-            packageId = "protos";
-            features = [ "rkyv" ];
-          }
-          {
-            name = "quote";
-            packageId = "quote";
-          }
-          {
-            name = "rkyv";
-            packageId = "rkyv";
-            usesDefaultFeatures = false;
-            features = [ "std" "bytecheck" "little_endian" "pointer_width_32" "unaligned" ];
-          }
-          {
-            name = "syn";
-            packageId = "syn 3.0.5";
-            features = [ "full" ];
-          }
-        ];
-        features = {
-          "default" = [ "datom" ];
-        };
-        resolvedDefaultFeatures = [ "datom" "default" ];
-      };
-      "ethos-zero 42.1.0" = rec {
-        crateName = "ethos-zero";
-        version = "42.1.0";
+        version = "42.1.1";
         edition = "2024";
         crateBin = [
           {
@@ -348,7 +291,7 @@ rec {
         dependencies = [
           {
             name = "datom-codec";
-            packageId = "datom-codec 0.42.0";
+            packageId = "datom-codec";
             features = [ "rkyv" ];
           }
           {
@@ -495,64 +438,6 @@ rec {
           "write-all-vectored" = [ "io" ];
         };
         resolvedDefaultFeatures = [ "alloc" "slab" "std" ];
-      };
-      "git+https://github.com/LiGoldragon/datom-codec?rev=17a49247e06c377cf49a6079fa5472f131947d89#datom-codec-derive@0.35.0" = rec {
-        crateName = "datom-codec-derive";
-        version = "0.35.0";
-        edition = "2024";
-        workspace_member = null;
-        src = pkgs.fetchgit {
-          url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "17a49247e06c377cf49a6079fa5472f131947d89";
-          sha256 = "0rm8kin3283yiz52zksb5kkawsr6rdzpacp836kh6mbaqfwgl6cg";
-        };
-        procMacro = true;
-        libName = "datom_codec_derive";
-        dependencies = [
-          {
-            name = "proc-macro2";
-            packageId = "proc-macro2";
-          }
-          {
-            name = "quote";
-            packageId = "quote";
-          }
-          {
-            name = "syn";
-            packageId = "syn 2.0.119";
-            features = [ "full" ];
-          }
-        ];
-
-      };
-      "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#datom-codec-derive@0.35.0" = rec {
-        crateName = "datom-codec-derive";
-        version = "0.35.0";
-        edition = "2024";
-        workspace_member = null;
-        src = pkgs.fetchgit {
-          url = "https://github.com/LiGoldragon/datom-codec";
-          rev = "740e59ca7f30ab6faa675537d896fb9a38f46d1c";
-          sha256 = "1xp81lq04127p3a145b72g7k43c6j90rwykcnjd7hqn5xypscfga";
-        };
-        procMacro = true;
-        libName = "datom_codec_derive";
-        dependencies = [
-          {
-            name = "proc-macro2";
-            packageId = "proc-macro2";
-          }
-          {
-            name = "quote";
-            packageId = "quote";
-          }
-          {
-            name = "syn";
-            packageId = "syn 2.0.119";
-            features = [ "full" ];
-          }
-        ];
-
       };
       "hashbrown" = rec {
         crateName = "hashbrown";
@@ -1053,14 +938,14 @@ rec {
       };
       "signal" = rec {
         crateName = "signal";
-        version = "14.0.0";
+        version = "18.0.0";
         edition = "2024";
         links = "signal";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/signal";
-          rev = "16e21efe533c6b318abb2bd8f7ca670c0a9ed75d";
-          sha256 = "1swwf9x8x794h7xsii2fqs530kgfx5118a55w04qn9f8kzslvja9";
+          rev = "43a06f2f4c08d99ad7a6263a5ac4b074d6fc8d58";
+          sha256 = "0nmrc7943qa3lvbbzrx6rw3ihh6nrpwwj31ki5xk085qpmiinvq2";
         };
         dependencies = [
           {
@@ -1077,12 +962,6 @@ rec {
           {
             name = "thiserror";
             packageId = "thiserror";
-          }
-        ];
-        buildDependencies = [
-          {
-            name = "ethos-zero";
-            packageId = "ethos-zero 36.0.0";
           }
         ];
         features = {

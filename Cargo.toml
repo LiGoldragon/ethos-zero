@@ -1,6 +1,6 @@
 [package]
 name         = "ethos-zero"
-version      = "42.1.0"
+version      = "42.1.1"
 edition      = "2024"
 rust-version = "1.89"
 license      = "MIT OR Apache-2.0"
@@ -34,7 +34,7 @@ prettyplease = "0.3"
 rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
 
 [dev-dependencies]
-signal-wire = { package = "signal", git = "https://github.com/LiGoldragon/signal", rev = "16e21efe533c6b318abb2bd8f7ca670c0a9ed75d" }
+signal-wire = { package = "signal", git = "https://github.com/LiGoldragon/signal", rev = "43a06f2f4c08d99ad7a6263a5ac4b074d6fc8d58" }
 translator-contract = { git = "https://github.com/LiGoldragon/translator", rev = "c0bc2a8beb6fe00228f9ad7e40a63a95b875c0a6" }
 
 [[test]]
