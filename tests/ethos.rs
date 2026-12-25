@@ -584,7 +584,7 @@ fn a_dotted_source_is_refused() {
         Err(Error::Conceptual(data)) => {
             assert_eq!(data.problem, Problem::Expected(Form::Reference));
         }
-        Err(Error::Structural(_)) => panic!("the dotted source form is a conceptual refusal"),
+        Err(Error::Structural_Error(_)) => panic!("the dotted source form is a conceptual refusal"),
         Ok(_) => panic!("the dotted source form remains refused"),
     }
 }
@@ -724,7 +724,7 @@ fn an_import_refuses_a_capitalized_segment_and_places_its_names_below_its_segmen
                 assert_eq!(data.problem, Problem::Name(name.to_owned()), "{source}");
                 assert_eq!(data.integer_vector, path, "{source}");
             }
-            Err(Error::Structural(_)) => panic!("{source} is a conceptual refusal"),
+            Err(Error::Structural_Error(_)) => panic!("{source} is a conceptual refusal"),
             Ok(_) => panic!("{source} must be refused"),
         }
     }
@@ -808,7 +808,7 @@ fn a_rooted_namespace_segment_is_uncapitalized_and_a_name_seen_twice_is_placed_b
                     data.problem
                 );
             }
-            Err(Error::Structural(_)) => panic!("{source} is a conceptual refusal"),
+            Err(Error::Structural_Error(_)) => panic!("{source} is a conceptual refusal"),
             Ok(_) => panic!("{source} must be refused"),
         }
     }
@@ -872,7 +872,7 @@ impl Refusing for str {
     fn refusal(&self) -> (Vec<i64>, Problem) {
         match read(self).generate() {
             Err(Error::Conceptual(data)) => (data.integer_vector, data.problem),
-            Err(Error::Structural(_)) => panic!("{self} must be refused conceptually"),
+            Err(Error::Structural_Error(_)) => panic!("{self} must be refused conceptually"),
             Ok(_) => panic!("{self} must be refused"),
         }
     }
@@ -2054,7 +2054,7 @@ impl Unreading for str {
     fn unread(&self) -> (Vec<i64>, Problem) {
         match Potential::<File>::from(self).actualize() {
             Err(Error::Conceptual(data)) => (data.integer_vector, data.problem),
-            Err(Error::Structural(_)) => panic!("{self} must be refused conceptually"),
+            Err(Error::Structural_Error(_)) => panic!("{self} must be refused conceptually"),
             Ok(_) => panic!("{self} must be refused as it is read"),
         }
     }

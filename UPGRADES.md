@@ -2,6 +2,18 @@
 
 How to deploy each breaking change of ethos-zero.
 
+## 54.0.0 — named structural errors
+
+**Breaking:** the library's `Error::Structural` is now
+`Error::Structural_Error`. The CLI's `Generation_Error::Structural` is
+`Generation_Error::StructuralError` and its Datom tag is
+`StructuralError`, inside `Rejected`. Recompile Rust consumers and
+change callers that match the old tag. `Conceptual` is unchanged.
+
+Protos 0.38.0 and Datom Codec 0.43.0 report unclosed delimiters by name,
+such as `Unclosed.Brace`. The CLI command syntax, generated runtime
+greetings, and the combined digest rule do not change.
+
 ## 53.0.0 — Signal’s greeting projection
 
 **Breaking:** generated Signals with inputs require Signal 17 or later.

@@ -64,17 +64,17 @@
     "datom-codec_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1798225961,
-        "narHash": "sha256-jxn6uMNqVQOnGegydX/LJmuu5ixLzy/Kj34gMWycqGY=",
+        "lastModified": 1798230006,
+        "narHash": "sha256-eI2VqzkcspXQ2B+Uy80l/pu+2/O4j5R9/Rm5UIZoKec=",
         "owner": "LiGoldragon",
         "repo": "datom-codec",
-        "rev": "17a49247e06c377cf49a6079fa5472f131947d89",
+        "rev": "af2c61709a13ed0d6b1b708ad7ac230918fb415b",
         "type": "github"
       },
       "original": {
         "owner": "LiGoldragon",
         "repo": "datom-codec",
-        "rev": "17a49247e06c377cf49a6079fa5472f131947d89",
+        "rev": "af2c61709a13ed0d6b1b708ad7ac230918fb415b",
         "type": "github"
       }
     },
@@ -135,17 +135,17 @@
     "protos_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1796958332,
-        "narHash": "sha256-wIvXqCV1c7P8sfK3Bwp0/SnItMKY+eGZRqmJatvIvzE=",
+        "lastModified": 1798229760,
+        "narHash": "sha256-fJ/B8njooUE8ZE4VxpEe3qyVk/KCin90Y58hnXZaftQ=",
         "owner": "LiGoldragon",
         "repo": "protos",
-        "rev": "e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3",
+        "rev": "ad0264ba8929758e43fd0be1cf2d79a893326d4a",
         "type": "github"
       },
       "original": {
         "owner": "LiGoldragon",
         "repo": "protos",
-        "rev": "e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3",
+        "rev": "ad0264ba8929758e43fd0be1cf2d79a893326d4a",
         "type": "github"
       }
     },

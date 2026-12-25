@@ -11,11 +11,11 @@
     };
     # The dependencies' own ethos declarations, read by the built tool as a check.
     protos = {
-      url = "github:LiGoldragon/protos/e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3";
+      url = "github:LiGoldragon/protos/ad0264ba8929758e43fd0be1cf2d79a893326d4a";
       flake = false;
     };
     datom-codec = {
-      url = "github:LiGoldragon/datom-codec/17a49247e06c377cf49a6079fa5472f131947d89";
+      url = "github:LiGoldragon/datom-codec/af2c61709a13ed0d6b1b708ad7ac230918fb415b";
       flake = false;
     };
   };

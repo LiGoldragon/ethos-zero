@@ -58,7 +58,7 @@ fn refused(nexus: &Nexus) -> (usize, Vec<i64>, Problem) {
     match nexus.verify() {
         Err(refusal) => match refusal.error {
             Error::Conceptual(data) => (refusal.module, data.integer_vector, data.problem),
-            Error::Structural(_) => panic!("a conceptual refusal is wanted"),
+            Error::Structural_Error(_) => panic!("a conceptual refusal is wanted"),
         },
         Ok(()) => panic!("the Nexus must be refused"),
     }

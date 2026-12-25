@@ -4,7 +4,7 @@ Library
 [ :protos:[ Extent Separator ] ]
 [ Structural_Error.{ Extent
                      :protos:Problem }
-  Error.[ Structural.Structural_Error
+  Error.[ Structural_Error
           Conceptual.{ ⟦ Integer ⟧ Problem } ]
   Problem.[ Root
             Arity.{ Integer Integer }

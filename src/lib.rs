@@ -828,14 +828,14 @@ pub trait ArityProblem {
 impl crate::Pathed for Error {
     fn path(&self) -> &[Integer] {
         match self {
-            Error::Structural(_) => &[],
+            Error::Structural_Error(_) => &[],
             Error::Conceptual(data) => &data.integer_vector,
         }
     }
 
     fn within(self, index: Integer) -> Self {
         match self {
-            Error::Structural(error) => Error::Structural(error),
+            Error::Structural_Error(error) => Error::Structural_Error(error),
             Error::Conceptual(mut data) => {
                 data.integer_vector.insert(0, index);
                 Error::Conceptual(data)
@@ -864,7 +864,7 @@ impl ArityProblem for Problem {
 
 impl From<protos::Error> for Error {
     fn from(error: protos::Error) -> Self {
-        Error::Structural(Structural_Error {
+        Error::Structural_Error(Structural_Error {
             extent: error.extent,
             problem: error.problem,
         })
@@ -1402,7 +1402,7 @@ mod behavior {
     fn sweet_structural_errors_resituate_to_the_authored_source() {
         let source = "Library\n[]\n[ Record.{ String ]\n[]\n[]";
         match Potential::<File>::from(source).actualize() {
-            Err(Error::Structural(data)) => {
+            Err(Error::Structural_Error(data)) => {
                 assert_eq!(data.extent, Extent::from_offsets(29, 29));
                 assert_eq!(source.as_bytes()[data.extent.start().get()], b']');
             }

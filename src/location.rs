@@ -94,7 +94,7 @@ impl Lining for str {
 impl Locating for Potential<File> {
     fn locate(&self, error: &Error) -> Location {
         let offset = match error {
-            Error::Structural(error) => error.extent.start().get(),
+            Error::Structural_Error(error) => error.extent.start().get(),
             Error::Conceptual(data) => match self.0.canonicalize() {
                 Ok(canonical) => match canonical.text.protosize() {
                     Ok(protos) => canonical

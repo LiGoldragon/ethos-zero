@@ -18,6 +18,7 @@
 ; Files headed Memory or Sema are refused as Renamed.Matrix. Operation is not a root.
 Library
 [ :datom_codec:[ Error ]
+  :protos:StructuralError.Error
   :ethos_zero:[ Problem Location ] ]
 [ Query.[ Generate.Generation
           GenerateCrate.GenerationCrate
@@ -46,7 +47,7 @@ Library
                          Unopened.{ String String }
                          Invalid.{ String Error }
                          OutOfRange.{ String InputLimits } ]
-  Generation_Error.[ Structural.:protos:Error
+  Generation_Error.[ StructuralError
                      Conceptual.{ ⟦ Integer ⟧
                                   :ethos_zero:Problem } ] ]
 []

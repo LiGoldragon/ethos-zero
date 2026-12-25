@@ -211,6 +211,6 @@ pub struct Conceptual_Data {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum Generation_Error {
-    Structural(protos::Error),
+    StructuralError(protos::Error),
     Conceptual(Conceptual_Data),
 }

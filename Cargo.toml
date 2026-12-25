@@ -1,6 +1,6 @@
 [package]
 name         = "ethos-zero"
-version      = "53.0.0"
+version      = "54.0.0"
 edition      = "2024"
 rust-version = "1.89"
 license      = "MIT OR Apache-2.0"
@@ -24,8 +24,8 @@ default = ["datom"]
 datom = []
 
 [dependencies]
-protos      = { git = "https://github.com/LiGoldragon/protos",  rev = "e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3", features = ["rkyv"] }
-datom-codec = { git = "https://github.com/LiGoldragon/datom-codec", rev = "17a49247e06c377cf49a6079fa5472f131947d89", features = ["rkyv"] }
+protos      = { git = "https://github.com/LiGoldragon/protos",  rev = "ad0264ba8929758e43fd0be1cf2d79a893326d4a", features = ["rkyv"] }
+datom-codec = { git = "https://github.com/LiGoldragon/datom-codec", rev = "af2c61709a13ed0d6b1b708ad7ac230918fb415b", features = ["rkyv"] }
 fnv         = "1"
 quote       = "1"
 proc-macro2 = "1"
@@ -34,7 +34,7 @@ prettyplease = "0.3"
 rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
 
 [dev-dependencies]
-signal-wire = { package = "signal", git = "https://github.com/LiGoldragon/signal", rev = "c238f37cb9a507b67096894a98e4ca80e387187a" }
+signal-wire = { package = "signal", git = "https://github.com/LiGoldragon/signal", rev = "96e32521f36ea84992d21f12369a21605502f339" }
 translator-contract = { git = "https://github.com/LiGoldragon/translator", rev = "c0bc2a8beb6fe00228f9ad7e40a63a95b875c0a6" }
 
 [[test]]

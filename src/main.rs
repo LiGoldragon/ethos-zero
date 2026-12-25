@@ -97,10 +97,12 @@ impl Exiting for ConfigurationRefusal {
 impl Erroring<Generation_Error> for ethos_zero::Error {
     fn error(self) -> Generation_Error {
         match self {
-            ethos_zero::Error::Structural(error) => Generation_Error::Structural(protos::Error {
-                extent: error.extent,
-                problem: error.problem,
-            }),
+            ethos_zero::Error::Structural_Error(error) => {
+                Generation_Error::StructuralError(protos::Error {
+                    extent: error.extent,
+                    problem: error.problem,
+                })
+            }
             ethos_zero::Error::Conceptual(data) => {
                 Generation_Error::Conceptual(Generation_Conceptual_Data {
                     integer_vector: data.integer_vector,

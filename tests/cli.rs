@@ -599,9 +599,24 @@ fn check_locates_a_structural_error_at_its_extent() {
     let (success, output) = [argument.as_str()].invoke();
     assert!(!success);
     assert!(
-        output.starts_with(&format!("Rejected.{{ {source} {{ 3 19 }} Structural.")),
+        output.starts_with(&format!("Rejected.{{ {source} {{ 3 19 }} StructuralError.")),
         "{output}"
     );
+}
+
+#[test]
+fn check_names_an_unclosed_delimiter() {
+    let directory = "unclosed".scratch();
+    let source = directory.write_source("unclosed", "Library\n[]\n[ Record.{ String");
+    let argument = check(&source);
+    let (success, output) = [argument.as_str()].invoke();
+    assert!(!success);
+    assert!(
+        output.starts_with(&format!("Rejected.{{ {source} ")),
+        "{output}"
+    );
+    assert!(output.contains(" StructuralError."), "{output}");
+    assert!(output.ends_with(" Unclosed.Bracket } }\n"), "{output}");
 }
 
 #[test]

@@ -34,7 +34,7 @@ pub struct Conceptual_Data {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub enum Error {
-    Structural(Structural_Error),
+    Structural_Error(Structural_Error),
     Conceptual(Conceptual_Data),
 }
 #[rustfmt::skip]
