@@ -1,0 +1,16 @@
+[package]
+name = "examples"
+version = "0.1.0"
+edition = "2024"
+description = "What the second Ethos looks like, and the Rust it becomes"
+publish = false
+
+[dependencies]
+protos = { path = "../protos" }
+rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
+
+[dev-dependencies]
+ethos = { path = "../ethos" }
+
+[lints]
+workspace = true

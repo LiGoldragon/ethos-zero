@@ -1,10 +1,10 @@
 //! The two primordial names: `Name` is capitalized, `Word` is not.
 
+use crate::Problem;
 use crate::datom::{Composable, Datomizable};
 use crate::problem::Expected;
 use crate::reading::Error;
 use crate::structure::{Built, Form, Refusing, Shape, Shaped, Structure};
-use crate::Problem;
 use rkyv::{Archive, Deserialize, Serialize};
 
 /// The name of a type, of a trait, of a variant.

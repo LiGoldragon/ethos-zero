@@ -1,0 +1,9 @@
+Purity.[ Pure Impure ]
+
+Depth.Integer
+
+Depths.⟦Depth⟧
+
+Meaning.String              ; impure
+
+Reading.{ Purity Integer }  ; the integer is a part, Reading is the codon

@@ -251,9 +251,13 @@ pub trait Trailing {
 
 impl Trailing for Vec<Structure> {
     /// The empty ones at the end are left out. An empty one that stands before
-    /// a full one is written `None`, or the full one would be read in its place.
+    /// a full one is written `None`, or the full one would be read in its place:
+    /// that is this edition's own, for no word says what is written there.
     fn trail(&mut self, optional: Vec<Option<Structure>>) {
-        let full = optional.iter().rposition(Option::is_some).map_or(0, |last| last + 1);
+        let full = optional
+            .iter()
+            .rposition(Option::is_some)
+            .map_or(0, |last| last + 1);
         for one in optional.into_iter().take(full) {
             self.push(one.unwrap_or_else(|| "None".headed(None)));
         }
@@ -297,7 +301,9 @@ impl Placing for Places<'_> {
         self.taken += 1;
         match self.held.get(self.taken - 1) {
             None => Ok(None),
-            Some(held) if held.part() == Some(("None", None)) => Ok(None),
+            Some(held) if held.part() == Some(("None", None)) && self.taken < self.held.len() => {
+                Ok(None)
+            }
             Some(held) => T::compose(held).map(Some),
         }
     }
@@ -360,7 +366,7 @@ impl<K: Datomizable + Composable + Ord, V: Datomizable + Composable> Enveloping 
     fn held(&self) -> Vec<Structure> {
         self.iter()
             .map(|(key, value)| {
-                let (key, value) = (key.datomize().as_key(), value.datomize());
+                let (key, value) = (key.datomize().key(), value.datomize());
                 Form::Named(Box::new(key), Separator::Dot, Box::new(value)).built()
             })
             .collect()
@@ -372,7 +378,7 @@ impl<K: Datomizable + Composable + Ord, V: Datomizable + Composable> Enveloping 
             let Form::Named(key, Separator::Dot, value) = &entry.form else {
                 return Err(entry.expected("a key, a dot, a value"));
             };
-            let composed = K::compose(&key.as_value())?;
+            let composed = K::compose(&key.value())?;
             if map.insert(composed, V::compose(value)?).is_some() {
                 return Err(key.refuse(Problem::Twice(Twice(key.textualize()))));
             }
@@ -385,19 +391,19 @@ by_envelope!([K: Datomizable + Composable + Ord, V: Datomizable + Composable] BT
 /// A string that holds a separator, where it is the key of a map, stands in
 /// feathers: bare, it would be parted at that separator.
 trait Keyed {
-    fn as_key(self) -> Structure;
-    fn as_value(&self) -> Structure;
+    fn key(self) -> Structure;
+    fn value(&self) -> Structure;
 }
 
 impl Keyed for Structure {
-    fn as_key(self) -> Structure {
+    fn key(self) -> Structure {
         match self.form {
             Form::Bare(run) if run.parts() => Form::Feathered(run).built(),
             _ => self,
         }
     }
 
-    fn as_value(&self) -> Structure {
+    fn value(&self) -> Structure {
         match &self.form {
             Form::Feathered(run) if run.stands_bare() && run.parts() => Structure {
                 extent: self.extent,

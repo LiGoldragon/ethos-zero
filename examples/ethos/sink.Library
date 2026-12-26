@@ -1,0 +1,16 @@
+⦃ ⦄
+
+⦃ Sink.{ Label.String Held.⟦String⟧ }
+  SinkError.[ Closed Full ] ⦄
+
+⦃ Summarizable.[ summarize.[ String ] ]
+  Fillable.{
+    [ Summarizable ]
+    [ Item<Summarizable> ]
+    [ CAPACITY.Integer ]
+    [ push!{ [ Summarizable ] [ Result<Integer SinkError> ] }
+      take!{ [ Item ] [] }
+      drain![ ⟦String⟧ ]
+      create:[ Self ] ] } ⦄
+
+⦃ Sink.[ Summarizable Fillable ] ⦄

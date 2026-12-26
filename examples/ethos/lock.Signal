@@ -1,0 +1,12 @@
+; A signal is a struct: its imports, what comes in, what goes out, its types.
+⦃ clock.[ Milliseconds ] ⦄
+
+[ Lock.LockRequest
+  Release.LockId ]
+
+[ Locked.LockId
+  Released.LockId
+  Refused.[ Held Unknown ] ]
+
+⦃ LockId.Integer
+  LockRequest.{ LockName.String Milliseconds } ⦄

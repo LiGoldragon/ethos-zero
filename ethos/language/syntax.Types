@@ -20,7 +20,11 @@ Body.⟨
   ⦃⦄.MapBody
   ⟨⟩.StructuralBody
   Name.Newtype
+  Named.Definition
   Applied ⟩
+
+; Timeout.Milliseconds.Integer: a new type over a type that is defined in line.
+Definition.{ Name Box<Body> }
 
 StructBody.⟦Place⟧
 EnumBody.⟦Variant⟧
@@ -36,8 +40,6 @@ Place.⟨
   Named.Definition
   Applied
   ⟦⟧.VectorBody ⟩
-
-Definition.{ Name Box<Body> }
 
 ; Option<Year>: text follows the name.
 Applied.{ Name Given.⟨ <>.Places.⟦Place⟧ ⟩ }

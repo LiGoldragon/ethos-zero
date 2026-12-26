@@ -1,0 +1,33 @@
+⦃ main.⦃
+    alarm.ethos/alarm
+    call.ethos/call
+    clock.ethos/clock
+    codon.ethos/codon
+    herdr.ethos/herdr
+    job.ethos/job
+    kinds.ethos/kinds
+    lock.ethos/lock
+    memory.ethos/memory
+    number.ethos/number
+    shape.ethos/shape
+    sink.ethos/sink
+    week.ethos/week ⦄
+  redesign.⦃
+    alarm.ethos/alarm
+    clock.vision/clock/0.2.0.md ⦄
+  refused.⦃
+    clash.refused/clash
+    clock.ethos/clock
+    every.refused/every
+    extension.refused/extension
+    fileless.refused/fileless
+    inline.refused/inline
+    missing.refused/missing
+    nowhere.nowhere/nowhere
+    outcome.refused/outcome
+    place.refused/place
+    twice.refused/twice
+    unclosed.refused/unclosed
+    undeclared.refused/undeclared
+    unshaped.refused/unshaped ⦄
+  written.⦃ clock.written/clock ⦄ ⦄

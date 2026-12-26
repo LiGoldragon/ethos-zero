@@ -76,7 +76,10 @@ pub trait Glyphed: Sized + Copy + 'static {
     fn glyphs(self) -> (char, char);
 
     fn opened_by(glyph: char) -> Option<Self> {
-        Self::ALL.iter().copied().find(|one| one.glyphs().0 == glyph)
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|one| one.glyphs().0 == glyph)
     }
 }
 
@@ -128,14 +131,19 @@ impl Glyphed for Separator {
 pub trait Delimiting {
     /// Opens or closes an envelope, or opens a comment: it ends a bare run.
     fn delimits(self) -> bool;
+    fn closes(self) -> bool;
 }
 
 impl Delimiting for char {
     fn delimits(self) -> bool {
-        matches!(self, '«' | '»' | ';')
+        matches!(self, '«' | ';') || Envelope::opened_by(self).is_some() || self.closes()
+    }
+
+    fn closes(self) -> bool {
+        self == '»'
             || Envelope::ALL
                 .iter()
-                .any(|envelope| self == envelope.glyphs().0 || self == envelope.glyphs().1)
+                .any(|envelope| self == envelope.glyphs().1)
     }
 }
 

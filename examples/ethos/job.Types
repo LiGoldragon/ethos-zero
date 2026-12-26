@@ -1,0 +1,5 @@
+JobId.Integer
+
+Ending.[ TimedOut Lost ExitCode.Integer ]    ; ExitCode, not Exited.ExitCode
+
+Notice.[ JobId Forgotten.JobId ]             ; a forgotten job id is not a job id

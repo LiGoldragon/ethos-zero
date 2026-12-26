@@ -1,0 +1,4 @@
+⦃ lock.[ LockId LockRequest ] ⦄
+
+⦃ Locks.⦃ LockId LockRequest ⦄
+  Memory.{ Locks NextId.LockId } ⦄

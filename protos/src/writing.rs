@@ -94,7 +94,10 @@ trait Hanging {
 
 impl Hanging for String {
     fn column(&self) -> usize {
-        self.chars().rev().take_while(|glyph| *glyph != '\n').count()
+        self.chars()
+            .rev()
+            .take_while(|glyph| *glyph != '\n')
+            .count()
     }
 
     fn hang(&mut self, column: usize) {

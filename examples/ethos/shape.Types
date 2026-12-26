@@ -1,0 +1,9 @@
+; A structural enum: what is read is told by its structure alone.
+Amount.⟨
+  Name
+  Word.Count.Integer
+  Named.Priced.{ Name Integer }
+  Applied.Discounted.{ Name Rates.⟨ <>.Percents.⟦Integer⟧ ⟩ }
+  Feathered.Remark.String
+  {}.Range.{ Low.Integer High.Integer }
+  ⟦⟧.Several.⟦Amount⟧ ⟩

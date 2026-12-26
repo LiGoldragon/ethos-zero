@@ -1,0 +1,4 @@
+; A comment, and an empty line, keep their numbers.
+
+Timer.{
+  ( Milliseconds ) }

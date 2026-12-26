@@ -1,0 +1,7 @@
+Version.Integer
+
+Subversion.Integer
+
+Revision.Integer
+
+Number.{ Version Option<Subversion> Option<Revision> }

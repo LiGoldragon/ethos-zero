@@ -35,7 +35,8 @@ fn the_print_hangs_what_has_a_next_layer() {
   Marks.⟦Mark⟧
   Ending.[ TimedOut Lost ] ⦄";
     assert_eq!(text.structure().unwrap().textualize(), text);
-    let nested = "{ Ada\n  { «12 Rue de la Paix» Paris 75002 }\n  [ Author\n    Reviewer.{ 2024 17 } ] }";
+    let nested =
+        "{ Ada\n  { «12 Rue de la Paix» Paris 75002 }\n  [ Author\n    Reviewer.{ 2024 17 } ] }";
     assert_eq!(nested.structure().unwrap().textualize(), nested);
 }
 
@@ -44,12 +45,18 @@ fn what_is_wrong_is_said_at_its_place() {
     for (text, problem, start) in [
         ("", "Missing", 0),
         ("a b", "Several", 2),
-        ("{ a [ b }", "Unexpected", 8),
+        ("{ a [ b }", "Unclosed", 4),
+        ("a )", "Several", 2),
+        (")", "Unexpected", 0),
         ("{ a", "Unclosed", 0),
         ("«a", "Unclosed", 0),
     ] {
         let error = text.structure().unwrap_err();
-        assert!(error.problem.datom().starts_with(problem), "{text}: {}", error.problem.datom());
+        assert!(
+            error.problem.datom().starts_with(problem),
+            "{text}: {}",
+            error.problem.datom()
+        );
         assert_eq!(error.extent.start, start, "{text}");
     }
 }
@@ -73,7 +80,11 @@ fn a_string_is_bare_where_it_can_be() {
 
 #[test]
 fn a_map_keeps_a_key_whole() {
-    let map = BTreeMap::from([("a.b".to_owned(), 1), ("c".to_owned(), 2), ("d e".to_owned(), 3)]);
+    let map = BTreeMap::from([
+        ("a.b".to_owned(), 1),
+        ("c".to_owned(), 2),
+        ("d e".to_owned(), 3),
+    ]);
     let text = "⦃ «a.b».1\n  c.2\n  «d e».3 ⦄";
     assert_eq!(map.datom(), text);
     assert_eq!(BTreeMap::read(text).unwrap(), map);

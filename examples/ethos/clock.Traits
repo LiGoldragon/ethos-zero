@@ -1,0 +1,6 @@
+; An input that names a trait takes anything that bears it.
+Elapsing.[
+  remaining.[ Milliseconds ]
+  spend!{ [ Milliseconds ] [ Boolean ] }
+  follow!{ [ Elapsing ] [] }
+  started:{ [ Timer ] [ Self ] } ]

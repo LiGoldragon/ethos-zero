@@ -1,0 +1,5 @@
+; The first edition took this, and called the one type Outcome_Data.
+⦃ ⦄
+[ Command.String ]
+[ Outcome.[ Done Failed ] ]
+⦃ ⦄

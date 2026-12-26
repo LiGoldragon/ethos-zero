@@ -1,0 +1,12 @@
+; All five.
+Comment.String
+
+Line.Integer
+
+Mark.[ Dot Semicolon Comment ]      ; Comment carries its type
+
+Position.{ Line Column.Integer }    ; Column is defined in line
+
+Marks.⟦Mark⟧                        ; no space inside
+
+Places.⦃ Mark Position ⦄            ; the key, then the value

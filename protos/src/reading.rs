@@ -171,16 +171,16 @@ impl Reading for Reader<'_> {
         loop {
             self.blank();
             match self.glyph() {
-                None => {
-                    self.at = start + opener.len_utf8();
-                    let problem = Problem::Unclosed(Unclosed(opener.to_string()));
-                    return Err(self.error(start, problem));
-                }
                 Some(glyph) if glyph == closer => {
                     self.next();
                     return Ok(held);
                 }
-                Some(_) => held.push(self.whole()?),
+                Some(glyph) if !glyph.closes() => held.push(self.whole()?),
+                _ => {
+                    self.at = start + opener.len_utf8();
+                    let problem = Problem::Unclosed(Unclosed(opener.to_string()));
+                    return Err(self.error(start, problem));
+                }
             }
         }
     }

@@ -1,0 +1,8 @@
+⦃ ⦄
+
+[ Command.{ Verb Arguments.⟦Argument⟧ } ]
+
+[ Done Failed.ExitCode.Integer ]
+
+⦃ Verb.[ List Show ]
+  Argument.[ PaneName.String Quiet ] ⦄

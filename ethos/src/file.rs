@@ -5,8 +5,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use protos::{Composable, Datomizable, Enveloping, Envelope, Error, Structuring};
 use protos::structure::Glyphed;
+use protos::{Composable, Datomizable, Envelope, Enveloping, Error, Structuring};
 
 use crate::command::{
     Column, Extension, Fileless, Line, Load, Position, Reason, Refusal, UnknownEnvironment,
@@ -43,9 +43,9 @@ impl Loading for Load {
         let mut environments = manifest.open_as::<Manifest>()?.0;
         Ok(Environment {
             prelude: Path::new(&self.prelude_path.0).open_as()?,
-            registry: environments.remove(name).ok_or_else(|| {
-                Refusal::UnknownEnvironment(UnknownEnvironment(name.clone()))
-            })?,
+            registry: environments
+                .remove(name)
+                .ok_or_else(|| Refusal::UnknownEnvironment(UnknownEnvironment(name.clone())))?,
             directory: manifest.parent().unwrap_or(Path::new("")).to_owned(),
         })
     }
@@ -106,7 +106,11 @@ impl Opening for Path {
     fn beside(&self) -> Result<Vec<Source>, Refusal> {
         let directory = self.parent().unwrap_or(Path::new(""));
         let mut paths = fs::read_dir(directory)
-            .and_then(|entries| entries.map(|entry| Ok(entry?.path())).collect::<Result<Vec<_>, _>>())
+            .and_then(|entries| {
+                entries
+                    .map(|entry| Ok(entry?.path()))
+                    .collect::<Result<Vec<_>, _>>()
+            })
             .map_err(|reason| directory.unopened(reason))?;
         paths.sort();
         let mut sources = Vec::new();
@@ -119,7 +123,11 @@ impl Opening for Path {
             }
             if let Some(extension) = path.extended(extension)? {
                 let text = path.open()?;
-                sources.push(Source { path, extension, text });
+                sources.push(Source {
+                    path,
+                    extension,
+                    text,
+                });
             }
         }
         Ok(sources)
@@ -153,7 +161,11 @@ impl Opening for Path {
         for (extension, text) in files {
             if let Some(extension) = self.extended(extension)? {
                 let path = self.to_owned();
-                sources.push(Source { path, extension, text });
+                sources.push(Source {
+                    path,
+                    extension,
+                    text,
+                });
             }
         }
         Ok(sources)
@@ -184,6 +196,17 @@ impl Opening for Path {
     }
 }
 
+pub trait Storing {
+    fn store(&self, text: &str) -> Result<(), Refusal>;
+}
+
+impl Storing for str {
+    fn store(&self, text: &str) -> Result<(), Refusal> {
+        let path = Path::new(self);
+        fs::write(path, text).map_err(|reason| path.unopened(reason))
+    }
+}
+
 pub trait WritingOut {
     /// The text with its variant written out: `Types.⦃ … ⦄`.
     fn written_out(&self) -> String;
@@ -202,7 +225,9 @@ impl WritingOut for Source {
     }
 
     fn structure(&self) -> Result<protos::Structure, Refusal> {
-        self.written_out().structure().map_err(|error| self.refuse(error))
+        self.written_out()
+            .structure()
+            .map_err(|error| self.refuse(error))
     }
 
     fn file(&self) -> Result<syntax::File, Refusal> {
@@ -249,7 +274,12 @@ impl Positioning for str {
     fn position(&self, error: &Error) -> Position {
         let before = &self[..error.extent.start];
         let line = before.matches('\n').count() + 1;
-        let column = before.chars().rev().take_while(|glyph| *glyph != '\n').count() + 1;
+        let column = before
+            .chars()
+            .rev()
+            .take_while(|glyph| *glyph != '\n')
+            .count()
+            + 1;
         Position {
             line: Line(line as i64),
             column: Column(column as i64),

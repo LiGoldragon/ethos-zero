@@ -1,0 +1,6 @@
+; One type at the root, the others where they are used.
+Call.{
+  Program.String
+  Arguments.⟦Argument.String⟧
+  Timeout.Milliseconds.Integer    ; two dots: one in line inside another
+  Ending.[ TimedOut Lost ExitCode.Integer ] }

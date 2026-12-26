@@ -1,0 +1,12 @@
+Library.{
+  ⦃ ⦄
+  ⦃ Milliseconds.Integer
+    Timer.{
+      Milliseconds
+      Label.String } ⦄
+  ⦃ Elapsing.[
+      remaining.[ Milliseconds ]
+      spend!{ [ Milliseconds ] [ Boolean ] }
+      follow!{ [ Elapsing ] [] }
+      started:{ [ Timer ] [ Self ] } ] ⦄
+  ⦃ Timer.[ Elapsing ] ⦄ }
