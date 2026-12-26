@@ -2,7 +2,9 @@
 
 use std::fmt::Debug;
 
-use examples::{call, clock, codon, herdr, job, kinds, lock, memory, number, shape, sink, week};
+use examples::{
+    call, clock, codon, herdr, job, kinds, lock, memory, number, shape, sink, tree, week,
+};
 use protos::{Composable, Datomizable};
 use rkyv::api::high::{HighDeserializer, HighSerializer, HighValidator};
 use rkyv::bytecheck::CheckBytes;
@@ -61,6 +63,7 @@ fn values_last() {
     herdr::Emission::lasts("Command.{ Show [ PaneName.left Quiet ] }");
     herdr::Outcome::lasts("Failed.1");
     sink::Sink::lasts("{ news [ one two ] }");
+    tree::Tree::lasts("{ oak [ { branch [ { leaf [] } ] } { branch [] } ] }");
 }
 
 /// What is left out at the end is left out in the text. One that is left out
@@ -87,10 +90,6 @@ fn a_structural_enum_is_told_by_its_structure() {
     assert!(matches!(
         Amount::lasts("Euro<10 20>"),
         Amount::Discounted(_)
-    ));
-    assert!(matches!(
-        Amount::lasts("«about a dozen»"),
-        Amount::Remark(_)
     ));
     assert!(matches!(Amount::lasts("{ 1 12 }"), Amount::Range(_)));
     assert!(matches!(

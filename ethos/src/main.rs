@@ -8,7 +8,7 @@ use ethos::command::Answer;
 use protos::Datomizable;
 
 fn main() -> ExitCode {
-    let request = std::env::args().skip(1).collect::<Vec<_>>().join(" ");
+    let request = std::env::args().nth(1).unwrap_or_default();
     let answer = request.ask();
     println!("{}", answer.datom());
     match answer {

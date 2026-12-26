@@ -1,20 +1,23 @@
 //! The module `clock`, generated from Ethos. Not written by hand.
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct Label(pub String);
+pub struct Label(#[rkyv(omit_bounds)] pub String);
 protos::wrapped!(Label);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct Milliseconds(pub i64);
+pub struct Milliseconds(#[rkyv(omit_bounds)] pub i64);
 protos::wrapped!(Milliseconds);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Timer {
-    pub milliseconds: Milliseconds,
-    pub label: Label,
+    #[rkyv(omit_bounds)] pub milliseconds: Milliseconds,
+    #[rkyv(omit_bounds)] pub label: Label,
 }
 protos::sculpted!(Timer { milliseconds label } {});
 

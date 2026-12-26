@@ -28,6 +28,8 @@ pub mod shape;
 #[rustfmt::skip]
 pub mod sink;
 #[rustfmt::skip]
+pub mod tree;
+#[rustfmt::skip]
 pub mod week;
 
 pub mod redesign {

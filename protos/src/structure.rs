@@ -215,7 +215,7 @@ impl Opened for Structure {
 
 /// What a structure is made of, whatever its shape: what an envelope holds;
 /// the name and the body of a named one; the name of an applied one, then
-/// what is given to it, in its `< >`.
+/// what is given to it, as a vector.
 pub trait Parted {
     fn parts(&self) -> Vec<Structure>;
     fn joined(shape: Shape, parts: Vec<Structure>) -> Structure;
@@ -230,7 +230,7 @@ impl Parted for Structure {
             Form::Applied(name, given) => {
                 let given = Structure {
                     extent: self.extent,
-                    form: Form::Enveloped(Envelope::Directional, given.clone()),
+                    form: Form::Enveloped(Envelope::Serial, given.clone()),
                 };
                 vec![(**name).clone(), given]
             }
@@ -247,7 +247,7 @@ impl Parted for Structure {
         let [name, body] =
             <[Structure; 2]>::try_from(parts).expect("a name and a body: a struct of two fields");
         match body.form {
-            Form::Enveloped(Envelope::Directional, given) if shape == Shape::Applied => {
+            Form::Enveloped(_, given) if shape == Shape::Applied => {
                 Form::Applied(Box::new(name), given).built()
             }
             _ => Form::Named(Box::new(name), separator, Box::new(body)).built(),

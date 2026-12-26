@@ -13,7 +13,7 @@ use crate::registry::ModuleName;
 use crate::runtime::{
     self, Definition, Definitions, Identity, Module, Passed, Receiver, Reference,
 };
-use crate::syntax::{self, Body, Given, Import, Place, Signature, TraitBody, Yield};
+use crate::syntax::{self, Body, Import, Place, Signature, TraitBody, Yield};
 
 pub trait Specifying {
     fn specify(&self, module: &ModuleName) -> Result<Module, Refusal>;
@@ -242,8 +242,7 @@ impl Resolving for Scope<'_> {
                     let (name, bounds) = match associated {
                         syntax::AssociatedType::Name(name) => (name, Vec::new()),
                         syntax::AssociatedType::Applied(applied) => {
-                            let Given::Places(bounds) = &applied.given;
-                            (&applied.name, self.references(&bounds.0)?)
+                            (&applied.name, self.references(&applied.given.0)?)
                         }
                     };
                     let own = [(name.clone(), Kind::Type)];
@@ -287,7 +286,7 @@ impl Resolving for Scope<'_> {
         let (inputs, yielded) = match signature {
             Signature::Yielded(yielded) => (&[][..], yielded),
             Signature::Exchange(exchange) => {
-                let Yield::Yielded(yielded) = &exchange.r#yield;
+                let Yield::Yielded(yielded) = &exchange.yield_;
                 (&exchange.inputs.0[..], yielded)
             }
         };
@@ -328,9 +327,8 @@ impl Resolving for Scope<'_> {
     }
 
     fn applied(&self, applied: &syntax::Applied) -> Result<Reference, Refusal> {
-        let Given::Places(places) = &applied.given;
         Ok(Reference {
-            arguments_option: Some(runtime::Arguments(self.references(&places.0)?)),
+            arguments_option: Some(runtime::Arguments(self.references(&applied.given.0)?)),
             ..self.find(&applied.name)?.identity.bare()
         })
     }
@@ -503,8 +501,7 @@ impl InLine for Place {
 
 impl InLine for syntax::Applied {
     fn definitions(&self) -> Vec<&syntax::Definition> {
-        let Given::Places(places) = &self.given;
-        places.0.definitions()
+        self.given.0.definitions()
     }
 }
 
@@ -555,7 +552,7 @@ impl InLine for syntax::Capability {
         let (inputs, yielded) = match signature {
             Signature::Yielded(yielded) => (&[][..], yielded),
             Signature::Exchange(exchange) => {
-                let Yield::Yielded(yielded) = &exchange.r#yield;
+                let Yield::Yielded(yielded) = &exchange.yield_;
                 (&exchange.inputs.0[..], yielded)
             }
         };

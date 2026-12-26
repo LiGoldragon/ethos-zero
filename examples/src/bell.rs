@@ -1,14 +1,16 @@
 //! The module `bell`, generated from Ethos. Not written by hand.
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Bell {
-    pub loudness: Loudness,
-    pub timer: super::clock::Timer,
+    #[rkyv(omit_bounds)] pub loudness: Loudness,
+    #[rkyv(omit_bounds)] pub timer: super::clock::Timer,
 }
 protos::sculpted!(Bell { loudness timer } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub enum Loudness {
     Soft,
@@ -17,16 +19,18 @@ pub enum Loudness {
 protos::variants!(Loudness { Soft Loud } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Silence {
-    pub bell: Bell,
-    pub until: Until,
+    #[rkyv(omit_bounds)] pub bell: Bell,
+    #[rkyv(omit_bounds)] pub until: Until,
 }
 protos::sculpted!(Silence { bell until } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct Until(pub super::clock::Timer);
+pub struct Until(#[rkyv(omit_bounds)] pub super::clock::Timer);
 protos::wrapped!(Until);
 
 pub trait Ringing {

@@ -27,7 +27,7 @@ Variant.{ Name Option<Reference> }
 ShapedVariant.{ Shape Name Reference }
 
 Shape.[
-  BareName BareWord Named Exclaimed Coloned Applied Feathered
+  BareName BareWord Named Exclaimed Coloned Applied
   Sculpted Serial Pillared Molded Supple Rimmed Chiseled Fluted Discreet Shielded Directional ]
 
 AssociatedType.{ Name Bounds.⟦Reference⟧ }

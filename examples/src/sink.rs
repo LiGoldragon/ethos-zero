@@ -1,24 +1,28 @@
 //! The module `sink`, generated from Ethos. Not written by hand.
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct Held(pub Vec<String>);
-protos::held!(Held Vec<String>);
+pub struct Held(#[rkyv(omit_bounds)] pub std::vec::Vec<String>);
+protos::held!(Held std::vec::Vec<String>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct Label(pub String);
+pub struct Label(#[rkyv(omit_bounds)] pub String);
 protos::wrapped!(Label);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Sink {
-    pub label: Label,
-    pub held: Held,
+    #[rkyv(omit_bounds)] pub label: Label,
+    #[rkyv(omit_bounds)] pub held: Held,
 }
 protos::sculpted!(Sink { label held } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub enum SinkError {
     Closed,
@@ -31,7 +35,7 @@ pub trait Fillable: Summarizable {
     const CAPACITY: i64;
     fn push(&mut self, summarizable: impl Summarizable) -> Result<i64, SinkError>;
     fn take(&mut self, item: Self::Item);
-    fn drain(&mut self) -> Vec<String>;
+    fn drain(&mut self) -> std::vec::Vec<String>;
     fn create() -> Self;
 }
 

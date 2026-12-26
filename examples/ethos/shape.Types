@@ -3,7 +3,6 @@ Amount.⟨
   Name
   Word.Count.Integer
   Named.Priced.{ Name Integer }
-  Applied.Discounted.{ Name Rates.⟨ <>.Percents.⟦Integer⟧ ⟩ }
-  Feathered.Remark.String
+  Applied.Discounted.{ Name Rates.⟦Integer⟧ }
   {}.Range.{ Low.Integer High.Integer }
   ⟦⟧.Several.⟦Amount⟧ ⟩

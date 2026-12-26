@@ -7,8 +7,8 @@ Prelude.{
   OptionName.Name                          ; what a struct can leave out at its end
   OwnLibrary.Library                       ; the library of a trait's associated types
   ShapeWords.⦃ Name Shape ⦄                ; the shapes that are no envelope
-  Attributes.⟦Attribute.String⟧            ; over every type but a map
-  MapAttributes.⟦Attribute⟧                ; over a map: rkyv gives its archive no order
-  RecursiveAttributes.⟦Attribute⟧          ; over a type that holds itself
-  RecursiveFieldAttributes.⟦Attribute⟧     ; over each of its fields that leads back to it
-  Keywords.⟦Keyword.Word⟧ }                ; the words of Rust that no field can be named by
+  Attributes.⟦Attribute.String⟧            ; over every type
+  ArchiveAttributes.⟦Attribute⟧            ; over every type but a map
+  MapArchiveAttributes.⟦Attribute⟧         ; over a map: rkyv gives its archive no order
+  FieldAttributes.⟦Attribute⟧              ; over every field: a type can hold itself
+  Keywords.⟦Keyword.Word⟧ }                ; the words of Rust: a `_` is written after them
