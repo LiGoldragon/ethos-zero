@@ -14,6 +14,7 @@ fn what_is_generated_is_fresh() {
     let language = "../ethos.datom";
     for (manifest, environment, module, path) in [
         (examples, "main", "alarm", "src/alarm.rs"),
+        (examples, "main", "bell", "src/bell.rs"),
         (examples, "main", "call", "src/call.rs"),
         (examples, "main", "clock", "src/clock.rs"),
         (examples, "main", "codon", "src/codon.rs"),

@@ -4,6 +4,8 @@
 #[rustfmt::skip]
 pub mod alarm;
 #[rustfmt::skip]
+pub mod bell;
+#[rustfmt::skip]
 pub mod call;
 #[rustfmt::skip]
 pub mod clock;
