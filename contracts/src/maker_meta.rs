@@ -1,23 +1,27 @@
 //! The module `maker_meta`, generated from Ethos. Not written by hand.
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct Configure(pub MakingsKept);
+pub struct Configure(#[rkyv(omit_bounds)] pub MakingsKept);
 protos::wrapped!(Configure);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub enum Input {
-    Configure(Configure),
+    Configure(#[rkyv(omit_bounds)] Configure),
 }
 protos::variants!(Input {} { Configure });
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct MakingsKept(pub i64);
+pub struct MakingsKept(#[rkyv(omit_bounds)] pub i64);
 protos::wrapped!(MakingsKept);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub enum Output {
     Configured,

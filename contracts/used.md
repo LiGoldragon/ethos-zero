@@ -35,7 +35,7 @@ Names to read, comments left out: maker 71, now 58; the Listener 477, now 356.
 2. **A type used in two places: where does it stand?** In maker it stands at its first use, and `DesignDirectory` has to be looked for; in the Listener it stands at the root.
 3. **An input called by the name of a type carries that type.** So the Listener's question `Configuration`, which carries nothing, had to become `Read`.
 4. **There is no `Stream`.** `Subscribed` answers what there is, and each change after it is an output of its own. That the one follows the other only a comment says.
-5. **How is an import written?** Here it is `listener.All` and `nexus.[ Unobserved ]`; he has not said.
+5. **How is an import written?** Here it is `listener.All` and `nexus.[ Unobserved ]`; he has not said. And no module can import the `Input` of two others, for the one name would stand twice: a Nexus with settings of its own needs both.
 6. **What is empty has to be written.** maker's emission has a `⦃ ⦄` at both ends: it imports nothing, and has no type apart.
 
 3 and 4 change what the Listener is asked and answers; they are mine. So is `Argument` for the old `Word`, which is now a type that every module has. The Listener's `Streaming` is gone: the name of its variant says it.
@@ -131,7 +131,7 @@ Signal
 []
 [ Configure.MakingsKept ]
 [ Configured
-  Unkept ]            ; the Matrix could not be written
+  Unkept ]            ; the number, or the Matrix, could not be written
 [ MakingsKept.Integer ]
 ```
 
@@ -143,7 +143,7 @@ The new:
 [ Configure.MakingsKept.Integer ]
 
 [ Configured
-  Unkept ]            ; the Matrix could not be written
+  Unkept ]            ; the number, or the Matrix, could not be written
 
 ⦃ ⦄
 ```
@@ -501,6 +501,6 @@ RecordingSettings.{
 
 `LiGoldragon/ethos-zero`, branch `night/ethos-used`, in `contracts/`: this page, the Rust that comes of it, and what was said to the programs, `tests/values.rs`. `./regenerate.sh` generates it again, `./try.sh cargo test` tries it, both on Prometheus. `nexus` and `translator`, on which both programs stand, are there in files, in `shared/`.
 
-The old is that of the night: maker of `night/translator-chosen`, 9bfaef9; the Listener's three contracts of `night/l1-…`, 4f6b3ef, 0f4c8f6 and 92414b1.
+The old is that of the night: maker of `night/translator-chosen`, 1bfe083; the Listener's three contracts of `night/l1-…`, cb0c7b0, 2ca9d50 and bc0fb06.
 
 One thing keeps the new from being put in the place of the old: each type it makes can always read text, and a Nexus is to hold none. In the old that is a choice of who builds it.
