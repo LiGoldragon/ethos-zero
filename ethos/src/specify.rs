@@ -22,7 +22,7 @@ pub trait Specifying {
 impl Specifying for Environment {
     fn specify(&self, module: &ModuleName) -> Result<Module, Refusal> {
         let library = self.library(module)?;
-        let twice = |name| {
+        let twice = |module: &ModuleName, name| {
             Refusal::DeclaredTwice(DeclaredTwice {
                 module_name: module.clone(),
                 declared: Declared::Name(name),
@@ -41,14 +41,16 @@ impl Specifying for Environment {
             .map(|name| (name.clone(), Kind::Type));
         scope
             .declare(&self.prelude.library.0, given)
-            .map_err(twice)?;
+            .map_err(|name| twice(module, name))?;
         scope
             .declare(&module.0, library.declared())
-            .map_err(twice)?;
+            .map_err(|name| twice(module, name))?;
         for (word, import) in &library.imports.0 {
             let imported = ModuleName(word.clone());
-            let declared: BTreeMap<_, _> =
-                self.library(&imported)?.declared().into_iter().collect();
+            let mut declared = BTreeMap::new();
+            declared
+                .add(self.library(&imported)?.declared())
+                .map_err(|name| twice(&imported, name))?;
             let taken = match import {
                 Import::Whole(_) => declared.into_iter().collect(),
                 Import::Names(names) => names
@@ -63,7 +65,9 @@ impl Specifying for Environment {
                     })
                     .collect::<Result<Vec<_>, _>>()?,
             };
-            scope.declare(word, taken).map_err(twice)?;
+            scope
+                .declare(word, taken)
+                .map_err(|name| twice(module, name))?;
         }
         let mut definitions = Vec::new();
         for (name, body) in library.types() {

@@ -11,6 +11,7 @@ fn a_module_is_refused() {
             "Unread.{ refused/twice.Types { 2 1 } Twice.Timer }",
         ),
         ("inline", "DeclaredTwice.{ inline Name.Label }"),
+        ("masked", "DeclaredTwice.{ inline Name.Label }"),
         ("clash", "DeclaredTwice.{ clash Name.Timer }"),
         ("outcome", "DeclaredTwice.{ outcome Name.Outcome }"),
         ("undeclared", "Undeclared.{ undeclared Miliseconds }"),

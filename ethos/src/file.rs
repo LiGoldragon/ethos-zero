@@ -104,7 +104,8 @@ impl Opening for Path {
     }
 
     fn beside(&self) -> Result<Vec<Source>, Refusal> {
-        let directory = self.parent().unwrap_or(Path::new(""));
+        let directory = self.parent().filter(|one| *one != Path::new(""));
+        let directory = directory.unwrap_or(Path::new("."));
         let mut paths = fs::read_dir(directory)
             .and_then(|entries| {
                 entries

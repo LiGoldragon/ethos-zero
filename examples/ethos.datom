@@ -23,6 +23,7 @@
     extension.refused/extension
     fileless.refused/fileless
     inline.refused/inline
+    masked.refused/masked
     missing.refused/missing
     nowhere.nowhere/nowhere
     outcome.refused/outcome
