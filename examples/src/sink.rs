@@ -32,7 +32,7 @@ pub trait Fillable: Summarizable {
     fn push(&mut self, summarizable: impl Summarizable) -> Result<i64, SinkError>;
     fn take(&mut self, item: Self::Item);
     fn drain(&mut self) -> Vec<String>;
-    fn create() -> Self where Self: Sized;
+    fn create() -> Self;
 }
 
 pub trait Summarizable {

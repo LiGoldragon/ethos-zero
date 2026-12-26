@@ -61,6 +61,8 @@ trait Rusting {
     fn path(&self, reference: &Reference) -> String;
     /// A field for each type, named by it. A name that comes back is counted.
     fn fields(&self, references: &[&Reference]) -> Vec<String>;
+    /// A name that is a word of Rust is written `r#name`.
+    fn raw(&self, name: &str) -> String;
 }
 
 impl Rusting for Rust<'_> {
@@ -260,16 +262,8 @@ impl Rusting for Rust<'_> {
             Some(yielded) => format!(" -> {}", self.passed(yielded)),
             None => String::new(),
         };
-        let signature = format!("{}({}){yielded}", capability.word.0, inputs.join(", "));
-        // A trait does not know the size of `Self`, unless it is said.
-        let all = passed
-            .into_iter()
-            .chain(capability.passed_option.as_ref().map(Referring::reference));
-        let sized = all
-            .flat_map(Referencing::nested)
-            .any(|one| self.path(one) == "Self");
-        let bound = if sized { " where Self: Sized" } else { "" };
-        format!("    fn {signature}{bound};\n")
+        let word = self.raw(&capability.word.0);
+        format!("    fn {word}({}){yielded};\n", inputs.join(", "))
     }
 
     fn passed(&self, passed: &Passed) -> String {
@@ -311,19 +305,20 @@ impl Rusting for Rust<'_> {
         for (index, name) in names.iter().enumerate() {
             let before = names[..index].iter().filter(|one| *one == name).count();
             let repeated = names.iter().filter(|one| *one == name).count() > 1;
-            let keyword = self
-                .prelude
-                .keywords
-                .0
-                .iter()
-                .any(|keyword| keyword.0.0 == *name);
-            fields.push(match (repeated, keyword) {
-                (true, _) => format!("{name}_{}", before + 1),
-                (_, true) => format!("r#{name}"),
-                _ => name.clone(),
+            fields.push(match repeated {
+                true => format!("{name}_{}", before + 1),
+                false => self.raw(name),
             });
         }
         fields
+    }
+
+    fn raw(&self, name: &str) -> String {
+        let mut keywords = self.prelude.keywords.0.iter();
+        match keywords.any(|keyword| keyword.0.0 == name) {
+            true => format!("r#{name}"),
+            false => name.to_owned(),
+        }
     }
 }
 

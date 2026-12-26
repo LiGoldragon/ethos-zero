@@ -22,7 +22,7 @@ pub trait Elapsing {
     fn remaining(&self) -> Milliseconds;
     fn spend(&mut self, milliseconds: Milliseconds) -> bool;
     fn follow(&mut self, elapsing: impl Elapsing);
-    fn started(timer: Timer) -> Self where Self: Sized;
+    fn started(timer: Timer) -> Self;
 }
 
 const _: () = {

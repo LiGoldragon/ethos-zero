@@ -6,6 +6,7 @@
     Option.Option
     Result.Result
     Self.Self
+    Sized.Sized
     String.String
     Word.protos::Word ⦄
   { Vector Vec }
