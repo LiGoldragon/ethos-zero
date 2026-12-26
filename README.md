@@ -22,8 +22,9 @@ ethos 'Specify.{ ethos/language/prelude.datom examples/ethos.datom main clock }'
 ethos 'Generate.{ { ethos/language/prelude.datom examples/ethos.datom main clock } clock.rs }'
 ```
 
-`redesign` in the place of `main` is another environment: there `clock` is a
-document, and `alarm`, whose file is the same, becomes something else.
+`cargo build -p ethos` builds the command. `redesign` in the place of `main` is
+another environment: there `clock` is a document, and `alarm`, whose file is the
+same, becomes something else.
 
 `./try.sh cargo test` runs the tests on Prometheus. `./regenerate.sh` generates
 the language and the examples again there; a test says when that is due.
