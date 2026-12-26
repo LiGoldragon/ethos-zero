@@ -89,9 +89,10 @@ pub enum Set {
     Stall(super::listener::Stall),
     StartDeadline(super::listener::StartDeadline),
     DesktopDeadline(super::listener::DesktopDeadline),
+    PublicationCapacity(super::listener::PublicationCapacity),
     RecordingSettings(super::listener::RecordingSettings),
 }
-protos::variants!(Set {} { Backend RemoveBackend Order Delivery RetranscriptionDelivery Sequence AudioKept TextKept Term RemoveTerm Kilobits Source HistoryLength AudioDirectory Stall StartDeadline DesktopDeadline RecordingSettings });
+protos::variants!(Set {} { Backend RemoveBackend Order Delivery RetranscriptionDelivery Sequence AudioKept TextKept Term RemoveTerm Kilobits Source HistoryLength AudioDirectory Stall StartDeadline DesktopDeadline PublicationCapacity RecordingSettings });
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]

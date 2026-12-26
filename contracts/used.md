@@ -8,7 +8,7 @@ description: "The contracts of maker and of the Listener, in the new Ethos besid
 
 # The new Ethos, used
 
-Each new block below is read by the new Ethos out of this very page: a block that is called `maker.Signal` is that file. All of them were taken as written, their Rust compiles, and what is said to each program was read and written in Datom. Nothing runs on them.
+Each new block below is read by the new Ethos out of this very page: a block that is called `maker.Signal` is that file. All of them were taken as written, their Rust compiles, and what is said to each program was read and written in Datom. Field by field they say what the old ones say, but for what is named below. Nothing runs on them.
 
 ## Where his concepts are
 
@@ -16,11 +16,11 @@ Each new block below is read by the new Ethos out of this very page: a block tha
 |---|---|
 | a module is several files, and each sees the names of the others | maker: its signal, its emission and what it holds |
 | only root types at the root, the others where they are used | maker, what it is asked: it needs no types apart |
-| all the types of a module at once: `listener.All` | the settings of the Listener: 22 names in the old |
+| all the types of a module at once: `listener.All` | the settings of the Listener: 23 names in the old |
 | optional fields end a struct, and are left out | `Programs` of maker's translator, `Options` of the Listener |
 | a block for each part of the types, a line of text above it | the types of the Listener |
 
-The names there are to read, comments left out: maker 71, now 58; the Listener 471, now 353.
+Names to read, comments left out: maker 71, now 58; the Listener 477, now 356.
 
 ## What is said to maker's translator
 
@@ -31,13 +31,14 @@ The names there are to read, comments left out: maker 71, now 58; the Listener 4
 
 ## For his word
 
-1. **Does a variant that carries something make a type?** Here it does: `Made.CodeDirectory.String` makes `Made`, which holds a `CodeDirectory`. In the old it made none. maker has 20 types in Rust, now 27; the Listener 98, now 123, and nearly all of the new ones are of that kind.
+1. **Does a variant that carries something make a type?** Here it does: `Made.CodeDirectory.String` makes `Made`, which holds a `CodeDirectory`. In the old it made none. maker has 20 types in Rust, now 27; the Listener 99, now 124, and nearly all of the new ones are of that kind.
 2. **A type used in two places: where does it stand?** In maker it stands at its first use, and `DesignDirectory` has to be looked for; in the Listener it stands at the root.
 3. **An input called by the name of a type carries that type.** So the Listener's question `Configuration`, which carries nothing, had to become `Read`.
 4. **There is no `Stream`.** `Subscribed` answers what there is, and each change after it is an output of its own. That the one follows the other only a comment says.
 5. **How is an import written?** Here it is `listener.All` and `nexus.[ Unobserved ]`; he has not said.
+6. **What is empty has to be written.** maker's emission has a `⦃ ⦄` at both ends: it imports nothing, and has no type apart.
 
-3 and 4 change what the Listener is asked and answers; they are mine. So is `Argument` for the old `Word`, which is now a type that every module has.
+3 and 4 change what the Listener is asked and answers; they are mine. So is `Argument` for the old `Word`, which is now a type that every module has. The Listener's `Streaming` is gone: the name of its variant says it.
 
 # maker
 
@@ -251,7 +252,7 @@ The old:
 Signal
 [ :listener_library:Backend :listener_library:BackendName :listener_library:UnknownBackend :listener_library:Delivery
   :listener_library:Sequence :listener_library:Term
-  :listener_library:Kilobits :listener_library:Source :listener_library:HistoryLength
+  :listener_library:Kilobits :listener_library:Source :listener_library:HistoryLength :listener_library:PublicationCapacity
   :listener_library:ConfigurationValue.Configuration
   :listener_library:RecordingSettings :listener_library:JobId :listener_library:Moment :listener_library:Text
   :listener_library:Seconds :listener_library:Stall :listener_library:StartDeadline :listener_library:DesktopDeadline
@@ -262,7 +263,8 @@ Signal
 [ Set.[ Backend RemoveBackend.BackendName Order.⟦BackendName⟧ Delivery
     RetranscriptionDelivery Sequence
     AudioKept TextKept Term RemoveTerm.Term Kilobits Source
-    HistoryLength AudioDirectory Stall StartDeadline DesktopDeadline RecordingSettings ] ]
+    HistoryLength AudioDirectory Stall StartDeadline DesktopDeadline PublicationCapacity
+    RecordingSettings ] ]
 ```
 
 The new:
@@ -280,7 +282,7 @@ The new:
 ⦃ Set.[
     Backend RemoveBackend.BackendName Order Delivery RetranscriptionDelivery Sequence
     AudioKept TextKept Term RemoveTerm.Term Kilobits Source HistoryLength AudioDirectory
-    Stall StartDeadline DesktopDeadline RecordingSettings ] ⦄
+    Stall StartDeadline DesktopDeadline PublicationCapacity RecordingSettings ] ⦄
 ```
 
 ## Its types
@@ -296,6 +298,7 @@ Library
   ServiceAddress.String SecretEntry.String Language.String Instruction.String
   Term.String Detail.String SourceName.String
   Seconds.Integer Days.Integer Kilobits.Integer HistoryLength.Integer
+  PublicationCapacity.Integer
   UnknownBackend.BackendName
   Directory.String AudioLocation.{ Directory JobId }
   Streaming.{ SampleRate Chunk.Milliseconds Shortest.Milliseconds }
@@ -348,7 +351,7 @@ Library
     RetranscriptionDelivery.Delivery Sequence
     AudioKept.Retention TextKept.Retention ⟦Term⟧ Kilobits Source HistoryLength
     AudioDirectory.Directory Stall
-    StartDeadline DesktopDeadline RecordingSettings } ]
+    StartDeadline DesktopDeadline PublicationCapacity RecordingSettings } ]
 []
 []
 ```
@@ -454,6 +457,7 @@ Configuration.{
   Stall.Seconds
   StartDeadline.Seconds
   DesktopDeadline.Seconds
+  PublicationCapacity.Integer
   RecordingSettings }
 
 Backend.{
@@ -497,6 +501,6 @@ RecordingSettings.{
 
 `LiGoldragon/ethos-zero`, branch `night/ethos-used`, in `contracts/`: this page, the Rust that comes of it, and what was said to the programs, `tests/values.rs`. `./regenerate.sh` generates it again, `./try.sh cargo test` tries it, both on Prometheus. `nexus` and `translator`, on which both programs stand, are there in files, in `shared/`.
 
-The old is that of the night: maker of `night/translator-chosen`, 9bfaef9; the Listener's three contracts of `night/l1-…`, 3074c9c, c19aa47 and 3c81e76.
+The old is that of the night: maker of `night/translator-chosen`, 9bfaef9; the Listener's three contracts of `night/l1-…`, 4f6b3ef, 0f4c8f6 and 92414b1.
 
 One thing keeps the new from being put in the place of the old: each type it makes can always read text, and a Nexus is to hold none. In the old that is a choice of who builds it.

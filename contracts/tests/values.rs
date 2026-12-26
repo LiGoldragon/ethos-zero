@@ -82,6 +82,7 @@ const CONFIGURATION: &str = "{
   10
   5
   5
+  16
   { Default
     listener
     48000

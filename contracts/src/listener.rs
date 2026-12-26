@@ -121,9 +121,10 @@ pub struct Configuration {
     pub stall: Stall,
     pub start_deadline: StartDeadline,
     pub desktop_deadline: DesktopDeadline,
+    pub publication_capacity: PublicationCapacity,
     pub recording_settings: RecordingSettings,
 }
-protos::sculpted!(Configuration { backend_vector order delivery retranscription_delivery sequence audio_kept text_kept term_vector kilobits source history_length audio_directory stall start_deadline desktop_deadline recording_settings } {});
+protos::sculpted!(Configuration { backend_vector order delivery retranscription_delivery sequence audio_kept text_kept term_vector kilobits source history_length audio_directory stall start_deadline desktop_deadline publication_capacity recording_settings } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
@@ -444,6 +445,11 @@ pub enum Protocol {
     OpenAiRealtimeTranscription(OpenAiRealtimeTranscription),
 }
 protos::variants!(Protocol { OpenAiTranscription } { OpenAiRealtimeTranscription });
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct PublicationCapacity(pub i64);
+protos::wrapped!(PublicationCapacity);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
