@@ -1,0 +1,14 @@
+; What every module has without importing it, and what each becomes in Rust.
+Prelude.{
+  Library                                  ; the library these names are of
+  Scope.⦃ Name RustPath.String ⦄           ; the names
+  Vector.{ Name RustPath }                 ; ⟦ ⟧ has no name in the text, and is given one
+  MapPath.RustPath
+  OptionName.Name                          ; what a struct can leave out at its end
+  OwnLibrary.Library                       ; the library of a trait's associated types
+  ShapeWords.⦃ Name Shape ⦄                ; the shapes that are no envelope
+  Attributes.⟦Attribute.String⟧            ; over every type
+  OrderAttributes.⟦Attribute⟧              ; over every type that is no map
+  RecursiveAttributes.⟦Attribute⟧          ; over a type that holds itself
+  RecursiveFieldAttributes.⟦Attribute⟧     ; over each of its fields
+  Keywords.⟦Keyword.Word⟧ }                ; the words of Rust that no field can be named by

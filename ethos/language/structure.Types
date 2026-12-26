@@ -1,0 +1,20 @@
+; What Protos gives, as data: structures, and no meaning.
+Structure.[
+  Name
+  Word
+  Feathered.String
+  Named.{ Box<Structure> Box<Structure> }
+  Exclaimed.{ Box<Structure> Box<Structure> }
+  Coloned.{ Box<Structure> Box<Structure> }
+  Applied.{ Box<Structure> ⟦Structure⟧ }
+  Sculpted.⟦Structure⟧
+  Serial.⟦Structure⟧
+  Pillared.⟦Structure⟧
+  Molded.⟦Structure⟧
+  Supple.⟦Structure⟧
+  Rimmed.⟦Structure⟧
+  Chiseled.⟦Structure⟧
+  Fluted.⟦Structure⟧
+  Discreet.⟦Structure⟧
+  Shielded.⟦Structure⟧
+  Directional.⟦Structure⟧ ]

@@ -1,0 +1,13 @@
+[package]
+name = "protos"
+version = "1.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Protos, second edition: characters become structures, and Datom is its dialect for data."
+publish = false
+
+[dependencies]
+rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
+
+[lints]
+workspace = true

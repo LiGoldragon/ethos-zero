@@ -1,0 +1,12 @@
+; What can be wrong with a structure. The first four are found while Protos
+; reads; the others by a dialect, where a type was expected.
+Problem.[
+  Missing                       ; the text ends where a structure should stand
+  Several                       ; a second structure stands after the one
+  Unclosed.String
+  Unexpected.String
+  Expected.String
+  Arity.{ Wanted.Integer Found.Integer }
+  Unknown.String                ; no variant is named so
+  Twice.String                  ; one key, two values
+  Feathers.String ]             ; feathers around a string that needs none

@@ -1,0 +1,12 @@
+[package]
+name = "ethos"
+version = "2.0.0"
+edition = "2024"
+description = "Ethos, second edition: the dialect for runtime logic, its fully specified form, and its Rust"
+
+[dependencies]
+protos = { path = "../protos" }
+rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
+
+[lints]
+workspace = true

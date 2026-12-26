@@ -1,0 +1,32 @@
+; What the command is asked, and what it answers. Each request shows one layer.
+Request.[
+  WriteOut.Load                         ; each file, its variant and its envelope written out
+  Parse.Load                            ; what Protos gives for them
+  Specify.Load                          ; the module, fully specified
+  Generate.{ Load GeneratedPath.String } ]  ; its Rust, written to that file
+
+; The prelude, the manifest, the environment in it, the module in that one.
+; A path in the manifest is told from the manifest's own directory.
+Load.{ PreludePath.String ManifestPath.String EnvironmentName ModuleName }
+
+Answer.[
+  WrittenOut.⟦File⟧
+  Parsed.⟦Structure⟧
+  Specified.Module
+  Generated.GeneratedPath
+  Refused.Refusal ]
+
+Refusal.[
+  Misasked.{ Position.{ Line.Integer Column.Integer } Problem }    ; the request itself
+  Unopened.{ Path.String Reason.String }
+  Unread.{ Path Position Problem }      ; line 0 is the one the extension implies
+  UnknownExtension.Path
+  UnknownEnvironment.EnvironmentName
+  UnknownModule.ModuleName
+  Fileless.ModuleName                   ; nothing of Ethos stands at its path
+  DeclaredTwice.{ ModuleName Declared.[ Name Word ] }
+  Undeclared.{ ModuleName Name }
+  UnknownShape.{ ModuleName Name } ]
+
+; The extension of a file. One more, .ethos, writes the variant out.
+Extension.[ Imports Types Traits Implementations Library Signal Matrix Emission ]

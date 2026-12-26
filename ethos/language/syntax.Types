@@ -1,0 +1,103 @@
+; The text of Ethos, in Ethos. What reads an Ethos file is generated from this one.
+
+; A file's extension is one of these variants, and its text is what the variant carries.
+File.[ Imports Types Traits Implementations Library Signal Matrix Emission ]
+
+; What is taken of each module: all of it, or the names given.
+Imports.⦃ Word Import ⦄
+Import.⟨
+  Name.Whole.[ All ]
+  [].Names.⟦Name⟧ ⟩
+
+; A map: the name is the key, the body is the value.
+Types.⦃ Name Body ⦄
+
+; A body has no head: it is told from the others by its structure alone.
+Body.⟨
+  {}.StructBody
+  [].EnumBody
+  ⟦⟧.VectorBody
+  ⦃⦄.MapBody
+  ⟨⟩.StructuralBody
+  Name.Newtype
+  Applied ⟩
+
+StructBody.⟦Place⟧
+EnumBody.⟦Variant⟧
+VectorBody.{ Element.Box<Place> }
+MapBody.{ Key.Box<Place> Value.Box<Place> }
+StructuralBody.⟦ShapedVariant⟧
+Newtype.Name
+
+; A name alone is a type that exists; named, it is a type defined where it is used.
+; A vector can stand without a name. A map takes one.
+Place.⟨
+  Name
+  Named.Definition
+  Applied
+  ⟦⟧.VectorBody ⟩
+
+Definition.{ Name Box<Body> }
+
+; Option<Year>: text follows the name.
+Applied.{ Name Given.⟨ <>.Places.⟦Place⟧ ⟩ }
+
+; A name alone carries the type of that name where there is one, or nothing.
+Variant.⟨
+  Name
+  Named.Definition ⟩
+
+; A shape, then the type that is read there. A name alone is that shape, and that type.
+ShapedVariant.⟨
+  Name
+  Named.Shaped.{ Shape Place } ⟩
+
+Shape.⟨
+  Name
+  {}.Sculpted.{}
+  [].Serial.{}
+  ⟦⟧.Pillared.{}
+  ⦃⦄.Molded.{}
+  ().Supple.{}
+  ⦅⦆.Rimmed.{}
+  ⟨⟩.Chiseled.{}
+  ⟪⟫.Fluted.{}
+  ‹›.Discreet.{}
+  ⟬⟭.Shielded.{}
+  <>.Directional.{} ⟩
+
+; Traits, written as in the first edition.
+Traits.⦃ Name TraitBody ⦄
+TraitBody.⟨
+  [].Capabilities.⟦Capability⟧
+  {}.WholeTrait ⟩
+
+WholeTrait.{
+  Supertraits.⟦Place⟧
+  AssociatedTypes.⟦AssociatedType⟧
+  Constants.⟦Constant⟧
+  Capabilities }
+
+AssociatedType.⟨
+  Name
+  Applied ⟩
+
+Constant.⟨ Named.NamedConstant.{ Name Place } ⟩
+
+; A dot takes self, an exclamation mark takes it mutable, a colon takes none.
+Capability.⟨
+  Named.Shared.{ Word Signature }
+  Exclaimed.Mutable.{ Word Signature }
+  Coloned.Selfless.{ Word Signature } ⟩
+
+Signature.⟨
+  [].Yielded.{ Option<Place> }
+  {}.Exchange.{ Inputs.⟦Place⟧ Yield.⟨ [].Yielded ⟩ } ⟩
+
+; The traits a type bears.
+Implementations.⦃ Name Borne.⟦Place⟧ ⦄
+
+Library.{ Imports Types Traits Implementations }
+Signal.{ Imports Input.EnumBody Output.EnumBody Types }
+Matrix.{ Imports Types }
+Emission.{ Imports Emissions.EnumBody Outcomes.EnumBody Types }

@@ -1,0 +1,32 @@
+{ core
+  ⦃ Boolean.bool
+    Box.Box
+    Integer.i64
+    Name.protos::Name
+    Option.Option
+    Result.Result
+    Self.Self
+    String.String
+    Word.protos::Word ⦄
+  { Vector Vec }
+  std::collections::BTreeMap
+  Option
+  self
+  ⦃ Applied.Applied
+    Coloned.Coloned
+    Exclaimed.Exclaimed
+    Feathered.Feathered
+    Name.BareName
+    Named.Named
+    Word.BareWord ⦄
+  [ «#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize)]»
+    «#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]»
+    «#[rkyv(derive(PartialEq, Eq))]» ]
+  [ «#[rkyv(derive(PartialOrd, Ord))]» ]
+  [ «#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source))]»
+    «#[rkyv(deserialize_bounds(__D::Error: rkyv::rancor::Source))]»
+    «#[rkyv(bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]» ]
+  [ «#[rkyv(omit_bounds)]» ]
+  [ abstract as async await become box break const continue do dyn else enum extern false final
+    fn for gen if impl in let loop macro match mod move mut override priv pub ref return static
+    struct trait true try type typeof unsafe unsized use virtual where while yield ] }

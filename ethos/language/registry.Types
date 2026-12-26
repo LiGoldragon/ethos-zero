@@ -1,0 +1,3 @@
+; Where each module is kept. The manifest holds one registry for each environment.
+Registry.⦃ ModuleName.Word ModulePath.String ⦄
+Manifest.⦃ EnvironmentName.Word Registry ⦄

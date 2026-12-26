@@ -1,0 +1,8 @@
+⦃ main.⦃
+    command.ethos/language/command
+    prelude.ethos/language/prelude
+    problem.protos/language/problem
+    registry.ethos/language/registry
+    runtime.ethos/language/runtime
+    structure.ethos/language/structure
+    syntax.ethos/language/syntax ⦄ ⦄

@@ -1,0 +1,40 @@
+; The third dialect, which has no name yet: the runtime, fully specified.
+; Every name stands with its library, every type at the root.
+
+Module.{ Library.Word Definitions.⟦Definition⟧ Implementations.⟦Implementation⟧ }
+
+Identity.{ Library Name }
+
+; { clock Timer }, { core Option [ { clock Label } ] }
+Reference.{ Library Name Option<Arguments> }
+Arguments.⟦Reference⟧
+
+Definition.[
+  Newtype.{ Identity Reference }
+  Struct.{ Identity Fields.⟦Reference⟧ Optional.⟦Reference⟧ }    ; the optional ones at its end apart
+  Enum.{ Identity Variants.⟦Variant⟧ }
+  Structural.{ Identity ShapedVariants.⟦ShapedVariant⟧ }
+  Vector.{ Identity Reference }
+  Map.{ Identity Key.Reference Value.Reference }
+  Trait.{
+    Identity
+    Supertraits.⟦Reference⟧
+    AssociatedTypes.⟦AssociatedType⟧
+    Constants.⟦Constant⟧
+    Capabilities.⟦Capability⟧ } ]
+
+Variant.{ Name Option<Reference> }
+ShapedVariant.{ Shape Name Reference }
+
+Shape.[
+  BareName BareWord Named Exclaimed Coloned Applied Feathered
+  Sculpted Serial Pillared Molded Supple Rimmed Chiseled Fluted Discreet Shielded Directional ]
+
+AssociatedType.{ Name Bounds.⟦Reference⟧ }
+Constant.{ Name Reference }
+Capability.{ Word Receiver.[ Shared Mutable Selfless ] Inputs.⟦Passed⟧ Option<Passed> }
+
+; What a capability takes or yields: a type, or anything that bears a trait.
+Passed.[ Typed.Reference Bearing.Reference ]
+
+Implementation.{ Bearer.Identity Reference }
