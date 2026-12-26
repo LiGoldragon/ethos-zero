@@ -8,4 +8,5 @@ pub enum Event {
     Snooze(#[rkyv(omit_bounds)] super::clock::Snooze),
     Stopped,
 }
+#[cfg(feature = "datom")]
 protos::variants!(Event { Stopped } { Timer Snooze });

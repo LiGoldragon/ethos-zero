@@ -8,4 +8,5 @@ pub enum Event {
     Snooze,
     Stopped,
 }
+#[cfg(feature = "datom")]
 protos::variants!(Event { Snooze Stopped } { Timer });

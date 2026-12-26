@@ -1,8 +1,12 @@
 [package]
 name = "ethos"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2024"
 description = "Ethos, second edition: the dialect for runtime logic, its fully specified form, and its Rust"
+
+[features]
+default = ["datom"]
+datom = []
 
 [dependencies]
 protos = { path = "../protos" }

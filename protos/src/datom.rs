@@ -121,27 +121,6 @@ macro_rules! held {
     };
 }
 
-/// A map, and the order of its archive, which rkyv leaves out and which the
-/// archive of a key needs.
-#[macro_export]
-macro_rules! molded {
-    ($type:ident $archived:ident $wrapped:ty) => {
-        $crate::held!($type $wrapped);
-
-        impl std::cmp::PartialOrd for $archived {
-            fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-                Option::Some(self.cmp(other))
-            }
-        }
-
-        impl std::cmp::Ord for $archived {
-            fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-                self.0.iter().cmp(other.0.iter())
-            }
-        }
-    };
-}
-
 /// A new type over anything else.
 #[macro_export]
 macro_rules! wrapped {

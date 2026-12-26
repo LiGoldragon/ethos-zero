@@ -12,4 +12,5 @@ pub enum Weekday {
     Saturday,
     Sunday,
 }
+#[cfg(feature = "datom")]
 protos::variants!(Weekday { Monday Tuesday Wednesday Thursday Friday Saturday Sunday } {});

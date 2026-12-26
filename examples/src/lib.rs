@@ -23,6 +23,8 @@ pub mod lock;
 pub mod memory;
 #[rustfmt::skip]
 pub mod number;
+/// It holds a `Name`, which is of Protos.
+#[cfg(feature = "datom")]
 #[rustfmt::skip]
 pub mod shape;
 #[rustfmt::skip]
