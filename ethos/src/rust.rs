@@ -50,6 +50,8 @@ trait Rusting {
     fn attributes(&self, definition: &Definition) -> String;
     /// A field, or what a variant carries.
     fn field(&self, written: &str) -> String;
+    /// What makes a type read and write its text: a macro of Protos.
+    fn text(&self, written: &str) -> String;
     fn trait_definition(&self, definition: &Trait) -> String;
     fn capability(&self, capability: &Capability) -> String;
     fn passed(&self, passed: &Passed) -> String;
@@ -64,18 +66,24 @@ impl Rusting for Rust<'_> {
     fn definition(&self, definition: &Definition) -> String {
         let identity = definition.identity();
         let name = &identity.name.0;
-        let body = match definition {
+        let (body, text) = match definition {
             Definition::Trait(definition) => return self.trait_definition(definition),
             Definition::Newtype(one) => {
                 let wrapped = format!("pub {}", self.path(&one.reference));
                 let wrapped = self.field(&wrapped);
-                format!("pub struct {name}({wrapped});\nprotos::wrapped!({name});\n")
+                (
+                    format!("pub struct {name}({wrapped});\n"),
+                    format!("wrapped!({name})"),
+                )
             }
             Definition::Vector(one) => {
                 let vector = &self.prelude.vector.rust_path.0;
                 let vector = format!("{vector}<{}>", self.path(&one.reference));
                 let held = self.field(&format!("pub {vector}"));
-                format!("pub struct {name}({held});\nprotos::held!({name} {vector});\n")
+                (
+                    format!("pub struct {name}({held});\n"),
+                    format!("held!({name} {vector})"),
+                )
             }
             Definition::Map(one) => {
                 let map = &self.prelude.map_path.0.0;
@@ -85,8 +93,9 @@ impl Rusting for Rust<'_> {
                     self.path(&one.value.0)
                 );
                 let held = self.field(&format!("pub {map}"));
-                format!(
-                    "pub struct {name}({held});\nprotos::molded!({name} Archived{name} {map});\n"
+                (
+                    format!("pub struct {name}({held});\n{}", name.ordered()),
+                    format!("held!({name} {map})"),
                 )
             }
             Definition::Struct(one) => {
@@ -99,10 +108,13 @@ impl Rusting for Rust<'_> {
                     fields.push_str(&format!("    {field},\n"));
                 }
                 let (always, optional) = names.split_at(one.fields.0.len());
-                format!(
-                    "pub struct {name} {{\n{fields}}}\nprotos::sculpted!({name} {} {});\n",
-                    always.braced(),
-                    optional.braced()
+                (
+                    format!("pub struct {name} {{\n{fields}}}\n"),
+                    format!(
+                        "sculpted!({name} {} {})",
+                        always.braced(),
+                        optional.braced()
+                    ),
                 )
             }
             Definition::Enum(one) => {
@@ -122,10 +134,9 @@ impl Rusting for Rust<'_> {
                         }
                     }
                 }
-                format!(
-                    "pub enum {name} {{\n{variants}}}\nprotos::variants!({name} {} {});\n",
-                    bare.braced(),
-                    carrying.braced()
+                (
+                    format!("pub enum {name} {{\n{variants}}}\n"),
+                    format!("variants!({name} {} {})", bare.braced(), carrying.braced()),
                 )
             }
             Definition::Structural(one) => {
@@ -136,13 +147,13 @@ impl Rusting for Rust<'_> {
                     variants.push_str(&format!("    {name}({carried}),\n"));
                     shapes.push(format!("{} {name}", variant.shape.datom()));
                 }
-                format!(
-                    "pub enum {name} {{\n{variants}}}\nprotos::structural!({name} {});\n",
-                    shapes.braced()
+                (
+                    format!("pub enum {name} {{\n{variants}}}\n"),
+                    format!("structural!({name} {})", shapes.braced()),
                 )
             }
         };
-        self.attributes(definition) + &body
+        self.attributes(definition) + &body + &self.text(&text)
     }
 
     fn attributes(&self, definition: &Definition) -> String {
@@ -160,6 +171,14 @@ impl Rusting for Rust<'_> {
             .map(|one| format!("{} ", one.0))
             .collect::<String>()
             + written
+    }
+
+    fn text(&self, written: &str) -> String {
+        let attributes = self.prelude.text_attributes.0.iter();
+        attributes
+            .map(|one| format!("{}\n", one.0))
+            .collect::<String>()
+            + &format!("protos::{written};\n")
     }
 
     fn trait_definition(&self, definition: &Trait) -> String {
@@ -275,6 +294,30 @@ impl Rusting for Rust<'_> {
             true => format!("{name}_"),
             false => name.to_owned(),
         }
+    }
+}
+
+trait Ordering {
+    /// The order of a map's archive, which rkyv leaves out and which the
+    /// archive of a key needs.
+    fn ordered(&self) -> String;
+}
+
+impl Ordering for str {
+    fn ordered(&self) -> String {
+        format!(
+            "impl std::cmp::PartialOrd for Archived{self} {{
+    fn partial_cmp(&self, other: &Self) -> std::option::Option<std::cmp::Ordering> {{
+        std::option::Option::Some(self.cmp(other))
+    }}
+}}
+impl std::cmp::Ord for Archived{self} {{
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {{
+        self.0.iter().cmp(other.0.iter())
+    }}
+}}
+"
+        )
     }
 }
 

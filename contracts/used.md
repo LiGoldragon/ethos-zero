@@ -499,8 +499,8 @@ RecordingSettings.{
 
 # Where it is
 
-`LiGoldragon/ethos-zero`, branch `night/ethos-used`, in `contracts/`: this page, the Rust that comes of it, and what was said to the programs, `tests/values.rs`. `./regenerate.sh` generates it again, `./try.sh cargo test` tries it, both on Prometheus. `nexus` and `translator`, on which both programs stand, are there in files, in `shared/`.
+`LiGoldragon/ethos-zero`, branch `night/ethos-used`, in `contracts/`: this page, the Rust that comes of it, and what was said to the programs, `tests/values.rs`. `./regenerate.sh` generates it again, `./try.sh cargo test --features contracts/datom` tries it, both on Prometheus. `nexus` and `translator`, on which both programs stand, are there in files, in `shared/`.
 
 The old is that of the night: maker of `night/translator-chosen`, 1bfe083; the Listener's three contracts of `night/l1-…`, cb0c7b0, 2ca9d50 and bc0fb06.
 
-One thing keeps the new from being put in the place of the old: each type it makes can always read text, and a Nexus is to hold none. In the old that is a choice of who builds it.
+Whether a type reads text is a choice of who builds it, as in the old: the feature `datom`. A Nexus builds without it.

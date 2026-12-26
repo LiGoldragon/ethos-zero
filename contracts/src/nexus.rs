@@ -7,6 +7,7 @@ pub enum Rejection {
     Unadmitted,
     Undecodable,
 }
+#[cfg(feature = "datom")]
 protos::variants!(Rejection { Unadmitted Undecodable } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -17,4 +18,5 @@ pub enum Unobserved {
     Rejection(#[rkyv(omit_bounds)] Rejection),
     Unanswered,
 }
+#[cfg(feature = "datom")]
 protos::variants!(Unobserved { Unsubmitted Unanswered } { Rejection });

@@ -1,12 +1,17 @@
 [package]
 name = "examples"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "What the second Ethos looks like, and the Rust it becomes"
 publish = false
 
+# Without it, no type reads or writes text, and Protos is not linked.
+[features]
+default = ["datom"]
+datom = ["dep:protos"]
+
 [dependencies]
-protos = { path = "../protos" }
+protos = { path = "../protos", optional = true }
 rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
 
 [dev-dependencies]

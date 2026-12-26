@@ -11,4 +11,5 @@ Prelude.{
   ArchiveAttributes.⟦Attribute⟧            ; over every type but a map
   MapArchiveAttributes.⟦Attribute⟧         ; over a map: rkyv gives its archive no order
   FieldAttributes.⟦Attribute⟧              ; over every field: a type can hold itself
+  TextAttributes.⟦Attribute⟧               ; over what reads and writes its text: who builds it chooses
   Keywords.⟦Keyword.Word⟧ }                ; the words of Rust: a `_` is written after them
