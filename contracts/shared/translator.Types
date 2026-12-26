@@ -1,0 +1,31 @@
+; As it is tuned: a name or a path, and the arguments it always takes.
+Program.{
+  Path.String
+  Arguments.⟦Argument.String⟧ }
+
+Timeout.Milliseconds.Integer
+
+; How a call to a program ends.
+ProcessCallEnd.[
+  Unstarted.[                                ; no program ran:
+    NotFound                                 ;   the environment finds none
+    NotPermitted                             ;   it may not be run
+    NotRunnable                              ;   it is not a program
+    BeingWritten Unreadable ArgumentsTooLarge OutOfMemory
+    TooManyProcesses TooManyOpenFiles ]
+  Stopped.[ TimedOut OutputTooLarge Lost ]   ; it ran, and was killed, or could not be followed
+  ProcessReturn.{
+    Ending.[
+      ExitCode.Integer
+      ProcessSignal.[
+        Hangup Interrupt Quit Terminate Kill
+        Abort Trap IllegalInstruction ArithmeticFault
+        SegmentationFault BusFault StackFault BadSystemCall
+        BrokenPipe InputPossible PowerFailure
+        Alarm VirtualAlarm ProfilingAlarm
+        ProcessorTimeExceeded FileSizeExceeded
+        UserFirst UserSecond
+        RealTimeSignal.Integer ] ]
+    InputTaken.[ Whole Partly ]
+    StandardOutput.String
+    StandardError.String } ]

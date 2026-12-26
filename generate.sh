@@ -16,3 +16,6 @@ done
 for module in alarm clock; do
     generate examples/ethos.datom redesign "$module" examples/src/redesign
 done
+for module in listener listener_meta maker maker_meta maker_translator nexus ordinary translator; do
+    generate contracts/ethos.datom main "$module" contracts/src
+done

@@ -13,6 +13,9 @@ stands beside the first edition, uses none of its code, and nothing uses it.
 | `ethos/src/` | `file` → `join` → `specify` → `rust`, one module for each step |
 | `protos/src/` | `reading` and `writing`, structures; `datom`, the dialect for data |
 
+`contracts/used.md` is the new Ethos used: the contracts of maker and of the
+Listener beside the old ones, in one document that is itself the source.
+
 One command, one request, one answer. Each request shows one layer:
 
 ```sh

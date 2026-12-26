@@ -1,0 +1,11 @@
+Emittable.{
+  []
+  [ Outcome ]
+  []
+  [ emit.[ Result<Outcome Unobserved> ] ] }
+
+ProcessCallable.{
+  []
+  [ End ]
+  []
+  [ run.[ End ] ] }

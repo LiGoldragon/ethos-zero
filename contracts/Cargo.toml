@@ -1,0 +1,13 @@
+[package]
+name = "contracts"
+version = "0.1.0"
+edition = "2024"
+description = "The contracts of maker and of the Listener, in the second Ethos"
+publish = false
+
+[dependencies]
+protos = { path = "../protos" }
+rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
+
+[lints]
+workspace = true
