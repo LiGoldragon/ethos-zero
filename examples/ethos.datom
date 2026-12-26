@@ -12,6 +12,7 @@
     number.ethos/number
     shape.ethos/shape
     sink.ethos/sink
+    tree.ethos/tree
     week.ethos/week ⦄
   redesign.⦃
     alarm.ethos/alarm

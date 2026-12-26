@@ -13,16 +13,29 @@ impl Shown for str {
     }
 }
 
-/// The document's blocks are one file, and its extension is its variant.
+/// The document's blocks are one file, each line where it stood, and its
+/// extension is its variant.
 #[test]
 fn a_file_is_written_out() {
     "WriteOut.{ ../ethos/language/prelude.datom ethos.datom redesign clock }".shows(
-        "WrittenOut.[ Types.⦃
-               Milliseconds.Integer
-               Snooze.Milliseconds
-               Timer.{
-                 Milliseconds
-                 Repeats.Boolean } ⦄ ]",
+        "WrittenOut.[ «Types.⦃
+
+
+
+
+
+
+Milliseconds.Integer
+
+Timer.{ Milliseconds Repeats.Boolean }
+
+
+
+
+
+Snooze.Milliseconds
+
+⦄» ]",
     );
 }
 
@@ -57,10 +70,10 @@ fn every_name_is_specified() {
   clock
   [ Newtype.{
       { clock Milliseconds }
-      { core Integer } }
+      { core-names Integer } }
     Newtype.{
       { clock Repeats }
-      { core Boolean } }
+      { core-names Boolean } }
     Newtype.{
       { clock Snooze }
       { clock Milliseconds } }
@@ -92,10 +105,10 @@ fn a_trait_is_specified() {
   clock
   [ Newtype.{
       { clock Label }
-      { core String } }
+      { core-names String } }
     Newtype.{
       { clock Milliseconds }
-      { core Integer } }
+      { core-names Integer } }
     Struct.{
       { clock Timer }
       [ { clock Milliseconds }
@@ -113,14 +126,14 @@ fn a_trait_is_specified() {
         { spend
           Mutable
           [ Typed.{ clock Milliseconds } ]
-          Typed.{ core Boolean } }
+          Typed.{ core-names Boolean } }
         { follow
           Mutable
           [ Bearing.{ clock Elapsing } ] }
         { started
           Selfless
           [ Typed.{ clock Timer } ]
-          Typed.{ core Self } } ] } ]
+          Typed.{ core-names Self } } ] } ]
   [ { { clock Timer }
       { clock Elapsing } } ] }",
     );

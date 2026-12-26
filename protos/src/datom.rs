@@ -68,7 +68,7 @@ macro_rules! sculpted {
         impl $crate::Enveloping for $type {
             const ENVELOPE: $crate::Envelope = $crate::Envelope::Sculpted;
 
-            fn held(&self) -> Vec<$crate::Structure> {
+            fn held(&self) -> std::vec::Vec<$crate::Structure> {
                 #[allow(unused_mut)]
                 let mut held = vec![$($crate::Datomizable::datomize(&self.$field)),*];
                 $crate::datom::Trailing::trail(
@@ -87,7 +87,7 @@ macro_rules! sculpted {
                 let wanted = <[&str]>::len(&[$(stringify!($field)),*]);
                 let optional = <[&str]>::len(&[$(stringify!($optional)),*]);
                 $crate::datom::Placing::measure(&places, wanted, optional)?;
-                Ok(Self {
+                Result::Ok(Self {
                     $($field: $crate::datom::Placing::place(&mut places)?,)*
                     $($optional: $crate::datom::Placing::place_optional(&mut places)?,)*
                 })
@@ -105,7 +105,7 @@ macro_rules! held {
         impl $crate::Enveloping for $type {
             const ENVELOPE: $crate::Envelope = <$wrapped as $crate::Enveloping>::ENVELOPE;
 
-            fn held(&self) -> Vec<$crate::Structure> {
+            fn held(&self) -> std::vec::Vec<$crate::Structure> {
                 $crate::Enveloping::held(&self.0)
             }
 
@@ -113,7 +113,7 @@ macro_rules! held {
                 extent: $crate::Extent,
                 held: &[$crate::Structure],
             ) -> Result<Self, $crate::Error> {
-                Ok(Self($crate::Enveloping::gather(extent, held)?))
+                Result::Ok(Self($crate::Enveloping::gather(extent, held)?))
             }
         }
 
@@ -128,13 +128,13 @@ macro_rules! molded {
     ($type:ident $archived:ident $wrapped:ty) => {
         $crate::held!($type $wrapped);
 
-        impl PartialOrd for $archived {
+        impl std::cmp::PartialOrd for $archived {
             fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-                Some(self.cmp(other))
+                Option::Some(self.cmp(other))
             }
         }
 
-        impl Ord for $archived {
+        impl std::cmp::Ord for $archived {
             fn cmp(&self, other: &Self) -> std::cmp::Ordering {
                 self.0.iter().cmp(other.0.iter())
             }
@@ -154,7 +154,7 @@ macro_rules! wrapped {
 
         impl $crate::Composable for $type {
             fn compose(structure: &$crate::Structure) -> Result<Self, $crate::Error> {
-                Ok(Self($crate::Composable::compose(structure)?))
+                Result::Ok(Self($crate::Composable::compose(structure)?))
             }
         }
     };
@@ -167,10 +167,10 @@ macro_rules! variants {
         impl $crate::Datomizable for $type {
             fn datomize(&self) -> $crate::Structure {
                 match self {
-                    $(Self::$bare => $crate::datom::Heading::headed(stringify!($bare), None),)*
+                    $(Self::$bare => $crate::datom::Heading::headed(stringify!($bare), Option::None),)*
                     $(Self::$carrying(carried) => $crate::datom::Heading::headed(
                         stringify!($carrying),
-                        Some($crate::Datomizable::datomize(carried)),
+                        Option::Some($crate::Datomizable::datomize(carried)),
                     ),)*
                 }
             }
@@ -179,11 +179,11 @@ macro_rules! variants {
         impl $crate::Composable for $type {
             fn compose(structure: &$crate::Structure) -> Result<Self, $crate::Error> {
                 match $crate::datom::Parting::part(structure) {
-                    $(Some((stringify!($bare), None)) => Ok(Self::$bare),)*
-                    $(Some((stringify!($carrying), Some(carried))) => {
-                        Ok(Self::$carrying($crate::Composable::compose(carried)?))
+                    $(Option::Some((stringify!($bare), Option::None)) => Result::Ok(Self::$bare),)*
+                    $(Option::Some((stringify!($carrying), Option::Some(carried))) => {
+                        Result::Ok(Self::$carrying($crate::Composable::compose(carried)?))
                     })*
-                    _ => Err($crate::datom::Parting::unknown(structure)),
+                    _ => Result::Err($crate::datom::Parting::unknown(structure)),
                 }
             }
         }
@@ -194,6 +194,9 @@ macro_rules! variants {
 #[macro_export]
 macro_rules! structural {
     ($type:ident { $($shape:ident $variant:ident)* }) => {
+        // Two variants of one shape are one name twice, and rustc says so.
+        const _: () = { $(struct $shape;)* };
+
         impl $crate::Datomizable for $type {
             fn datomize(&self) -> $crate::Structure {
                 match self {
@@ -206,10 +209,10 @@ macro_rules! structural {
             fn compose(structure: &$crate::Structure) -> Result<Self, $crate::Error> {
                 let shape = $crate::Shaped::shape(structure);
                 $(if shape == $crate::structural!(@shape $shape) {
-                    return Ok(Self::$variant($crate::structural!(@read $shape structure)?));
+                    return Result::Ok(Self::$variant($crate::structural!(@read $shape structure)?));
                 })*
                 let shapes = [$(stringify!($shape)),*].join(" ");
-                Err($crate::structure::Refusing::expected(structure, &shapes))
+                Result::Err($crate::structure::Refusing::expected(structure, &shapes))
             }
         }
     };
@@ -220,12 +223,10 @@ macro_rules! structural {
     (@shape Exclaimed) => { $crate::Shape::Exclaimed };
     (@shape Coloned) => { $crate::Shape::Coloned };
     (@shape Applied) => { $crate::Shape::Applied };
-    (@shape Feathered) => { $crate::Shape::Feathered };
     (@shape $envelope:ident) => { $crate::Shape::Enveloped($crate::Envelope::$envelope) };
 
     (@write BareName $carried:ident) => { $crate::Datomizable::datomize($carried) };
     (@write BareWord $carried:ident) => { $crate::Datomizable::datomize($carried) };
-    (@write Feathered $carried:ident) => { $crate::Datomizable::datomize($carried) };
     (@write $shape:ident $carried:ident) => {
         <$crate::Structure as $crate::structure::Parted>::joined(
             $crate::structural!(@shape $shape),
@@ -235,7 +236,6 @@ macro_rules! structural {
 
     (@read BareName $structure:ident) => { $crate::Composable::compose($structure) };
     (@read BareWord $structure:ident) => { $crate::Composable::compose($structure) };
-    (@read Feathered $structure:ident) => { $crate::Composable::compose($structure) };
     (@read $shape:ident $structure:ident) => {
         $crate::Enveloping::gather(
             $structure.extent,

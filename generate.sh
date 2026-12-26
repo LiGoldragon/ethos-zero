@@ -10,7 +10,7 @@ generate ethos.datom main problem protos/src
 for module in command prelude registry runtime structure syntax; do
     generate ethos.datom main "$module" ethos/src
 done
-for module in alarm bell call clock codon herdr job kinds lock memory number shape sink week; do
+for module in alarm bell call clock codon herdr job kinds lock memory number shape sink tree week; do
     generate examples/ethos.datom main "$module" examples/src
 done
 for module in alarm clock; do

@@ -1,0 +1,2 @@
+; A type that holds itself.
+Tree.{ Label.String ⟦Self⟧ }

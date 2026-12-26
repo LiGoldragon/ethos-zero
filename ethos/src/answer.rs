@@ -3,7 +3,7 @@
 use protos::Composable;
 
 use crate::command::{
-    Answer, Generated, Misasked, Parsed, Refusal, Refused, Request, Specified, WrittenOut,
+    Answer, Generated, Misasked, Parsed, Refusal, Refused, Request, Specified, Text, WrittenOut,
 };
 use crate::file::{Finding, Loading, Positioning, Storing, WritingOut};
 use crate::parse::Showing;
@@ -39,11 +39,8 @@ impl Answering for Request {
         match self {
             Self::WriteOut(asked) => {
                 let sources = asked.0.environment()?.sources(&asked.0.module_name)?;
-                let files = sources
-                    .iter()
-                    .map(WritingOut::file)
-                    .collect::<Result<_, _>>()?;
-                Ok(Answer::WrittenOut(WrittenOut(files)))
+                let texts = sources.iter().map(|one| Text(one.written_out()));
+                Ok(Answer::WrittenOut(WrittenOut(texts.collect())))
             }
             Self::Parse(asked) => {
                 let sources = asked.0.environment()?.sources(&asked.0.module_name)?;

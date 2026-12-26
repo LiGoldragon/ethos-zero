@@ -1,8 +1,6 @@
 //! The runtime, fully specified, becomes Rust. Nothing is decided here that
 //! the module and the prelude do not say.
 
-use std::collections::BTreeSet;
-
 use protos::Datomizable;
 
 use crate::prelude::Prelude;
@@ -51,18 +49,15 @@ trait Rusting {
     fn definition(&self, definition: &Definition) -> String;
     fn attributes(&self, definition: &Definition) -> String;
     /// A field, or what a variant carries.
-    fn field(&self, holder: &Identity, reference: &Reference, written: &str) -> String;
-    /// This type leads back to that one: it holds it, at any depth.
-    fn leads(&self, reference: &Reference, back: &Identity) -> bool;
-    fn hold(&self, reference: &Reference, held: &mut BTreeSet<Identity>);
+    fn field(&self, written: &str) -> String;
     fn trait_definition(&self, definition: &Trait) -> String;
     fn capability(&self, capability: &Capability) -> String;
     fn passed(&self, passed: &Passed) -> String;
     fn path(&self, reference: &Reference) -> String;
     /// A field for each type, named by it. A name that comes back is counted.
     fn fields(&self, references: &[&Reference]) -> Vec<String>;
-    /// A name that is a word of Rust is written `r#name`.
-    fn raw(&self, name: &str) -> String;
+    /// A name that is a word of Rust takes a `_` after it.
+    fn spelled(&self, name: &str) -> String;
 }
 
 impl Rusting for Rust<'_> {
@@ -73,13 +68,13 @@ impl Rusting for Rust<'_> {
             Definition::Trait(definition) => return self.trait_definition(definition),
             Definition::Newtype(one) => {
                 let wrapped = format!("pub {}", self.path(&one.reference));
-                let wrapped = self.field(identity, &one.reference, &wrapped);
+                let wrapped = self.field(&wrapped);
                 format!("pub struct {name}({wrapped});\nprotos::wrapped!({name});\n")
             }
             Definition::Vector(one) => {
                 let vector = &self.prelude.vector.rust_path.0;
                 let vector = format!("{vector}<{}>", self.path(&one.reference));
-                let held = self.field(identity, &one.reference, &format!("pub {vector}"));
+                let held = self.field(&format!("pub {vector}"));
                 format!("pub struct {name}({held});\nprotos::held!({name} {vector});\n")
             }
             Definition::Map(one) => {
@@ -89,7 +84,7 @@ impl Rusting for Rust<'_> {
                     self.path(&one.key.0),
                     self.path(&one.value.0)
                 );
-                let held = self.field(identity, &one.value.0, &format!("pub {map}"));
+                let held = self.field(&format!("pub {map}"));
                 format!(
                     "pub struct {name}({held});\nprotos::molded!({name} Archived{name} {map});\n"
                 )
@@ -100,7 +95,7 @@ impl Rusting for Rust<'_> {
                 let mut fields = String::new();
                 for (name, reference) in names.iter().zip(&references) {
                     let field = format!("pub {name}: {}", self.path(reference));
-                    let field = self.field(identity, reference, &field);
+                    let field = self.field(&field);
                     fields.push_str(&format!("    {field},\n"));
                 }
                 let (always, optional) = names.split_at(one.fields.0.len());
@@ -122,7 +117,7 @@ impl Rusting for Rust<'_> {
                         }
                         Some(reference) => {
                             carrying.push(name);
-                            let carried = self.field(identity, reference, &self.path(reference));
+                            let carried = self.field(&self.path(reference));
                             variants.push_str(&format!("    {name}({carried}),\n"));
                         }
                     }
@@ -137,7 +132,7 @@ impl Rusting for Rust<'_> {
                 let (mut variants, mut shapes) = (String::new(), Vec::new());
                 for variant in &one.shaped_variants.0 {
                     let (name, reference) = (&variant.name.0, &variant.reference);
-                    let carried = self.field(identity, reference, &self.path(reference));
+                    let carried = self.field(&self.path(reference));
                     variants.push_str(&format!("    {name}({carried}),\n"));
                     shapes.push(format!("{} {name}", variant.shape.datom()));
                 }
@@ -151,59 +146,20 @@ impl Rusting for Rust<'_> {
     }
 
     fn attributes(&self, definition: &Definition) -> String {
-        let mut attributes: Vec<_> = match definition {
-            Definition::Map(_) => self.prelude.map_attributes.0.iter().collect(),
-            _ => self.prelude.attributes.0.iter().collect(),
+        let archive = match definition {
+            Definition::Map(_) => &self.prelude.map_archive_attributes.0,
+            _ => &self.prelude.archive_attributes.0,
         };
-        let identity = definition.identity();
-        if definition
-            .references()
-            .into_iter()
-            .any(|one| self.leads(one, identity))
-        {
-            attributes.extend(&self.prelude.recursive_attributes.0);
-        }
+        let attributes = self.prelude.attributes.0.iter().chain(archive);
+        attributes.map(|one| format!("{}\n", one.0)).collect()
+    }
+
+    fn field(&self, written: &str) -> String {
+        let attributes = self.prelude.field_attributes.0.iter();
         attributes
-            .into_iter()
-            .map(|one| format!("{}\n", one.0))
-            .collect()
-    }
-
-    fn field(&self, holder: &Identity, reference: &Reference, written: &str) -> String {
-        let mut field = String::new();
-        if self.leads(reference, holder) {
-            for attribute in &self.prelude.recursive_field_attributes.0 {
-                field.push_str(&attribute.0);
-                field.push(' ');
-            }
-        }
-        field + written
-    }
-
-    fn leads(&self, reference: &Reference, back: &Identity) -> bool {
-        let mut held = BTreeSet::new();
-        self.hold(reference, &mut held);
-        held.contains(back)
-    }
-
-    fn hold(&self, reference: &Reference, held: &mut BTreeSet<Identity>) {
-        for one in reference.nested() {
-            let identity = Identity {
-                library: one.library.clone(),
-                name: one.name.clone(),
-            };
-            if held.insert(identity.clone()) {
-                let of_it = self
-                    .module
-                    .definitions
-                    .0
-                    .iter()
-                    .find(|one| *one.identity() == identity);
-                for one in of_it.into_iter().flat_map(Holding::references) {
-                    self.hold(one, held);
-                }
-            }
-        }
+            .map(|one| format!("{} ", one.0))
+            .collect::<String>()
+            + written
     }
 
     fn trait_definition(&self, definition: &Trait) -> String {
@@ -262,7 +218,7 @@ impl Rusting for Rust<'_> {
             Some(yielded) => format!(" -> {}", self.passed(yielded)),
             None => String::new(),
         };
-        let word = self.raw(&capability.word.0);
+        let word = self.spelled(&capability.word.0);
         format!("    fn {word}({}){yielded};\n", inputs.join(", "))
     }
 
@@ -285,7 +241,7 @@ impl Rusting for Rust<'_> {
         } else if reference.library == self.module.library {
             name.clone()
         } else {
-            format!("super::{}::{name}", reference.library.0.0)
+            format!("super::{}::{name}", self.spelled(&reference.library.0.0))
         };
         match &reference.arguments_option {
             None => path,
@@ -307,16 +263,16 @@ impl Rusting for Rust<'_> {
             let repeated = names.iter().filter(|one| *one == name).count() > 1;
             fields.push(match repeated {
                 true => format!("{name}_{}", before + 1),
-                false => self.raw(name),
+                false => self.spelled(name),
             });
         }
         fields
     }
 
-    fn raw(&self, name: &str) -> String {
+    fn spelled(&self, name: &str) -> String {
         let mut keywords = self.prelude.keywords.0.iter();
         match keywords.any(|keyword| keyword.0.0 == name) {
-            true => format!("r#{name}"),
+            true => format!("{name}_"),
             false => name.to_owned(),
         }
     }
@@ -352,20 +308,11 @@ impl Referring for Passed {
 }
 
 trait Referencing {
-    /// Itself, and all that is given to it, at any depth.
-    fn nested(&self) -> Vec<&Reference>;
     /// `Option<LockId>` is `lock_id_option`.
     fn field(&self) -> String;
 }
 
 impl Referencing for Reference {
-    fn nested(&self) -> Vec<&Reference> {
-        let given = self.arguments_option.iter().flat_map(|given| &given.0);
-        let mut nested = vec![self];
-        nested.extend(given.flat_map(Referencing::nested));
-        nested
-    }
-
     fn field(&self) -> String {
         let mut field = String::new();
         for given in self.arguments_option.iter().flat_map(|given| &given.0) {
@@ -386,8 +333,6 @@ impl Referencing for Reference {
 
 trait Holding {
     fn identity(&self) -> &Identity;
-    /// The types it is made of.
-    fn references(&self) -> Vec<&Reference>;
 }
 
 impl Holding for Definition {
@@ -400,28 +345,6 @@ impl Holding for Definition {
             Self::Vector(one) => &one.identity,
             Self::Map(one) => &one.identity,
             Self::Trait(one) => &one.identity,
-        }
-    }
-
-    fn references(&self) -> Vec<&Reference> {
-        match self {
-            Self::Newtype(one) => vec![&one.reference],
-            Self::Vector(one) => vec![&one.reference],
-            Self::Map(one) => vec![&one.key.0, &one.value.0],
-            Self::Struct(one) => one.fields.0.iter().chain(&one.optional.0).collect(),
-            Self::Enum(one) => one
-                .variants
-                .0
-                .iter()
-                .filter_map(|one| one.reference_option.as_ref())
-                .collect(),
-            Self::Structural(one) => one
-                .shaped_variants
-                .0
-                .iter()
-                .map(|one| &one.reference)
-                .collect(),
-            Self::Trait(_) => Vec::new(),
         }
     }
 }

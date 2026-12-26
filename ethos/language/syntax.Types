@@ -42,7 +42,7 @@ Place.⟨
   ⟦⟧.VectorBody ⟩
 
 ; Option<Year>: text follows the name.
-Applied.{ Name Given.⟨ <>.Places.⟦Place⟧ ⟩ }
+Applied.{ Name Given.⟦Place⟧ }
 
 ; A name alone carries the type of that name where there is one, or nothing.
 Variant.⟨

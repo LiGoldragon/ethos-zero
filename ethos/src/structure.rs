@@ -1,23 +1,23 @@
 //! The module `structure`, generated from Ethos. Not written by hand.
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Applied {
     #[rkyv(omit_bounds)] pub structure_box: Box<Structure>,
-    #[rkyv(omit_bounds)] pub structure_vector: Vec<Structure>,
+    #[rkyv(omit_bounds)] pub structure_vector: std::vec::Vec<Structure>,
 }
 protos::sculpted!(Applied { structure_box structure_vector } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Chiseled(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Chiseled Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Chiseled(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Chiseled std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Coloned {
     #[rkyv(omit_bounds)] pub structure_box_1: Box<Structure>,
     #[rkyv(omit_bounds)] pub structure_box_2: Box<Structure>,
@@ -25,20 +25,20 @@ pub struct Coloned {
 protos::sculpted!(Coloned { structure_box_1 structure_box_2 } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Directional(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Directional Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Directional(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Directional std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Discreet(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Discreet Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Discreet(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Discreet std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Exclaimed {
     #[rkyv(omit_bounds)] pub structure_box_1: Box<Structure>,
     #[rkyv(omit_bounds)] pub structure_box_2: Box<Structure>,
@@ -46,25 +46,26 @@ pub struct Exclaimed {
 protos::sculpted!(Exclaimed { structure_box_1 structure_box_2 } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
 #[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
-pub struct Feathered(pub String);
+pub struct Feathered(#[rkyv(omit_bounds)] pub String);
 protos::wrapped!(Feathered);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Fluted(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Fluted Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Fluted(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Fluted std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Molded(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Molded Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Molded(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Molded std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub struct Named {
     #[rkyv(omit_bounds)] pub structure_box_1: Box<Structure>,
     #[rkyv(omit_bounds)] pub structure_box_2: Box<Structure>,
@@ -72,42 +73,42 @@ pub struct Named {
 protos::sculpted!(Named { structure_box_1 structure_box_2 } {});
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Pillared(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Pillared Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Pillared(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Pillared std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Rimmed(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Rimmed Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Rimmed(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Rimmed std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Sculpted(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Sculpted Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Sculpted(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Sculpted std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Serial(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Serial Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Serial(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Serial std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Shielded(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Shielded Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Shielded(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Shielded std::vec::Vec<Structure>);
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 pub enum Structure {
-    Name(protos::Name),
-    Word(protos::Word),
-    Feathered(Feathered),
+    Name(#[rkyv(omit_bounds)] protos::Name),
+    Word(#[rkyv(omit_bounds)] protos::Word),
+    Feathered(#[rkyv(omit_bounds)] Feathered),
     Named(#[rkyv(omit_bounds)] Named),
     Exclaimed(#[rkyv(omit_bounds)] Exclaimed),
     Coloned(#[rkyv(omit_bounds)] Coloned),
@@ -127,7 +128,7 @@ pub enum Structure {
 protos::variants!(Structure {} { Name Word Feathered Named Exclaimed Coloned Applied Sculpted Serial Pillared Molded Supple Rimmed Chiseled Fluted Discreet Shielded Directional });
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
 #[rkyv(serialize_bounds(__S: rkyv::ser::Writer + rkyv::ser::Allocator, __S::Error: rkyv::rancor::Source), deserialize_bounds(__D::Error: rkyv::rancor::Source), bytecheck(bounds(__C: rkyv::validation::ArchiveContext, __C::Error: rkyv::rancor::Source)))]
-pub struct Supple(#[rkyv(omit_bounds)] pub Vec<Structure>);
-protos::held!(Supple Vec<Structure>);
+#[rkyv(derive(PartialEq, Eq, PartialOrd, Ord))]
+pub struct Supple(#[rkyv(omit_bounds)] pub std::vec::Vec<Structure>);
+protos::held!(Supple std::vec::Vec<Structure>);

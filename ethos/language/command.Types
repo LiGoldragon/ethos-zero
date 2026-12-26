@@ -10,7 +10,7 @@ Request.[
 Load.{ PreludePath.String ManifestPath.String EnvironmentName ModuleName }
 
 Answer.[
-  WrittenOut.⟦File⟧
+  WrittenOut.⟦Text.String⟧
   Parsed.⟦Structure⟧
   Specified.Module
   Generated.GeneratedPath
